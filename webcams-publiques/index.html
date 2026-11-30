@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Annuaire des webcams publiques</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23be123c'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🎥%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --txt:#1c2330; --mut:#667085; --pri:#be123c; --bd:#e4e7ec; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141b; --card:#1a202b; --txt:#e8ecf3; --mut:#98a2b3; --pri:#fb7185; --bd:#2b3442; } }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font:16px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:860px; margin:0 auto; padding:12px; }
+  .top { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+  .top a { font-size:.85rem; color:var(--txt); text-decoration:none; border:1px solid var(--bd); background:var(--card); border-radius:8px; padding:5px 10px; }
+  h1 { font-size:1.35rem; margin:.5rem 0 .2rem; }
+  .lead { color:var(--mut); margin:0 0 .8rem; font-size:.92rem; }
+  .filtres input, .filtres select { font:inherit; color:var(--txt); background:var(--card); border:1px solid var(--bd); border-radius:8px; padding:8px 10px; min-width:0; }
+  .filtres { display:grid; gap:8px; grid-template-columns:1fr 1fr; }
+  .filtres input { grid-column:1/-1; }
+  #compte { font-size:.85rem; color:var(--mut); margin:8px 0; }
+  #liste { list-style:none; margin:0; padding:0; display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+  #liste li { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:12px; }
+  #liste a { color:var(--pri); font-weight:600; text-decoration:none; }
+  #liste p { margin:4px 0 6px; font-size:.9rem; }
+  #liste small { color:var(--mut); }
+  .fonct { margin-top:24px; padding:14px 16px; border:1px solid var(--bd); border-radius:12px; background:var(--card); font-size:.88rem; }
+  .fonct h2 { font-size:1rem; margin:0 0 4px; }
+  .fonct h3 { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:12px 0 4px; }
+  .fonct ul { margin:0; padding-left:18px; } .fonct li { margin:2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bwebcams-publiques%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20webcams-publiques%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+    <a href="index.html" download="webcams-publiques.html" title="Enregistrer la page (la liste se consulte hors ligne ; les sites listés demandent une connexion)">⬇️ Télécharger la page</a>
+  </div>
+  <h1>🎥 Annuaire des webcams publiques</h1>
+  <p class="lead">Sites et plateformes dont les caméras sont diffusées volontairement et consultables librement. Chaque lien ouvre le site d’origine.</p>
+
+  <div class="filtres">
+    <input id="recherche" type="search" placeholder="Rechercher : surf, volcan, autoroute…" aria-label="Rechercher">
+    <select id="theme" aria-label="Thème"><option value="">Tous les thèmes</option></select>
+    <select id="zone" aria-label="Zone"><option value="">Toutes les zones</option></select>
+  </div>
+  <p id="compte" aria-live="polite"></p>
+  <ul id="liste"></ul>
+  <noscript>JavaScript est nécessaire pour afficher la liste.</noscript>
+
+  <div class="fonct" id="fonctionnement">
+    <h2>Fonctionnement et sources</h2>
+    <h3>Fonctionnement</h3><ul>
+      <li><b>Liste</b> : sélection fixe écrite dans la page ; recherche (sans tenir compte des accents) et filtres faits dans le navigateur.</li>
+      <li><b>Liens seuls</b> : aucune image ni vidéo n’est intégrée ; la recherche saisie n’est envoyée nulle part.</li>
+      <li><b>Critère</b> : caméras publiées par leur exploitant ou un portail. Les sites montrant des caméras mal sécurisées sont exclus.</li></ul>
+    <h3>Sources de données</h3><ul>
+      <li><b>Aucune donnée externe</b> chargée. Liste établie le 30/11/2026 à partir de recherches web ; descriptions résumées.</li></ul>
+    <h3>Limites</h3><ul>
+      <li>Liste non exhaustive ; les liens n’ont pas été ouverts un par un et une adresse ou une caméra peut avoir disparu.</li>
+      <li>« En libre-service » vise la consultation : chaque site garde ses conditions (publicité, offres payantes, droits de réutilisation).</li>
+      <li>Selon le site, l’image est une vidéo en direct, une séquence récente ou une photo actualisée.</li></ul>
+  </div>
+  <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+  <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+</main>
+<script>
+// [nom, adresse, thème, zone, description]
+const SITES = [
+  ["Viewsurf", "https://viewsurf.com/", "Mer et surf", "France", "Portail de webcams : plages, spots de surf, stations de ski, villes et ports."],
+  ["Surf-Report", "https://www.surf-report.com/webcams/france/", "Mer et surf", "France", "Webcams de spots de surf, avec prévisions de houle et marées."],
+  ["Windfinder", "https://www.windfinder.com/webcams/france", "Mer et surf", "Monde", "Webcams associées aux prévisions de vent (page France)."],
+  ["Port Adhoc", "https://www.port-adhoc.com/webcams", "Ports et transports", "France", "Webcams de ports de plaisance du réseau, en direct ou en accéléré."],
+  ["AIS-catcher", "https://aiscatcher.org/webcams", "Ports et transports", "Monde", "Liste de webcams maritimes : ports et passages de navires."],
+  ["Railcam UK", "https://railcam.uk/", "Ports et transports", "Royaume-Uni", "Caméras ferroviaires ; offres gratuites et payantes."],
+  ["Vision-Environnement", "https://www.vision-environnement.com/", "Tourisme et villes", "France", "Webcams de lieux touristiques diffusées en continu."],
+  ["Skaping (références)", "https://about.skaping.com/en/references/", "Tourisme et villes", "France", "Caméras panoramiques 360° de sites touristiques : exemples d’installations."],
+  ["Panomax", "https://www.panomax.com/", "Tourisme et villes", "Monde", "Réseau de webcams panoramiques avec archives des images."],
+  ["feratel", "https://www.feratel.com/en/webcams", "Montagne et ski", "Europe", "Panoramas vidéo de destinations touristiques européennes, neige et météo."],
+  ["Roundshot", "https://roundshot.com/en/webcams.html/12", "Montagne et ski", "Monde", "Caméras panoramiques 360° haute définition (fabricant suisse)."],
+  ["Skiinfo", "https://www.skiinfo.fr/france/webcams", "Montagne et ski", "France", "Webcams des stations de ski."],
+  ["Snow-Online", "https://www.snow-online.com/webcams_france/", "Montagne et ski", "France", "Webcams de domaines skiables."],
+  ["Windy Webcams", "https://www.windy.com/webcams", "Annuaires généralistes", "Monde", "Carte de webcams météo ajoutées par leurs propriétaires."],
+  ["SkylineWebcams", "https://www.skylinewebcams.com/", "Annuaires généralistes", "Monde", "Directs de villes, plages et monuments."],
+  ["EarthCam", "https://www.earthcam.com/", "Annuaires généralistes", "Monde", "Réseau de caméras en direct sur des lieux connus."],
+  ["Webcamtaxi", "https://www.webcamtaxi.com/", "Annuaires généralistes", "Monde", "Annuaire de webcams en direct classées par pays."],
+  ["WorldCams", "https://worldcams.tv/", "Annuaires généralistes", "Monde", "Annuaire de directs classés par pays et catégorie."],
+  ["HDOnTap", "https://hdontap.com/", "Annuaires généralistes", "Monde", "Flux vidéo en direct : paysages, plages et faune."],
+  ["Webcam Galore", "https://www.webcamgalore.com/", "Annuaires généralistes", "Monde", "Annuaire de webcams par lieu."],
+  ["Worldcam", "https://worldcam.eu/", "Annuaires généralistes", "Monde", "Annuaire de webcams par pays."],
+  ["Bison Futé", "https://www.bison-fute.gouv.fr/maintenant.html", "Trafic routier", "France", "Carte officielle du trafic, avec une couche de caméras."],
+  ["Sanef / Sapn", "https://www.autoroutes.sanef.com/fr/mon-voyage/webcams-autoroutes", "Trafic routier", "France", "Webcams des autoroutes du réseau."],
+  ["DIR Centre-Est", "https://www.webcams-dir.centre-est.developpement-durable.gouv.fr/", "Trafic routier", "France", "Webcams des routes nationales gérées par la DIR Centre-Est."],
+  ["Québec 511", "https://www.quebec511.info/en/Diffusion/EtatReseau/Camera.aspx", "Trafic routier", "Canada", "Caméras routières officielles, par région ou par route."],
+  ["Traffic Scotland", "https://traffic.gov.scot/traffic-cameras", "Trafic routier", "Royaume-Uni", "Caméras officielles du réseau routier principal écossais."],
+  ["Explore.org", "https://explore.org/", "Nature et science", "Monde", "Directs d’animaux et de nature (nids, points d’eau, vie marine)."],
+  ["Cornell Lab Bird Cams", "https://www.allaboutbirds.org/cams/", "Nature et science", "Monde", "Caméras d’oiseaux (nids, mangeoires) d’un laboratoire d’ornithologie."],
+  ["USGS Volcanoes", "https://usgs.gov/programs/VHP/multimedia/webcams", "Nature et science", "États-Unis", "Webcams de surveillance des volcans."],
+  ["US Department of the Interior", "https://doi.gov/node/56191", "Nature et science", "États-Unis", "Sélection de caméras de faune sauvage."]
+];
+
+const norm = s => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const $ = id => document.getElementById(id);
+for (const [id, col] of [["theme", 2], ["zone", 3]])
+  for (const v of [...new Set(SITES.map(s => s[col]))].sort((a, b) => a.localeCompare(b, "fr"))) $(id).add(new Option(v, v));
+
+function afficher() {
+  const mots = norm($("recherche").value).split(/\s+/).filter(Boolean), theme = $("theme").value, zone = $("zone").value;
+  const vus = SITES.filter(s => (!theme || s[2] === theme) && (!zone || s[3] === zone) &&
+    mots.every(m => norm(s.join(" ")).includes(m)));
+  $("compte").textContent = vus.length ? vus.length + (vus.length > 1 ? " sites" : " site") : "Aucun site ne correspond.";
+  $("liste").replaceChildren(...vus.map(([nom, url, t, z, desc]) => {
+    const li = document.createElement("li"), a = document.createElement("a"), p = document.createElement("p"), info = document.createElement("small");
+    a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = nom + " ↗";
+    p.textContent = desc; info.textContent = t + " · " + z;
+    li.append(a, p, info); return li;
+  }));
+}
+for (const id of ["recherche", "theme", "zone"]) $(id).addEventListener("input", afficher);
+afficher();
+</script>
+</body>
+</html>
