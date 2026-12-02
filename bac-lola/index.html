@@ -110,6 +110,7 @@ table.qq td small{display:block;font-size:10px;color:var(--faint)}
 table.qq td.vide2{color:var(--faint)}
 table.qq td.dep{color:var(--orange)}.ta{color:var(--arr);font-weight:600}.td{color:var(--orange);font-weight:600}
 table.qq td.arr{color:var(--arr)}
+table.qq td.poste{color:var(--vert);font-size:13px}
 th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;color:var(--dim);padding-left:10px}
 .d-ok{color:var(--vert)}.d-moy{color:var(--orange)}.d-fort{color:var(--rouge)}.d-av{color:var(--bleu)}
 .cpt{display:block;font-size:10px;color:var(--faint)}
@@ -148,6 +149,9 @@ th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;color:var(--d
     <li><b>Entre deux mises à jour</b> : la copie GitHub est mise à jour à chaque nouvelle position (en pratique une toutes les 30 à 80 s en traversée comme à quai (mesuré : AIS Vessel Tracker fournit la plupart des positions, aisstream une toutes les 1 à 3 min) ; le relais republie aussi chaque minute sans nouvelle position, et la page affiche un avertissement et repasse en hypothèse s'il se tait plus de 4 min (8 min en repli sur raw)) ; tant que la position est fraîche (moins de 2 min en mouvement, moins de 4 min à quai), la situation affichée est une <b>mesure</b> (point vert plein) et le modèle ne la contredit jamais. Au-delà, c'est une <b>hypothèse</b> : le modèle déroule les départs et arrivées prévus déjà passés, et la situation, le bateau (position interpolée) et le mode sont signalés en gris pointillé (« supposé », « dernier état connu »). Les heures prévues sont soulignées en pointillé. Les tableaux « changements mesurés » ne montrent que des mesures ; chaque mise à jour recale l'hypothèse.</li>
     <li><b>Nominal</b> : grille GTFS, un départ toutes les 20 min par quai (semaine : Basse-Indre 05:30→22:10, Indret 05:40→22:20 ; week-end et fériés : 06:30→21:30 et 06:40→21:20). Arrivée nominale = départ nominal + 3 min.</li>
     <li><b>Lecture</b> : chaque quai affiche son prochain départ prévu et la situation du bac (à quai ici, en traversée vers l'autre quai, à l'autre quai, en traversée vers ici) ; l'enchaînement complet des changements est listé une seule fois, une ligne par traversée, départ et arrivée ensemble, chacun dans la colonne de son quai (Basse-Indre à gauche, Indret à droite) ; l'horaire officiel et l'écart Δ restent sur les cartes.</li>
+    <li><b>Régime mesuré</b> : un séjour à quai est « en avance » (= rotation) s'il se termine ≥ 1,5 min avant le créneau suivant. La probabilité que le prochain séjour soit en rotation vient d'une régression logistique sur les 2 derniers séjours mesurés et sur la part de rotation observée à cette heure en semaine (seuil 0,35) ; elle remplace les anciennes fenêtres horaires forcées. Séjour en rotation : appris par quai sur les 4 derniers (tiré vers 4,8 min à Basse-Indre, 4,4 min à Indret).</li>
+    <li><b>Changement de poste</b> : un départ suivi d'une arrivée au même quai en ≤ 8 min (le bac change de poste d'accostage, ~100 m) n'est pas une traversée : l'historique l'affiche « ↻ changement de poste » et le séjour est compté du 1er accostage au vrai départ.</li>
+    <li><b>Affichage</b> : le prochain départ de chaque quai est lissé (τ = 3 min) pour éviter les sauts d'une mise à jour à l'autre ; incertitude affichée ± 2 min (prochain départ) et ± 3,5 min (suivant), le bruit du cycle étant d'environ 2,5 min.</li>
     <li><b>Modes</b> : <i>rotation continue</i> si les départs consécutifs sont espacés de ≤ 8,5 min ; <i>retard / perturbation</i> si l'écart médian à la grille dépasse 4,5 min ; <i>arrêt</i> hors service ou sans mouvement depuis 30 min.</li>
     <li><b>Prévision (modèle 3)</b> : simulation du cycle départ → traversée → arrivée → départ. Les heures d'événement sont d'abord <b>recalées sur les coordonnées</b> (profil de vitesse trapézoïdal : démarrage 5 s, freinage 60 s, croisière ≈ 4,4 nœuds), car le détecteur confirme avec une à deux positions de retard. Traversée apprise par type de jour, quai et sens du courant (≈ 3,1–3,7 min). En grille : créneau + décalage appris (semaine ≈ +0,8–0,9 min, week-end ≈ +1,2 min). En rotation : arrivée + séjour appris par quai et par heure (≈ 4,1 min à Indret, 4,8 min à Basse-Indre). Chaque valeur apprise est corrigée par les derniers événements (le prior compte pour 3 observations ; 5 derniers départs, 6 traversées, 5 séjours). En semaine, les fenêtres de pointe (06:55–09:30, 16:00–18:55) anticipent l'entrée et la sortie de rotation. <b>Retour au poste de nuit</b> : arrivé à Indret avec le prochain départ nominal à plus de 3 h (bac en retard après le dernier créneau), le bac repart 2 min plus tard vers Basse-Indre.</li>
     <li><b>Validation</b> : rejeu « page ouverte en continu » (lecture toutes les 75 s) avec prévision à 15 min, comparée aux heures recalées sur les coordonnées. Constantes apprises sur 17→23/11 et testées sur le 24/11 : erreur moyenne 1,53 min contre 1,67 min pour l'ancien modèle (−8 %) ; sur toute la période, le gain vient surtout du recalage et du décalage à la grille appris sans effet de courant. Les constantes de la page sont apprises sur les 7 derniers jours (18→24/11), donc sans test indépendant : l'écart réel sera un peu moins bon que sur ces jours.</li>
@@ -174,7 +178,8 @@ th:nth-child(2),td:nth-child(2){text-align:left;white-space:normal;color:var(--d
     <li>Alertes : GitHub peut retarder ou sauter une vérification ; ne pas compter dessus pour un départ imminent.</li>
     <li>Perturbations officielles : l'API n'est pas documentée et peut changer sans préavis ; son format réel n'a pas encore été observé (aucune perturbation depuis le début de la collecte le 25/11/2026), donc l'affichage du message est générique. Une perturbation non annoncée (panne, passage d'un bateau) n'y figure pas.</li>
     <li>Courant : Q vient de la date, pas du débit réel. Une année sèche en hiver ou humide en été est mal classée : en novembre 2026, le débit mesuré (≈ 310 m³/s) est la moitié de la moyenne du mois (775 m³/s), ce qui porte l'erreur moyenne de ≈ 13 à ≈ 16 min. Les 12 renverses de référence sont toutes en mortes-eaux (coefficients 32 à 69) à petits débits ; le terme en coefficient n'améliore pas l'ajustement mesuré (il reprend l'effet des tables du Port), et les gros débits et les vives-eaux ne sont pas validés. Le sens du courant est déduit de la trajectoire du bac, pas d'une mesure directe. Sur 397 départs, aucun retard significatif n'a été relevé près des renverses (22 % d'écarts > 4 min dans ± 30 min, 19 % ailleurs) : seul le sens du courant décale légèrement départs et traversées (≈ ± 1 min).</li>
-    <li>Calibrage sur 7 jours seulement (5 de semaine, 2 de week-end) : séjours par heure, décalages et fenêtres de rotation provisoires (certaines heures n'ont que quelques observations), vacances non étudiées. Les constantes sont figées dans la page : à réentraîner régulièrement.</li><li>Le recalage suppose un profil de vitesse moyen : l'heure d'un départ ou d'une arrivée reste connue à quelques secondes près, pas davantage.</li>
+    <li>Précision : le prochain départ reste à ± 2 min près dans ≈ 85 % des cas (≈ 71 % en pointe pour les départs en rotation) ; le suivant est moins sûr (≈ 73 %). Le bruit du cycle limite le gain possible.</li>
+    <li>Calibrage sur 7 jours seulement (5 de semaine, 2 de week-end) : séjours par heure, décalages et part de rotation par tranche horaire provisoires (certaines heures n'ont que quelques observations), vacances non étudiées. Les constantes sont figées dans la page : à réentraîner régulièrement.</li><li>Le recalage suppose un profil de vitesse moyen : l'heure d'un départ ou d'une arrivée reste connue à quelques secondes près, pas davantage.</li>
     <li>Les causes d'un retard (autre bateau, vent) ne sont pas détectées en direct ; le changement de courant est anticipé par le calcul, sans effet démontré sur les retards ; ils sont enregistrés à part pour une version ultérieure.</li>
     <li>À l'ouverture, la page rejoue 1 h de positions : le sens est connu tout de suite. Les sources AIS publiques se rafraîchissent environ chaque minute, avec ~1 min de retard : heures mesurées à ± 1 min, prévisions en retard d'autant. La copie GitHub dépend du relais du serveur : s'il tombe, elle n'est plus mise à jour (la situation est alors estimée par le modèle). Si aucune position n'arrive depuis 1 min en mouvement ou 5 min à quai, un bandeau rouge l'indique ; prévisions suspendues au-delà de 10 min en période de service (la nuit, une position ancienne est normale : « Hors service »). Si GitHub est injoignable : « Connexion perdue ».</li>
     <li>Manœuvres hors service (positionnement de début ou de fin de journée) non prévues ; un arrêt est déclaré après 30 min sans mouvement en période de service.</li>
@@ -626,7 +631,6 @@ const PARAM = {
     seuilRotation:8.5,          // min : intervalle entre deux départs consécutifs en dessous duquel = rotation continue
     seuilPerturbation:4.5,      // min : écart médian à la grille au-delà duquel = retard / perturbation
     arretMin:30,                // min : sans mouvement en période de service = arrêt
-    fenetresRotation:[[415,570],[960,1135]], // semaine : 06:55→09:30 et 16:00→18:55 (observé ; recalé sur les heures de départ et d'arrivée corrigées par les coordonnées)
     retourNuit:2,               // min : séjour à Indret avant le retour au poste de nuit (Basse-Indre) quand le départ nominal suivant est à plus de 3 h
     // Modèle 3 : constantes apprises sur les 7 derniers jours (18→24/11/2026, 705 traversées dont 152 en rotation) à partir des heures recalées sur les coordonnées
     //  (outil : entrainement/entrainer_modele3.py). sejour : séjour en rotation par quai (min) + correction par heure (min) ; traversee : durée par jour/quai/sens du courant (min) ;
@@ -639,7 +643,6 @@ const PARAM = {
 const corrCourant=(t,now,Q)=>{ const s=COURANT.sensA(t,now); return s?{dep:PARAM.courantDepart[Q][s],tra:PARAM.courantTraversee[s]}:{dep:0,tra:0}; }; // modèle 3 : plus utilisée pour la prévision (voir priorTra), conservée pour le calcul de courant
 // Priors du modèle 3 : séjour par quai et heure, traversée par jour/quai/sens du courant, décalage à la grille
 const typeJour=t=>typeService(partiesParis(t).cle)==="SEMAINE"?"SEMAINE":"WEEKEND";
-const priorSejour=(Q,t)=>PARAM.m3.sejour[Q]+(PARAM.m3.sejourHeure[Math.floor(partiesParis(t).minute/60)]||0);
 const priorTra=(Q,t,now)=>PARAM.m3.traversee[typeJour(t)][Q][COURANT.sensA(t,now)||"flot"];
 const priorOff=(Q,t)=>PARAM.m3.decalage[typeJour(t)][Q];
 
@@ -710,10 +713,39 @@ function prochainService(t){
     }
     return null;
 }
-function dansFenetreRotation(t){
-    const p=partiesParis(t);
-    if(typeService(p.cle)!=="SEMAINE") return null;
-    return PARAM.fenetresRotation.find(w=>p.minute>=w[0]&&p.minute<w[1]) || null;
+// Régime de rotation MESURÉ (remplace les fenêtres horaires forcées) : un séjour à quai est « en avance » s'il se termine ≥ 1,5 min avant le créneau suivant (+ décalage) ;
+// la probabilité que le prochain séjour soit en rotation vient des 2 derniers séjours mesurés et de la part de rotation observée à cette heure (régression logistique).
+const REGIME={ w:[-1.27,2.50,0.04,0.80], seuil:0.35, avance:1.5, posteMax:8, n0:2, derniers:4, off:{N:0.9,S:0.8}, sejourPrior:{N:4.8,S:4.4},
+    prior:[0.083, 0.089, 0.052, 0.288, 0.721, 0.797, 0.554, 0.694, 0.259, 0.096, 0.02, 0.023, 0.02, 0.022, 0.022, 0.109, 0.135, 0.068, 0.06, 0.068, 0.093, 0.06, 0.463, 0.65, 0.758, 0.339, 0.638, 0.328, 0.1, 0.02, 0.02, 0.036, 0.02, 0.02] }; // prior : part de rotation par tranche de 30 min à partir de 05:00 (semaine ; 0,02 en week-end)
+const logit=p=>{ p=Math.min(0.98,Math.max(0.02,p)); return Math.log(p/(1-p)); };
+function priorHoraire(t){
+    const p=partiesParis(t); if(typeService(p.cle)!=="SEMAINE") return 0.02;
+    const x=Math.min(REGIME.prior.length-1.001,Math.max(0,(p.minute-300)/30)), i=Math.floor(x), f=x-i;
+    return REGIME.prior[i]*(1-f)+REGIME.prior[i+1]*f;
+}
+const probRotation=(prev,prev2,prior)=>1/(1+Math.exp(-(REGIME.w[0]+REGIME.w[1]*prev+REGIME.w[2]*prev2+REGIME.w[3]*logit(prior))));
+// Changement de poste : départ puis arrivée sur le MÊME quai en ≤ 8 min (le bac change de poste d'accostage, ~100 m) ; ce n'est pas une traversée
+const estPoste=(a,b)=>a&&b&&a.type==="dep"&&b.type==="arr"&&a.q===b.q&&b.t-a.t<=REGIME.posteMax*60000;
+// Événements sans les changements de poste : le séjour à quai est alors compté du 1er accostage au vrai départ
+function sansPostes(evs){
+    const out=[];
+    for(let i=0;i<evs.length;i++){
+        if(estPoste(evs[i],evs[i+1]) && out.length && out[out.length-1].type==="arr" && out[out.length-1].q===evs[i].q){ i++; continue; }
+        out.push(evs[i]);
+    }
+    return out;
+}
+// Séjours mesurés (arrivée → départ au même quai) avec leur indicateur « en avance » (= rotation)
+function sejoursMesures(evs){
+    const r=[];
+    for(let i=0;i+1<evs.length;i++){
+        const a=evs[i], b=evs[i+1];
+        if(a.type!=="arr"||b.type!=="dep"||a.q!==b.q||a.approx||b.approx) continue;
+        const g=(b.t-a.t)/MIN; if(g<=1||g>=15) continue;
+        const off=REGIME.off[a.q], s=creneauSuivant(a.t-off*MIN,a.q); if(s===null) continue;
+        r.push({q:a.q,g,t:a.t,avance:((s+off*MIN-a.t)/MIN-g)>REGIME.avance?1:0});
+    }
+    return r;
 }
 
 // ====================================================================
@@ -809,21 +841,20 @@ function detecterMode(evs, now, activite){
 
 // Paramètres vivants : écart moyen des derniers événements aux priors du modèle 3 (prior compté 3 fois)
 function parametresVivants(evs, now){
-    const rec=evs.filter(e=>now-e.t<4*3600*1000), off={N:[],S:[]}, tra={N:[],S:[]}, sej=[];
+    const rec=evs.filter(e=>now-e.t<4*3600*1000), off={N:[],S:[]}, tra={N:[],S:[]};
     for(const e of rec) if(e.type==="dep"&&!e.approx){ const x=ecartGrille(e); if(x!==null&&x>-6&&x<8) off[e.q].push(x-priorOff(e.q,e.t)); }
     for(let i=1;i<rec.length;i++){
         const a=rec[i-1], b=rec[i]; if(a.approx||b.approx) continue;
         if(a.type==="dep"&&b.type==="arr"&&b.q!==a.q) tra[a.q].push((b.t-a.t)/MIN-priorTra(a.q,a.t,now));
-        if(a.type==="arr"&&b.type==="dep"&&a.q===b.q){ const x=(b.t-a.t)/MIN; if(x<8) sej.push(x-priorSejour(a.q,a.t)); }
     }
     const m=(l,k)=>{ l=l.slice(-k); return l.reduce((x,y)=>x+y,0)/(3+l.length); };
-    return {off:{N:m(off.N,5),S:m(off.S,5)}, tra:{N:m(tra.N,6),S:m(tra.S,6)}, sej:m(sej,5)};
+    return {off:{N:m(off.N,5),S:m(off.S,5)}, tra:{N:m(tra.N,6),S:m(tra.S,6)}};
 }
 
 // Départ prévu depuis Q pour un bac arrivé à `tArr`, selon le mode simulé
-function departPrevu(Q, tArr, simMode, pv, now){
+function departPrevu(Q, tArr, simMode, pv, now, rst){
     if(simMode==="rotation"){
-        const t=tArr+(priorSejour(Q,tArr)+pv.sej)*MIN;
+        const t=tArr+rst[Q]*MIN;
         return {t, nominal:creneauProche(t,Q)};
     }
     const off=(priorOff(Q,tArr)+pv.off[Q])*MIN, mini=tArr+PARAM.sejourMin*MIN;
@@ -834,22 +865,24 @@ function departPrevu(Q, tArr, simMode, pv, now){
 
 // Simule les n prochains événements (alternance dép./arr.) à partir de l'état déduit des événements
 function prevoir(evs, now, n, activite){
+    evs=sansPostes(evs);
     const dernier=evs.length?evs[evs.length-1]:null;
     const etatMode=detecterMode(evs,now,activite);
     if(!dernier) return {mode:etatMode,evenements:[]};
     const pv=parametresVivants(evs,now);
     const sortie=[];
-    let simMode = etatMode.mode==="rotation" ? "rotation" : "grille";
+    // régime : séjours mesurés de la dernière heure ; durées de séjour en rotation par quai, tirées vers leur prior (4 derniers)
+    const sj=sejoursMesures(evs.filter(e=>now-e.t<3600000));
+    const rst={}; for(const q of ["N","S"]){ const v=sj.filter(x=>x.q===q&&x.avance).slice(-REGIME.derniers).map(x=>x.g); rst[q]=(REGIME.sejourPrior[q]*REGIME.n0+v.reduce((x,y)=>x+y,0))/(REGIME.n0+v.length); }
+    let prev=sj.length?sj[sj.length-1].avance:0, prev2=sj.length>1?sj[sj.length-2].avance:prev;
+    let simMode="grille";
     let phase = dernier.type==="arr" ? {a:"quai",Q:dernier.q,t:dernier.t} : {a:"mer",de:dernier.q,t:dernier.t};
     const plancher=now+15000;
     for(let k=0;k<n;k++){
         if(phase.a==="quai"){
-            const w=dansFenetreRotation(phase.t);
-            if(typeService(partiesParis(phase.t).cle)==="SEMAINE"){
-                if(simMode==="rotation" && !w) simMode="grille";
-                else if(simMode==="grille" && w && etatMode.mode!=="arret") simMode="rotation";
-            }
-            let d=departPrevu(phase.Q,phase.t,simMode,pv,now);
+            simMode = (etatMode.mode!=="arret" && probRotation(prev,prev2,priorHoraire(phase.t))>REGIME.seuil) ? "rotation" : "grille";
+            prev2=prev; prev=simMode==="rotation"?1:0;
+            let d=departPrevu(phase.Q,phase.t,simMode,pv,now,rst);
             // retour au poste de nuit : arrivé à Indret, le prochain départ nominal est à plus de 3 h → le bac repart vite vers Basse-Indre
             if(phase.Q==="S"&&d.nominal!=null&&d.nominal-phase.t>3*3600000) d={t:phase.t+PARAM.retourNuit*MIN,nominal:null};
             const t=Math.max(d.t,plancher);
@@ -1097,11 +1130,15 @@ function traversees(evs){ // événements chronologiques → [{de, dep, arr}] (d
     const rows=[];
     evs.forEach(e=>{
         if(e.type==="dep") rows.push({de:e.q,dep:e,arr:null});
-        else { const r=rows[rows.length-1]; if(r&&!r.arr&&r.de===autre(e.q)) r.arr=e; else rows.push({de:autre(e.q),dep:null,arr:e}); }
+        else { const r=rows[rows.length-1]; if(r&&r.dep&&!r.arr&&estPoste(r.dep,e)){ r.arr=e; r.poste=true; } else if(r&&!r.arr&&r.de===autre(e.q)) r.arr=e; else rows.push({de:autre(e.q),dep:null,arr:e}); }
     });
     return rows;
 }
 function ligneTraversee(r,fmt,now,cls){
+    if(r.poste){ // changement de poste : une seule case, dans la colonne du quai concerné
+        const c='<td class="poste">↻ changement de poste<small>'+fmt(r.dep.t)+' ➜ '+fmt(r.arr.t)+(r.arr.approx?' ~':'')+'</small></td>', v='<td class="vide2"></td>';
+        return '<tr'+(cls?' class="'+cls+'"':'')+'>'+(r.de==="N"?c+v:v+c)+'</tr>';
+    }
     const t=(e,pre,post)=>e?'<span>'+pre+fmt(e.t)+(e.approx?' ~':'')+post+'</span>'+(jourTag(e.t,now)?'<small>'+jourTag(e.t,now).trim()+'</small>':''):'<span>…</span>';
     const dep=t(r.dep,r.de==="S"?"⬅ ":"",r.de==="N"?" ➜":""), arr=t(r.arr,"","");
     const gauche=r.de==="N"?['dep',dep]:['arr',arr], droite=r.de==="N"?['arr',arr]:['dep',dep];
@@ -1130,6 +1167,12 @@ function jourTag(t,now){
     return a===partiesParis(now+86400000).cle ? " demain" : " "+a.slice(5).split("-").reverse().join("/");
 }
 
+const lisse={};
+function lisser(Q,t,now){
+    const L=lisse[Q];
+    if(!L||Math.abs(t-L.s)>6*MIN||now-L.au>5*MIN||t-now<30000){ lisse[Q]={s:t,au:now}; return t; } // saut > 6 min (nouveau départ, changement de régime) ou départ imminent : pas de lissage
+    L.s+=(t-L.s)*(1-Math.exp(-(now-L.au)/(3*MIN))); L.au=now; return Math.round(L.s);
+}
 function rendre(){
     const now=Date.now(), mesures=evenementsEffectifs(now);
     const age=derniereMesure?now-derniereMesure:null;
@@ -1143,6 +1186,8 @@ function rendre(){
     // Une mesure fraîche n'est jamais contredite par une estimation : le modèle ne déroule les événements prévus que si la position est ancienne
     const evs=(indispo||etatMes==="mesure")?mesures:avecEstimes(mesures,now);
     const pr=prevoir(evs,now,10,derniereMarche), mode=pr.mode;
+    // Lissage d'affichage (τ = 3 min) du prochain départ de chaque quai : le bruit du cycle (≈ 2,5 min) ne fait plus sauter l'heure d'une mise à jour à l'autre
+    if(!indispo && mode.mode!=="arret") ["N","S"].forEach(Q=>{ const d=pr.evenements.find(x=>x.type==="dep"&&x.q===Q); if(d) d.t=lisser(Q,d.t,now); });
     const b=$("bandeau");
     const live = derniereMesure ? '<span class="led'+(etatMes==="mesure"?'':etatMes==="hypothese"?' creux':' off')+'"></span>'+'Relais GitHub · position AIS de '+formatHMS(derniereMesure)+' (il y a '+(age<90000?Math.round(age/1000)+' s':Math.round(age/60000)+' min')+')'+(vitesse!=null?' · '+vitesse.toFixed(1).replace(".",",")+' nd':'')+(horsChenal?' · hors du chenal':'')+(majRelais&&age>=90000?' · relais vérifié il y a '+Math.round(Math.max(0,now-majRelais)/1000)+' s':'')
                                  : '<span class="led '+(lecturesOk?'creux':'off')+'"></span>'+(lecturesOk?'Aucune position reçue':'En attente de la position du bac…');
@@ -1199,13 +1244,13 @@ function rendre(){
         if(panne){ etat=indispo?"Position du bac indisponible : pas de prévision":"Arrêt en cours : pas de prévision"; }
         else if(deps.length){
             const d=deps[0];
-            grand=formatHM(d.t); cpt=horsService?"Reprise du service"+jourTag(d.t,now):dans(d.t,now).replace("maintenant","imminent");
+            grand=formatHM(d.t); cpt=horsService?"Reprise du service"+jourTag(d.t,now):dans(d.t,now).replace("maintenant","imminent")+((d.t-now)>=60000?" · ± 2 min":"");
             if(s===0) etat="Bac "+sup+"à quai ici"+((d.t-now)<60000?' · <span class="td">départ imminent</span>':"");
             else if(s===1) etat="Bac "+sup+"parti vers "+no+(arr?', de retour ici vers <span class="ta">'+formatHM(arr.t)+'</span>':"");
             else if(s===2) etat="Bac "+sup+"à "+no+(arr?', arrive ici vers <span class="ta">'+formatHM(arr.t)+'</span>':"");
             else if(s===3) etat="Bac "+sup+"en approche"+(arr?', arrive vers <span class="ta">'+formatHM(arr.t)+'</span>':"");
             if(d.nominal!=null) sec='officiel '+formatHM(d.nominal)+' · <span class="'+(d.mode==="rotation"?"":classeDelta(d.delta))+'">'+fmtDelta(d.delta)+' min</span>';
-            if(deps[1]) suiv="Puis "+formatHM(deps[1].t)+(mode.mode==="rotation"?" (rotation)":"");
+            if(deps[1]) suiv="Puis "+formatHM(deps[1].t)+(horsService?"":" (± 3,5 min)")+(deps[1].mode==="rotation"?" · rotation":"");
         }
         const cls=(!panne&&focus&&focus.q===Q)?' '+focus.kind:"";
         const badge=cls?(focus.kind==="ici"?"● Bac à quai":focus.kind==="hypo"?(focus.aQuai?"~ à quai ?":"~ en approche ?"):"➜ Bac en approche"):"";

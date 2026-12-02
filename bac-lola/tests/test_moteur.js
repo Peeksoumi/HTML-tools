@@ -2,7 +2,7 @@
 const fs=require('fs'), path=require('path');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const src=html.slice(html.lastIndexOf("<script>",html.indexOf("//  INTERFACE"))+8,html.indexOf("//  INTERFACE"));
-const M=new Function(src+"\nreturn {msParis,creneauxJour,creneauProche,detecterMode,prevoir,typeService,formatHM,dansService,PARAM,corrCourant};")();
+const M=new Function(src+"\nreturn {sansPostes,sejoursMesures,probRotation,priorHoraire,msParis,creneauxJour,creneauProche,detecterMode,prevoir,typeService,formatHM,dansService,PARAM,corrCourant};")();
 let ko=0; const ok=(c,m)=>{ if(!c){ ko++; console.error("ÉCHEC :",m); } else console.log("ok :",m); };
 const hm=ms=>M.formatHM(ms), P=(cle,h,m=0)=>M.msParis(cle,h*60+m);
 
@@ -45,12 +45,29 @@ const sej=(pr2.evenements[0].t-P("2026-11-17",7,21))/60000;
 ok(pr2.mode.mode==="rotation"&&pr2.evenements[0].mode==="rotation"&&sej>3&&sej<5,"rotation : départ ≈ arrivée + séjour appris du quai Indret (≈ 4 min), obtenu "+sej.toFixed(1));
 const sejN=M.PARAM.m3.sejour.N, sejS=M.PARAM.m3.sejour.S;
 ok(sejN>sejS,"séjour appris : Basse-Indre plus long qu'Indret ("+sejN+" > "+sejS+" min)");
-// Fin de la rotation du soir à 18:55 : une arrivée à 18:56 est en grille, une arrivée à 18:50 en rotation
+// Rotation du soir : le régime vient des séjours mesurés (en avance) et du prior horaire, plus d'une fenêtre forcée
 const soir=h=>[d(18,h-12,"N"),{type:"arr",q:"S",t:P("2026-11-17",18,h-9)},d(18,h-7,"S"),{type:"arr",q:"N",t:P("2026-11-17",18,h-4)},d(18,h,"N"),{type:"arr",q:"S",t:P("2026-11-17",18,h+3)}];
 ok(M.prevoir(soir(47),P("2026-11-17",18,50),1).evenements[0].mode==="rotation","18:50 : encore en rotation du soir");
-ok(M.prevoir(soir(53),P("2026-11-17",18,57),1).evenements[0].mode==="grille","18:56 : rotation du soir terminée (fenêtre jusqu'à 18:55)");
+ok(M.prevoir(soir(53),P("2026-11-17",18,57),1).evenements[0].mode==="grille","18:56 : rotation du soir terminée (prior horaire bas après 18:55)");
 // Retour au poste de nuit : bac en retard, arrivé à Indret à 22:30, plus de 6 min après le dernier départ nominal (22:20) → prochain créneau à 05:40, il repart 2 min plus tard vers Basse-Indre
 const evN=[d(22,9,"S"),{type:"arr",q:"N",t:P("2026-11-17",22,13)},d(22,26,"N"),{type:"arr",q:"S",t:P("2026-11-17",22,30)}];
 const rn=M.prevoir(evN,P("2026-11-17",22,31),2).evenements[0];
 ok(rn.type==="dep"&&rn.q==="S"&&Math.abs((rn.t-P("2026-11-17",22,30))/60000-2)<0.5,"retour de nuit : arrivée Indret 22:30 → départ vers Basse-Indre ≈ 22:32, obtenu "+hm(rn.t));
-process.exit(ko?1:0);
+
+// Changement de poste (départ puis arrivée au même quai en ≤ 8 min) : pas une traversée, le séjour est compté du 1er accostage au vrai départ
+const arr=(h,m,q)=>({type:"arr",q,t:P("2026-11-17",h,m)});
+const avecPoste=[arr(8,10,"S"),d(8,13,"S"),arr(8,16,"S"),d(8,20,"S")];
+ok(M.sansPostes(avecPoste).length===2,"poste : le départ et l'arrivée de changement de poste sont retirés");
+const sj=M.sejoursMesures(M.sansPostes(avecPoste));
+ok(sj.length===1&&Math.abs(sj[0].g-10)<0.01,"poste : séjour compté du 1er accostage (10 min)");
+ok(M.sansPostes([arr(8,10,"S"),d(8,25,"S"),arr(8,29,"N")]).length===3,"traversée normale conservée");
+ok(M.sansPostes([d(8,10,"S"),arr(8,25,"S")]).length===2,"départ-arrivée au même quai en plus de 8 min conservé");
+// Régime : prior horaire et logistique
+ok(M.priorHoraire(P("2026-11-17",7,45))>0.5&&M.priorHoraire(P("2026-11-17",11,0))<0.1&&M.priorHoraire(P("2026-11-21",7,45))<0.05,"prior : rotation fréquente 7h45 en semaine, rare à 11h et le week-end");
+ok(M.probRotation(1,1,0.7)>0.35&&M.probRotation(0,0,0.02)<0.35,"logistique : persistance de la rotation, grille sinon");
+// Prévision : un poste ne remet pas le séjour à zéro
+const evP=[d(11,0,"N"),arr(11,3,"S"),arr(11,10,"S")];
+const evP2=[d(11,0,"N"),arr(11,3,"S"),d(11,6,"S"),arr(11,9,"S")];
+const a1=M.prevoir([d(11,0,"N"),arr(11,3,"S")],P("2026-11-17",11,10),1).evenements[0], a2=M.prevoir(evP2,P("2026-11-17",11,10),1).evenements[0];
+ok(a1.t===a2.t,"prévision identique avec ou sans changement de poste");
+if(ko){ console.error(ko+" échec(s)"); process.exit(1); }
