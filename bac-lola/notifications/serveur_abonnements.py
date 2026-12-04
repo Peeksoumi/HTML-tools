@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Garde la liste des abonnés aux alertes (Web Push). N'envoie aucune notification : GitHub Actions s'en charge.
+"""Garde les listes d'abonnés aux alertes (Web Push). N'envoie aucune notification : GitHub Actions s'en charge.
+
+Deux listes : /abonnements/bac-lola (alertes de perturbation) et /abonnements/rappel-depart (un rappel par abonné,
+avec son heure de notification ; fichier rappel-depart.json à côté de ABO_FICHIER).
 
 Écoute sur 127.0.0.1 derrière nginx (HTTPS). Variables d'environnement :
   ABO_CLE_PUBLIQUE  clé publique VAPID (donnée aux pages)
@@ -11,9 +14,11 @@ import hmac, json, os, pathlib, re, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = "/abonnements/bac-lola"
+BASE_RAPPEL = "/abonnements/rappel-depart"
 ORIGINES = {"https://peeksoumi.github.io", "https://peeksoumi.com"}
 SERVICES = ("fcm.googleapis.com", ".push.services.mozilla.com", "web.push.apple.com", ".notify.windows.com")
-MAX_ABONNES, MAX_PAR_HEURE, MAX_CORPS = 500, 10, 4096
+MAX_ABONNES, MAX_CORPS = 500, 4096
+MAX_PAR_HEURE = {BASE: 10, BASE_RAPPEL: 30}  # un essai de rappel change souvent d'horaire
 B64 = re.compile(r"^[A-Za-z0-9_-]{16,200}={0,2}$")
 
 
@@ -62,16 +67,26 @@ class Liste:
 def creer_serveur(port, fichier, cle, jeton):
     if len(jeton) < 24 or not cle:
         raise SystemExit("ABO_CLE_PUBLIQUE et ABO_JETON (24 caractères au moins) sont obligatoires")
-    liste, essais, verrou_essais = Liste(fichier), {}, threading.Lock()
+    listes = {BASE: Liste(fichier), BASE_RAPPEL: Liste(pathlib.Path(fichier).with_name("rappel-depart.json"))}
+    essais, verrou_essais = {}, threading.Lock()
 
-    def trop_d_inscriptions(ip):
+    def trop_d_inscriptions(base, ip):
         with verrou_essais:
-            limite = time.time() - 3600
+            limite, maxi = time.time() - 3600, MAX_PAR_HEURE[base]
             for k in [k for k, v in essais.items() if v[-1] < limite]:
                 del essais[k]
-            recents = [t for t in essais.get(ip, []) if t >= limite]
-            essais[ip] = (recents + [time.time()])[-MAX_PAR_HEURE - 1:]
-            return len(recents) >= MAX_PAR_HEURE
+            recents = [t for t in essais.get((base, ip), []) if t >= limite]
+            essais[(base, ip)] = (recents + [time.time()])[-maxi - 1:]
+            return len(recents) >= maxi
+
+    def rappel(d):
+        """Champs propres au rappel de départ : heure de notification (secondes Unix), départ « HH:MM », durée (min)."""
+        h, dep, duree = d.get("heure"), d.get("depart"), d.get("duree")
+        if not (type(h) is int and time.time() - 86400 <= h <= time.time() + 2 * 86400
+                and isinstance(dep, str) and re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", dep)
+                and type(duree) is int and 0 <= duree <= 1440):
+            return None
+        return {"heure": h, "depart": dep, "duree": duree}
 
     class Requete(BaseHTTPRequestHandler):
         timeout = 10
@@ -81,7 +96,7 @@ def creer_serveur(port, fichier, cle, jeton):
             self.send_response(code)
             origine = self.headers.get("Origin")
             # La liste n'est jamais ouverte aux pages web : seuls /cle et l'inscription le sont.
-            if origine in ORIGINES and self.path != BASE + "/liste":
+            if origine in ORIGINES and not self.path.endswith("/liste"):
                 self.send_header("Access-Control-Allow-Origin", origine)
                 self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -106,19 +121,20 @@ def creer_serveur(port, fichier, cle, jeton):
             self.repondre(204)
 
         def do_GET(self):
-            if self.path == BASE + "/cle":
+            base, _, fin = self.path.rpartition("/")
+            if base in listes and fin == "cle":
                 return self.repondre(200, {"cle": cle})
-            if self.path == BASE + "/liste":
+            if base in listes and fin == "liste":
                 recu = self.headers.get("Authorization", "").encode()
                 if not hmac.compare_digest(recu, ("Bearer " + jeton).encode()):
                     return self.repondre(401)
-                return self.repondre(200, liste.tous())
+                return self.repondre(200, listes[base].tous())
             self.repondre(404)
 
         def do_POST(self):
-            if self.path != BASE:
+            if self.path not in listes:
                 return self.repondre(404)
-            if trop_d_inscriptions(self.headers.get("X-Real-IP", self.client_address[0])):
+            if trop_d_inscriptions(self.path, self.headers.get("X-Real-IP", self.client_address[0])):
                 return self.repondre(429)
             d = self.corps()
             cles = d.get("keys") if d else None
@@ -126,14 +142,19 @@ def creer_serveur(port, fichier, cle, jeton):
                     and all(isinstance(cles.get(k), str) and B64.match(cles[k]) for k in ("p256dh", "auth"))):
                 return self.repondre(400)
             abo = {"endpoint": d["endpoint"], "keys": {k: cles[k] for k in ("p256dh", "auth")}}
-            self.repondre(201 if liste.ajouter(abo) else 503)
+            if self.path == BASE_RAPPEL:
+                extra = rappel(d)
+                if extra is None:
+                    return self.repondre(400)
+                abo.update(extra)
+            self.repondre(201 if listes[self.path].ajouter(abo) else 503)
 
         def do_DELETE(self):
             # Connaître l'adresse d'un abonnement (secrète) suffit pour le supprimer.
-            d = self.corps() if self.path == BASE else None
+            d = self.corps() if self.path in listes else None
             if not d or not isinstance(d.get("endpoint"), str):
                 return self.repondre(400)
-            liste.retirer(d["endpoint"])
+            listes[self.path].retirer(d["endpoint"])
             self.repondre(204)
 
         def log_message(self, *args):
