@@ -1,0 +1,31 @@
+# Temporaire : génère rappel-depart/icons/*.png (impossible à pousser via l'API texte), les committe et se supprime.
+name: Icônes rappel-depart (temporaire)
+on:
+  push:
+    branches: [rappel-depart]
+    paths: ['.github/workflows/icones-rappel-depart.yml']
+permissions:
+  contents: write
+jobs:
+  icones:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: rappel-depart }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q fonts-noto-color-emoji
+          pip install -q playwright && python3 -m playwright install --with-deps chromium
+      - run: python3 tools/gen_manifests.py
+      - name: Committer les icônes de rappel-depart seulement
+        run: |
+          git diff --exit-code rappel-depart/manifest.json
+          ls -l rappel-depart/icons
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add rappel-depart/icons
+          git rm -q .github/workflows/icones-rappel-depart.yml
+          git commit -q -m "rappel-depart : icônes de l'appli (tools/gen_manifests.py)"
+          git push origin HEAD:rappel-depart
