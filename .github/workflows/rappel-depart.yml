@@ -1,0 +1,42 @@
+name: Rappel de départ
+on:
+  schedule:
+    - cron: "*/5 * * * *"  # minimum permis par GitHub ; une exécution peut être retardée ou sautée
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: Envoyer une notification d'essai à tous les rappels en attente
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rappel-depart
+  cancel-in-progress: false
+
+jobs:
+  rappels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CONFIGURE: ${{ secrets.VAPID_PRIVATE_KEY != '' && secrets.ABO_JETON != '' }}
+    steps:
+      - name: Secrets absents
+        if: env.CONFIGURE != 'true'
+        run: echo "::notice::Secrets VAPID_PRIVATE_KEY et ABO_JETON absents, rien à faire (voir bac-lola/notifications/README.md)."
+      - uses: actions/checkout@v4
+        if: env.CONFIGURE == 'true'
+      - uses: actions/setup-python@v5
+        if: env.CONFIGURE == 'true'
+        with: { python-version: "3.12" }
+      - run: pip install "pywebpush>=2,<3"
+        if: env.CONFIGURE == 'true'
+      - name: Envoyer les rappels arrivés à échéance
+        if: env.CONFIGURE == 'true'
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          ABO_JETON: ${{ secrets.ABO_JETON }}
+          TEST: ${{ inputs.essai && '1' || '0' }}
+        run: python3 rappel-depart/notifications/envoyer_rappels.py
