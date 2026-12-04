@@ -1,5 +1,5 @@
 [Unit]
-Description=Liste des abonnés aux alertes du bac Lola
+Description=Listes des abonnés aux alertes (bac Lola, rappel de départ)
 After=network.target
 
 [Service]
