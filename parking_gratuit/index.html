@@ -72,7 +72,7 @@
   </div>
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
-    <h3>Fonctionnement</h3><ul><li><b>Recherche</b> : votre navigateur interroge directement les sources autour de la position, fusionne les résultats et écarte les parkings payants. La liste classe d'abord les parkings gratuits (confirmés, puis probables), puis ceux au tarif inconnu ; à gratuité égale, du plus proche au plus éloigné.</li><li><b>Fusion</b> : un même parking vu par plusieurs sources est regroupé (&lt; 25 m, ou &lt; 300 m avec un nom ressemblant) ; le temps réel de l'opérateur l'emporte sur la capacité OSM ; deux sources contradictoires sur la gratuité → tarif « inconnu ».</li><li><b>Places de rue</b> (tags <code>parking:*</code> actuels ou anciens <code>parking:lane:*</code>), estimation = longueur × côtés × 85 % ÷ 5,5 m (parallèle), 3 m (épi) ou 2,5 m (perpendiculaire).</li><li><b>Lecture des chiffres</b> : « places libres » = temps réel des parkings gratuits ; capacités sans temps réel et places de rue sont des estimations, à ne pas additionner.</li><li><b>Données envoyées</b> : le texte saisi et les positions partent directement vers Nominatim et Overpass, qui voient votre adresse IP.</li></ul>
+    <h3>Fonctionnement</h3><ul><li><b>Recherche</b> : sur peeksoumi.com, le serveur du site interroge les sources (cache commun, repli sur le navigateur s'il échoue) ; sur GitHub Pages et en page téléchargée, votre navigateur les interroge directement. Les résultats sont fusionnés et les parkings payants écartés. La liste classe d'abord les parkings gratuits (confirmés, puis probables), puis ceux au tarif inconnu ; à gratuité égale, du plus proche au plus éloigné.</li><li><b>Fusion</b> : un même parking vu par plusieurs sources est regroupé (&lt; 25 m, ou &lt; 300 m avec un nom ressemblant) ; le temps réel de l'opérateur l'emporte sur la capacité OSM ; deux sources contradictoires sur la gratuité → tarif « inconnu ».</li><li><b>Places de rue</b> (tags <code>parking:*</code> actuels ou anciens <code>parking:lane:*</code>), estimation = longueur × côtés × 85 % ÷ 5,5 m (parallèle), 3 m (épi) ou 2,5 m (perpendiculaire).</li><li><b>Lecture des chiffres</b> : « places libres » = temps réel des parkings gratuits ; capacités sans temps réel et places de rue sont des estimations, à ne pas additionner.</li><li><b>Données envoyées</b> : le texte saisi part vers Nominatim ; la position part vers le serveur du site (peeksoumi.com) ou directement vers Overpass et Nominatim, qui voient alors votre adresse IP.</li></ul>
     <h3>Sources de données</h3><ul><li><b>OpenStreetMap</b> (Overpass) : parkings (capacité, gratuité) et rues avec stationnement ; © contributeurs OSM, ODbL.</li><li><b>Open data temps réel</b> (Opendatasoft) : places libres par parking, pour Nantes et Strasbourg seulement.</li><li><b>Nominatim</b> : géocodage des adresses et noms déduits des parkings anonymes.</li></ul>
     <h3>Limites</h3><ul><li>Services publics à usage limité (Nominatim : 1 requête/s) : ils peuvent ralentir ou refuser (3 serveurs Overpass essayés tour à tour ; une source muette est signalée et ses chiffres affichés « ? », jamais 0) ; page ouverte comme fichier, le géocodage ou les tuiles peuvent être bloqués.</li>
 <li>Pas de temps réel hors des villes configurées ; parkings en ouvrage exclus sauf gratuité renseignée ; qualité dépendante de la saisie OSM ; zones bleues signalées mais non détaillées.</li></ul>
@@ -573,10 +573,30 @@ async function chercherTexte(texte) {
   return rechercher(g[0].lat, g[0].lon);
 }
 
+// Sur le site du VPS, le serveur interroge OpenStreetMap à la place du navigateur (cache commun, plusieurs
+// miroirs Overpass, pas de blocage du navigateur). Ailleurs (GitHub Pages, page téléchargée) : moteur local.
+const avecServeur = /^https?:$/.test(location.protocol) && !location.hostname.endsWith('.github.io');
+const pannesOSM = d => d.sources.filter(s => s.id.startsWith('osm') && !s.ok).length;
+
+async function rechercheServeur(lat, lon, rayon) {
+  const d = await httpJson(`../parking/api/recherche?lat=${lat}&lon=${lon}&rayon=${rayon}`, {}, 100);
+  if (!Array.isArray(d.sources)) throw new Error(d.erreur || 'réponse du serveur invalide');
+  d.via = 'serveur';
+  return d;
+}
+
 async function rechercher(lat, lon) {
   msg('Interrogation des sources…');
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new Error('Coordonnées hors limites.');
-  const d = await rechercheSources(lat, lon, Number($('rayon').value));
+  const rayon = Number($('rayon').value);
+  let d = null;
+  if (avecServeur) d = await rechercheServeur(lat, lon, rayon).catch(() => null);
+  if (!d || pannesOSM(d)) {                       // serveur absent ou OSM muet côté serveur : essai direct
+    if (d) msg('Le serveur n’a pas tout obtenu, essai direct depuis le navigateur…');
+    const direct = await rechercheSources(lat, lon, rayon);
+    direct.via = 'navigateur';
+    if (!d || pannesOSM(direct) < pannesOSM(d)) d = direct;
+  }
   afficher(d);
   // Une source muette ne doit pas passer pour « 0 place » : on le dit.
   const pannes = d.sources.filter(s => !s.ok);
@@ -611,7 +631,7 @@ function afficher(d) {
 
   $('ls').innerHTML = d.sources.map(s =>
     `<li><div>${esc(s.nom)}<small>${s.ok ? s.nb + ' élément(s)' : esc(s.erreur)}</small></div><div class="nb ${s.ok ? 'ok' : 'ko'}">${s.ok ? 'OK' : 'échec'}</div></li>`).join('');
-  $('avert').textContent = d.avertissement + (d.anonymes_masques ? ' ' + d.anonymes_masques + ' mini parking(s) anonyme(s) (moins de 5 places) masqué(s).' : '');
+  $('avert').textContent = 'Recherche faite par ' + (d.via === 'serveur' ? 'le serveur du site' : 'votre navigateur') + '. ' + d.avertissement + (d.anonymes_masques ? ' ' + d.anonymes_masques + ' mini parking(s) anonyme(s) (moins de 5 places) masqué(s).' : '');
 
   if (!map) { map = L.map('map'); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map); }
   if (couche) couche.remove();
