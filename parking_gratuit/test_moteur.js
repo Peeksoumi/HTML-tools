@@ -59,7 +59,7 @@ print(json.dumps(sources.rechercher(${LAT}, ${LON}, 1000)))`;
 
 (async () => {
   assert.deepStrictEqual(m.SOURCES_TR, JSON.parse(fs.readFileSync(path.join(__dirname, 'sources.json'))).sources);
-  assert(!/api\/(recherche|geocode)/.test(html), 'la page ne doit plus appeler le serveur maison');
+  assert(!/api\/(recherche|geocode)/.test(script), 'le moteur du navigateur doit rester autonome (page téléchargée, GitHub Pages)');
 
   global.fetch = simule;
   const g = await m.geocoder('Nantes');
