@@ -28,6 +28,10 @@ const OSM = [
   way('Rue Payante', { 'parking:lane:both': 'parallel', 'parking:condition:both': 'ticket' }),
   way('Rue Épis', { 'parking:lane:right': 'perpendicular' }),
   way('Rue Bleue', { 'parking:lane:both': 'parallel', 'parking:condition:both': 'disc' }, 5),
+  // Schéma OSM actuel (parking:<côté>=lane…)
+  way('Rue Nouvelle', { 'parking:both': 'lane', 'parking:both:orientation': 'diagonal', 'parking:both:fee': 'no' }),
+  way('Rue Interdite', { 'parking:right': 'lane', 'parking:right:restriction': 'no_stopping' }),
+  way('Rue Disque', { 'parking:left': 'street_side', 'parking:left:authentication:disc': 'yes' }),
 ];
 const REPONSES = {
   overpass: { elements: OSM },
@@ -64,6 +68,9 @@ print(json.dumps(sources.rechercher(${LAT}, ${LON}, 1000)))`;
   const py = JSON.parse(execFileSync('python3', ['-B', '-I', '-c', python, __dirname], { input: JSON.stringify(REPONSES) }));
   assert(js.parkings.some(p => p.nom === 'Parking 8 Rue Verte'));
   assert.strictEqual(js.totaux.libres_temps_reel, 42);
+  assert(js.rues.some(r => r.nom === 'Rue Nouvelle' && r.dont_sur > 0 && r.orientation === 'diagonal'));
+  assert(js.rues.some(r => r.nom === 'Rue Disque' && r.dont_disque > 0));
+  assert(!js.rues.some(r => r.nom === 'Rue Interdite'));
   assert.deepStrictEqual(JSON.parse(JSON.stringify(js)), py);
 
   const nomi = appels.filter(a => a.url.includes('nominatim'));
@@ -74,5 +81,11 @@ print(json.dumps(sources.rechercher(${LAT}, ${LON}, 1000)))`;
   const panne = await m.rechercheSources(10, 10, 500);
   assert(!panne.sources[0].ok);
   assert.strictEqual(panne.totaux.parkings_gratuits, 0);
+
+  // Overpass renvoie 200 avec une erreur dans « remark » (délai dépassé) : la source doit être en échec.
+  m.cache.clear();
+  global.fetch = async () => ({ ok: true, json: async () => ({ elements: [], remark: 'runtime error: Query timed out in "query" at line 2 after 26 seconds.' }) });
+  const muet = await m.rechercheSources(LAT, LON, 2000);
+  assert(!muet.sources[0].ok && !muet.sources[1].ok, 'remark Overpass non détecté');
   console.log('OK');
 })().catch(e => { console.error(e); process.exit(1); });
