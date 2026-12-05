@@ -102,15 +102,25 @@ def _overpass(q):
 
 
 def requete_parkings(lat, lon, r):
-    """Parkings + (pour nommer les anonymes) rues nommées à < 35 m et lieux nommés à < 60 m."""
+    """Parkings gratuits ou au tarif non renseigné (requête légère)."""
     return _overpass(f"""[out:json][timeout:25];
-nwr["amenity"="parking"]["fee"!="yes"](around:{r},{lat},{lon})->.p;
-.p out center tags;
-way(around.p:35)["highway"]["name"]->.h;
-.h out tags geom;
+nwr["amenity"="parking"]["fee"!="yes"](around:{r},{lat},{lon});
+out center tags;""")
+
+
+def requete_contexte(lat, lon, r):
+    """Pour nommer les parkings anonymes : rues nommées à < 35 m et lieux nommés à < 60 m d'eux."""
+    return _overpass(f"""[out:json][timeout:25];
+nwr["amenity"="parking"]["fee"!="yes"][!"name"][!"operator"][!"brand"](around:{r},{lat},{lon})->.p;
+way(around.p:35)["highway"]["name"];
+out tags geom;
 (nwr(around.p:60)["name"]["shop"];nwr(around.p:60)["name"]["leisure"];
- nwr(around.p:60)["name"]["tourism"];nwr(around.p:60)["name"]["amenity"]["amenity"!="parking"];)->.o;
-.o out center tags;""")
+ nwr(around.p:60)["name"]["tourism"];nwr(around.p:60)["name"]["amenity"]["amenity"!="parking"];);
+out center tags;""")
+
+
+def anonyme(t):
+    return t.get("amenity") == "parking" and not (t.get("name") or t.get("operator") or t.get("brand"))
 
 
 TYPES_RUE = ("lane", "street_side", "on_kerb", "half_on_kerb", "shoulder")
@@ -179,10 +189,10 @@ def deduire_nom(t, lat, lon, rues, lieux):
             "lane": "Parking en bord de rue"}.get(t.get("parking"), "Parking sans nom"), "inconnu"
 
 
-def parse_parkings(elements, masques=None):
+def parse_parkings(elements, masques=None, ctx=None):
     out = []
     masques = masques if masques is not None else [0]
-    rues, lieux = contexte(elements)
+    rues, lieux = contexte(elements if ctx is None else ctx)
     for el in elements:
         t = el.get("tags") or {}
         if t.get("amenity") != "parking":
@@ -530,8 +540,16 @@ def rechercher(lat, lon, rayon=1000, max_rues=20):
         fr = ex.submit(osm, "OpenStreetMap (rues)", "osm_rues", requete_rues)
         el_p, el_r = fp.result(), fr.result()
     rapport.sort(key=lambda r: r["id"] != "osm_parkings")
+    # Contexte demandé seulement s'il y a des anonymes ; en cas d'échec, noms génériques puis Nominatim.
+    el_c = []
+    if any(anonyme(el.get("tags") or {}) for el in el_p):
+        try:
+            el_c = cached(("osm_contexte", round(lat, 3), round(lon, 3), rayon), 600,
+                          lambda: requete_contexte(lat, lon, rayon))
+        except Exception:  # noqa: BLE001
+            el_c = []
     masques = [0]
-    osm_p = parse_parkings(el_p, masques)
+    osm_p = parse_parkings(el_p, masques, el_c)
     rues = parse_rues(el_r)
     rt, rap_rt = temps_reel_pour(lat, lon, rayon)
     rapport += rap_rt
