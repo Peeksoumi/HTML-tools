@@ -91,7 +91,11 @@ def _overpass(q):
     derniere = None
     for url in OVERPASS_URLS:
         try:
-            return http_json(url, data=body, timeout=35).get("elements", [])
+            d = http_json(url, data=body, timeout=35)
+            # Overpass répond 200 même quand la requête a échoué : l'erreur est dans « remark ».
+            if re.search(r"error|timed out|out of memory", d.get("remark") or "", re.I):
+                raise RuntimeError(d["remark"].strip()[:140])
+            return d.get("elements", [])
         except Exception as e:  # noqa: BLE001 - on essaie le miroir suivant
             derniere = e
     raise derniere
@@ -109,13 +113,20 @@ way(around.p:35)["highway"]["name"]->.h;
 .o out center tags;""")
 
 
+TYPES_RUE = ("lane", "street_side", "on_kerb", "half_on_kerb", "shoulder")
+ACCES_EXCLUS = ("private", "customers", "permit", "delivery", "no")
+
+
 def requete_rues(lat, lon, r):
+    """Ancien schéma OSM (parking:lane:<côté>) et schéma actuel (parking:<côté>=lane…)."""
     reg = '~"^(parallel|diagonal|perpendicular)$"'
+    nv = '~"^(' + "|".join(TYPES_RUE) + ')$"'
+    lignes = "\n".join(f'way["highway"]["name"]["parking:lane:{c}"{reg}](around:{r},{lat},{lon});\n'
+                        f'way["highway"]["name"]["parking:{c}"{nv}](around:{r},{lat},{lon});'
+                        for c in ("both", "right", "left"))
     return _overpass(f"""[out:json][timeout:25];
 (
-way["highway"]["name"]["parking:lane:both"{reg}](around:{r},{lat},{lon});
-way["highway"]["name"]["parking:lane:right"{reg}](around:{r},{lat},{lon});
-way["highway"]["name"]["parking:lane:left"{reg}](around:{r},{lat},{lon});
+{lignes}
 );
 out tags geom;""")
 
@@ -247,6 +258,35 @@ def _cote(t, side, cle):
     return None
 
 
+def _attr(t, side, suffixe):
+    return t.get(f"parking:{side}:{suffixe}") or t.get(f"parking:both:{suffixe}")
+
+
+def cotes_rue(t):
+    """Côtés gratuits d'une rue : [(côté, orientation, capacité, statut)] ; ancien schéma prioritaire."""
+    def garder(l):
+        return ["both"] if "both" in l else l
+    anciens = garder([s for s in ("both", "left", "right") if t.get(f"parking:lane:{s}") in SLOT])
+    out = []
+    if anciens:
+        for s in anciens:
+            cond = (_cote(t, s, "parking:condition") or "").split(";")[0].strip()
+            fee = _cote(t, s, "parking:fee") or t.get(f"parking:lane:{s}:fee")
+            if cond in CONDITIONS_EXCLUES or fee == "yes":
+                continue
+            statut = "sûr" if cond == "free" or fee == "no" else "disque" if cond == "disc" else "probable"
+            out.append((s, t[f"parking:lane:{s}"], to_int(t.get(f"parking:lane:{s}:capacity")), statut))
+        return out
+    for s in garder([s for s in ("both", "left", "right") if t.get(f"parking:{s}") in TYPES_RUE]):
+        restr, fee = _attr(t, s, "restriction"), _attr(t, s, "fee")
+        if (restr and restr != "none") or _attr(t, s, "access") in ACCES_EXCLUS or fee == "yes":
+            continue
+        o = _attr(t, s, "orientation")
+        statut = "sûr" if fee == "no" else "disque" if _attr(t, s, "authentication:disc") == "yes" else "probable"
+        out.append((s, o if o in SLOT else "parallel", to_int(t.get(f"parking:{s}:capacity")), statut))
+    return out
+
+
 def parse_rues(elements):
     """Regroupe les tronçons par nom de rue et estime le nombre de places gratuites."""
     rues = {}
@@ -259,24 +299,8 @@ def parse_rues(elements):
             continue
         longueur = sum(haversine(a["lat"], a["lon"], b["lat"], b["lon"]) for a, b in zip(geom, geom[1:]))
         mid = geom[len(geom) // 2]
-        cotes = [s for s in ("both", "left", "right")
-                 if t.get(f"parking:lane:{s}") in SLOT]
-        if "both" in cotes:
-            cotes = ["both"]
-        for s in cotes:
-            orient = t[f"parking:lane:{s}"]
-            cond = (_cote(t, s, "parking:condition") or "").split(";")[0].strip()
-            fee = _cote(t, s, "parking:fee") or t.get(f"parking:lane:{s}:fee")
-            if cond in CONDITIONS_EXCLUES or fee == "yes" or cond == "no_parking":
-                continue
-            if cond == "free" or fee == "no":
-                statut = "sûr"
-            elif cond == "disc":
-                statut = "disque"
-            else:
-                statut = "probable"
+        for s, orient, cap, statut in cotes_rue(t):
             nb_cotes = 2 if s == "both" else 1
-            cap = to_int(t.get(f"parking:lane:{s}:capacity"))
             places = cap if cap is not None else longueur * nb_cotes * PART_UTILE / SLOT[orient]
             nom = t["name"]
             r = rues.setdefault(nom, {"nom": nom, "lat": 0.0, "lon": 0.0, "poids": 0.0,

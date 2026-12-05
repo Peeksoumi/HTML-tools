@@ -72,9 +72,9 @@
   </div>
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
-    <h3>Fonctionnement</h3><ul><li><b>Recherche</b> : votre navigateur interroge directement les sources autour de la position, fusionne les résultats et écarte les parkings payants. La liste classe d'abord les parkings gratuits (confirmés, puis probables), puis ceux au tarif inconnu ; à gratuité égale, du plus proche au plus éloigné.</li><li><b>Fusion</b> : un même parking vu par plusieurs sources est regroupé (&lt; 25 m, ou &lt; 300 m avec un nom ressemblant) ; le temps réel de l'opérateur l'emporte sur la capacité OSM ; deux sources contradictoires sur la gratuité → tarif « inconnu ».</li><li><b>Places de rue</b> (estimation) = longueur × côtés × 85 % ÷ 5,5 m (parallèle), 3 m (épi) ou 2,5 m (perpendiculaire).</li><li><b>Lecture des chiffres</b> : « places libres » = temps réel des parkings gratuits ; capacités sans temps réel et places de rue sont des estimations, à ne pas additionner.</li><li><b>Données envoyées</b> : le texte saisi et les positions partent directement vers Nominatim et Overpass, qui voient votre adresse IP.</li></ul>
+    <h3>Fonctionnement</h3><ul><li><b>Recherche</b> : votre navigateur interroge directement les sources autour de la position, fusionne les résultats et écarte les parkings payants. La liste classe d'abord les parkings gratuits (confirmés, puis probables), puis ceux au tarif inconnu ; à gratuité égale, du plus proche au plus éloigné.</li><li><b>Fusion</b> : un même parking vu par plusieurs sources est regroupé (&lt; 25 m, ou &lt; 300 m avec un nom ressemblant) ; le temps réel de l'opérateur l'emporte sur la capacité OSM ; deux sources contradictoires sur la gratuité → tarif « inconnu ».</li><li><b>Places de rue</b> (tags <code>parking:*</code> actuels ou anciens <code>parking:lane:*</code>), estimation = longueur × côtés × 85 % ÷ 5,5 m (parallèle), 3 m (épi) ou 2,5 m (perpendiculaire).</li><li><b>Lecture des chiffres</b> : « places libres » = temps réel des parkings gratuits ; capacités sans temps réel et places de rue sont des estimations, à ne pas additionner.</li><li><b>Données envoyées</b> : le texte saisi et les positions partent directement vers Nominatim et Overpass, qui voient votre adresse IP.</li></ul>
     <h3>Sources de données</h3><ul><li><b>OpenStreetMap</b> (Overpass) : parkings (capacité, gratuité) et rues avec stationnement ; © contributeurs OSM, ODbL.</li><li><b>Open data temps réel</b> (Opendatasoft) : places libres par parking, pour Nantes et Strasbourg seulement.</li><li><b>Nominatim</b> : géocodage des adresses et noms déduits des parkings anonymes.</li></ul>
-    <h3>Limites</h3><ul><li>Services publics à usage limité (Nominatim : 1 requête/s) : ils peuvent ralentir ou refuser ; page ouverte comme fichier, le géocodage ou les tuiles peuvent être bloqués.</li>
+    <h3>Limites</h3><ul><li>Services publics à usage limité (Nominatim : 1 requête/s) : ils peuvent ralentir ou refuser (3 serveurs Overpass essayés tour à tour ; une source muette est signalée et ses chiffres affichés « ? », jamais 0) ; page ouverte comme fichier, le géocodage ou les tuiles peuvent être bloqués.</li>
 <li>Pas de temps réel hors des villes configurées ; parkings en ouvrage exclus sauf gratuité renseignée ; qualité dépendante de la saisie OSM ; zones bleues signalées mais non détaillées.</li></ul>
   </div>
   <footer>
@@ -230,25 +230,38 @@ async function overpass(q) {
   let derniere;
   for (const url of OVERPASS_URLS) {
     try {
-      return (await httpJson(url, { method: 'POST', body: new URLSearchParams({ data: q }) }, 35)).elements || [];
+      const d = await httpJson(url, { method: 'POST', body: new URLSearchParams({ data: q }) }, 35);
+      // Overpass répond 200 même quand la requête a échoué (délai dépassé, mémoire) : l'erreur est dans « remark ».
+      if (/error|timed out|out of memory/i.test(d.remark || '')) throw new Error(d.remark.trim().slice(0, 140));
+      return d.elements || [];
     } catch (e) { derniere = e; }                 // on essaie le miroir suivant
   }
   throw derniere;
 }
 
-// Parkings + (pour nommer les anonymes) rues nommées à < 35 m et lieux nommés à < 60 m.
+// Parkings gratuits ou au tarif non renseigné (requête légère).
 const requeteParkings = (lat, lon, r) => overpass(`[out:json][timeout:25];
-nwr["amenity"="parking"]["fee"!="yes"](around:${r},${lat},${lon})->.p;
-.p out center tags;
-way(around.p:35)["highway"]["name"]->.h;
-.h out tags geom;
-(nwr(around.p:60)["name"]["shop"];nwr(around.p:60)["name"]["leisure"];
- nwr(around.p:60)["name"]["tourism"];nwr(around.p:60)["name"]["amenity"]["amenity"!="parking"];)->.o;
-.o out center tags;`);
+nwr["amenity"="parking"]["fee"!="yes"](around:${r},${lat},${lon});
+out center tags;`);
 
+// Pour nommer les parkings anonymes : rues nommées à < 35 m et lieux nommés à < 60 m d'eux.
+const requeteContexte = (lat, lon, r) => overpass(`[out:json][timeout:25];
+nwr["amenity"="parking"]["fee"!="yes"][!"name"][!"operator"][!"brand"](around:${r},${lat},${lon})->.p;
+way(around.p:35)["highway"]["name"];
+out tags geom;
+(nwr(around.p:60)["name"]["shop"];nwr(around.p:60)["name"]["leisure"];
+ nwr(around.p:60)["name"]["tourism"];nwr(around.p:60)["name"]["amenity"]["amenity"!="parking"];);
+out center tags;`);
+
+const anonyme = t => t.amenity === 'parking' && !t.name && !t.operator && !t.brand;
+
+// Stationnement le long des rues : ancien schéma OSM (parking:lane:<côté>=<orientation>)
+// et schéma actuel (parking:<côté>=lane|street_side…, orientation dans parking:<côté>:orientation).
+const TYPES_RUE = ['lane', 'street_side', 'on_kerb', 'half_on_kerb', 'shoulder'];
 function requeteRues(lat, lon, r) {
-  const cotes = ['both', 'right', 'left'].map(c =>
-    `way["highway"]["name"]["parking:lane:${c}"~"^(parallel|diagonal|perpendicular)$"](around:${r},${lat},${lon});`).join('\n');
+  const cotes = ['both', 'right', 'left'].flatMap(c => [
+    `way["highway"]["name"]["parking:lane:${c}"~"^(parallel|diagonal|perpendicular)$"](around:${r},${lat},${lon});`,
+    `way["highway"]["name"]["parking:${c}"~"^(${TYPES_RUE.join('|')})$"](around:${r},${lat},${lon});`]).join('\n');
   return overpass(`[out:json][timeout:25];\n(\n${cotes}\n);\nout tags geom;`);
 }
 
@@ -295,9 +308,9 @@ function deduireNom(t, lat, lon, rues, lieux) {
             lane: 'Parking en bord de rue' }[t.parking] || 'Parking sans nom', 'inconnu'];
 }
 
-function parseParkings(elements, masques = [0]) {
+function parseParkings(elements, masques = [0], ctx = elements) {
   const out = [];
-  const [rues, lieux] = contexte(elements);
+  const [rues, lieux] = contexte(ctx);
   for (const el of elements) {
     const t = el.tags || {};
     if (t.amenity !== 'parking') continue;
@@ -339,6 +352,28 @@ async function completerNoms(parkings, maxRequetes = 6) {
 }
 
 const cote = (t, s, cle) => t[`${cle}:${s}`] || t[`${cle}:both`] || null;
+const attr = (t, s, suffixe) => t[`parking:${s}:${suffixe}`] || t[`parking:both:${suffixe}`] || null;
+const ACCES_EXCLUS = ['private', 'customers', 'permit', 'delivery', 'no'];
+
+// Côtés gratuits d'une rue : [{ s, orient, cap, statut }] (ancien schéma prioritaire s'il est présent).
+function cotesRue(t) {
+  const garder = l => l.includes('both') ? ['both'] : l;
+  const anciens = garder(['both', 'left', 'right'].filter(s => Object.hasOwn(SLOT, t[`parking:lane:${s}`])));
+  if (anciens.length) return anciens.map(s => {
+    const cond = (cote(t, s, 'parking:condition') || '').split(';')[0].trim();
+    const fee = cote(t, s, 'parking:fee') || t[`parking:lane:${s}:fee`];
+    if (CONDITIONS_EXCLUES.includes(cond) || fee === 'yes') return null;
+    return { s, orient: t[`parking:lane:${s}`], cap: toInt(t[`parking:lane:${s}:capacity`]),
+      statut: cond === 'free' || fee === 'no' ? 'sur' : cond === 'disc' ? 'disque' : 'probable' };
+  }).filter(Boolean);
+  return garder(['both', 'left', 'right'].filter(s => TYPES_RUE.includes(t[`parking:${s}`]))).map(s => {
+    const restr = attr(t, s, 'restriction'), fee = attr(t, s, 'fee');
+    if ((restr && restr !== 'none') || ACCES_EXCLUS.includes(attr(t, s, 'access')) || fee === 'yes') return null;
+    const o = attr(t, s, 'orientation');
+    return { s, orient: Object.hasOwn(SLOT, o) ? o : 'parallel', cap: toInt(t[`parking:${s}:capacity`]),
+      statut: fee === 'no' ? 'sur' : attr(t, s, 'authentication:disc') === 'yes' ? 'disque' : 'probable' };
+  }).filter(Boolean);
+}
 
 function parseRues(elements) {
   const rues = new Map();
@@ -350,15 +385,7 @@ function parseRues(elements) {
     let longueur = 0;
     for (let i = 1; i < geom.length; i++) longueur += haversine(geom[i - 1].lat, geom[i - 1].lon, geom[i].lat, geom[i].lon);
     const mid = geom[Math.floor(geom.length / 2)];
-    let cotes = ['both', 'left', 'right'].filter(s => Object.hasOwn(SLOT, t[`parking:lane:${s}`]));
-    if (cotes.includes('both')) cotes = ['both'];
-    for (const s of cotes) {
-      const orient = t[`parking:lane:${s}`];
-      const cond = (cote(t, s, 'parking:condition') || '').split(';')[0].trim();
-      const fee = cote(t, s, 'parking:fee') || t[`parking:lane:${s}:fee`];
-      if (CONDITIONS_EXCLUES.includes(cond) || fee === 'yes') continue;
-      const statut = cond === 'free' || fee === 'no' ? 'sur' : cond === 'disc' ? 'disque' : 'probable';
-      const cap = toInt(t[`parking:lane:${s}:capacity`]);
+    for (const { s, orient, cap, statut } of cotesRue(t)) {
       const places = cap !== null ? cap : longueur * (s === 'both' ? 2 : 1) * PART_UTILE / SLOT[orient];
       if (!rues.has(t.name)) rues.set(t.name, { nom: t.name, lat: 0, lon: 0, poids: 0, places: 0,
         sur: 0, probable: 0, disque: 0, longueur_m: 0, orientations: new Set() });
@@ -501,8 +528,14 @@ async function rechercheSources(lat, lon, rayon = 1000, maxRues = 20) {
   const [[elP, rapP], [elR, rapR]] = await Promise.all([
     osm('OpenStreetMap (parkings)', 'osm_parkings', requeteParkings),
     osm('OpenStreetMap (rues)', 'osm_rues', requeteRues)]);
+  // Contexte demandé seulement s'il y a des anonymes ; en cas d'échec, noms génériques puis Nominatim.
+  let elC = [];
+  if (elP.some(el => anonyme(el.tags || {}))) {
+    try { elC = await cached(`osm_contexte ${lat.toFixed(3)} ${lon.toFixed(3)} ${rayon}`, 600, () => requeteContexte(lat, lon, rayon)); }
+    catch (e) { elC = []; }
+  }
   const masques = [0];
-  const osmP = parseParkings(elP, masques);
+  const osmP = parseParkings(elP, masques, elC);
   const rues = parseRues(elR);
   const [rt, rapRt] = await tempsReelPour(lat, lon, rayon);
   let parkings = fusionner(osmP.concat(rt));
@@ -545,17 +578,22 @@ async function rechercher(lat, lon) {
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new Error('Coordonnées hors limites.');
   const d = await rechercheSources(lat, lon, Number($('rayon').value));
   afficher(d);
-  msg('');
+  // Une source muette ne doit pas passer pour « 0 place » : on le dit.
+  const pannes = d.sources.filter(s => !s.ok);
+  msg(pannes.length ? 'Sans réponse : ' + pannes.map(s => s.nom).join(', ')
+    + '. Résultats incomplets (« ? ») : réessayez dans un moment.' : '', pannes.length > 0);
 }
 
 function afficher(d) {
   const t = d.totaux;
+  const enPanne = id => d.sources.some(s => s.id === id && !s.ok);
+  const kp = enPanne('osm_parkings'), kr = enPanne('osm_rues');
   $('res').classList.remove('hide');
   $('tuiles').innerHTML = [
     [t.libres_temps_reel, 'places libres (temps réel, ' + t.parkings_temps_reel + ' parking(s))', 'ok'],
-    [t.capacite_sans_temps_reel, 'places au total sans temps réel (' + t.parkings_sans_temps_reel + ' parking(s))', ''],
-    [t.places_rues_estimees, 'places de rue estimées (' + t.rues + ' rue(s))', 'w'],
-    [t.parkings_gratuits, 'parkings gratuits' + (t.parkings_tarif_inconnu ? ' + ' + t.parkings_tarif_inconnu + ' au tarif inconnu' : ''), '']
+    [kp ? '?' : t.capacite_sans_temps_reel, 'places au total sans temps réel (' + t.parkings_sans_temps_reel + ' parking(s))', ''],
+    [kr ? '?' : t.places_rues_estimees, 'places de rue estimées (' + t.rues + ' rue(s))', 'w'],
+    [kp ? '?' : t.parkings_gratuits, 'parkings gratuits' + (t.parkings_tarif_inconnu ? ' + ' + t.parkings_tarif_inconnu + ' au tarif inconnu' : ''), '']
   ].map(([n, l, c]) => `<div class="tuile"><b class="${c}">${n}</b><span>${esc(l)}</span></div>`).join('');
 
   $('lp').innerHTML = d.parkings.map((p, i) => {
@@ -565,11 +603,11 @@ function afficher(d) {
     const deduit = p.nom_deduit && p.nom_deduit !== 'inconnu' ? `<span class="badge" title="Nom déduit de la position">nom déduit : ${esc(p.nom_deduit)}</span>` : '';
     const tarif = deduit + (p.gratuit === null ? '<span class="badge">tarif inconnu</span>' : (p.certitude === 'probable' ? '<span class="badge">gratuit probable</span>' : ''));
     return `<li data-i="${i}"><div>${esc(p.nom)}${tarif}<small>${esc(p.sources.join(' + '))}${p.distance_m != null ? ' · ' + p.distance_m + ' m' : ''}${p.horodatage ? ' · ' + esc(p.horodatage) : ''}</small></div><div class="nb">${nb}</div></li>`;
-  }).join('') || '<li>Aucun parking gratuit trouvé dans ce rayon.</li>';
+  }).join('') || (kp ? '<li>OpenStreetMap n’a pas répondu : liste des parkings indisponible.</li>' : '<li>Aucun parking gratuit trouvé dans ce rayon.</li>');
 
   $('lr').innerHTML = d.rues.map((r, i) =>
     `<li data-r="${i}"><div>${esc(r.nom)}<small>${esc(r.orientation)} · ${r.longueur_m} m · ${r.distance_m} m${r.dont_probable ? ' · gratuité probable' : ''}${r.dont_disque ? ' · dont zone bleue ' + r.dont_disque : ''}</small></div><div class="nb">~${r.places_estimees} places</div></li>`
-  ).join('') || '<li>Aucune rue avec stationnement renseigné dans OpenStreetMap ici.</li>';
+  ).join('') || (kr ? '<li>OpenStreetMap n’a pas répondu : liste des rues indisponible.</li>' : '<li>Aucune rue avec stationnement renseigné dans OpenStreetMap ici.</li>');
 
   $('ls').innerHTML = d.sources.map(s =>
     `<li><div>${esc(s.nom)}<small>${s.ok ? s.nb + ' élément(s)' : esc(s.erreur)}</small></div><div class="nb ${s.ok ? 'ok' : 'ko'}">${s.ok ? 'OK' : 'échec'}</div></li>`).join('');
