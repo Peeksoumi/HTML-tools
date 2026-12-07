@@ -119,6 +119,7 @@ qui explique comment l'outil produit son résultat et d'où viennent les donnée
 - Clé privée VAPID et accès à la liste : dans les secrets GitHub (et côté serveur), jamais dans le dépôt ni dans une page. La liste ne se lit qu'avec authentification.
 - Serveur : n'accepter que les adresses des services de notification connus, limiter les inscriptions abusives ; supprimer les abonnements dont l'envoi répond 404 ou 410.
 - Page : abonnement seulement après un clic, bouton « Désactiver », information sur les données conservées (à dire aussi dans « Fonctionnement et sources » et l'encart `.deps`).
+- Textes affichés : ne jamais nommer le domaine du serveur (`peeksoumi.com`), même s'il garde la liste des destinataires : écrire « le serveur d’alertes ». L'adresse ne figure que dans le code (`notifs.js`, appel `fetch`).
 - Un service worker propre à chaque alerte (portée `<dossier>/alertes/`) : ne jamais toucher à l'abonnement du service worker du site. Référence : `bac-lola/notifications/README.md`.
 - Les tâches planifiées de GitHub peuvent être retardées ou sautées : ne pas les utiliser pour une alerte à la minute près.
 

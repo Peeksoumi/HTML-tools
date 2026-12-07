@@ -76,7 +76,7 @@ small{display:block;color:var(--dim);font-size:12px;margin-top:8px}
   <h2>Option 2 · Notification via l’appli</h2>
   <label class="option"><input type="checkbox" id="optNotif" disabled><span>M’abonner : GitHub Actions m’envoie une notification à l’heure de notification, même page fermée.</span></label>
   <p id="etatNotif" class="etat">Vérification du serveur…</p>
-  <small>En vous abonnant, l’adresse de notification de cet appareil, ses clés et l’horaire du rappel sont enregistrés sur le serveur peeksoumi.com, jusqu’à l’envoi du rappel ou la désactivation. Délai : 5 min ou plus.</small>
+  <small>En vous abonnant, l’adresse de notification de cet appareil, ses clés et l’horaire du rappel sont enregistrés sur le serveur d’alertes, jusqu’à l’envoi du rappel ou la désactivation. Délai : 5 min ou plus.</small>
 </section>
 
 <div class="fonct" id="fonctionnement">
@@ -85,12 +85,12 @@ small{display:block;color:var(--dim);font-size:12px;margin-top:8px}
   <ul>
     <li><b>Heure de notification</b> : départ souhaité moins la durée ; le départ est pris aujourd’hui, ou demain s’il est déjà passé.</li>
     <li><b>Option 1, vibration</b> : la page compare l’heure chaque seconde ; une fois l’heure de notification dépassée, elle vibre (3 fois en 20 s) et affiche un écran d’alerte. Tout reste dans le navigateur.</li>
-    <li><b>Option 2, notification</b> : la page s’abonne en Web Push et envoie au serveur peeksoumi.com l’adresse de notification, ses clés et l’horaire. GitHub Actions consulte la liste toutes les 5 min, envoie les rappels échus puis les retire.</li>
+    <li><b>Option 2, notification</b> : la page s’abonne en Web Push et envoie au serveur d’alertes l’adresse de notification, ses clés et l’horaire. GitHub Actions consulte la liste toutes les 5 min, envoie les rappels échus puis les retire.</li>
   </ul>
   <h3>Sources de données</h3>
   <ul>
     <li><b>Aucune donnée externe</b> : seule l’horloge de l’appareil est utilisée. Aucune bibliothèque chargée.</li>
-    <li><b>Serveur peeksoumi.com</b> (option 2 seulement) : garde la liste des rappels ; <b>GitHub Actions</b> envoie la notification via le service push du navigateur (Google, Mozilla, Apple).</li>
+    <li><b>Serveur d’alertes</b> (option 2 seulement) : garde la liste des rappels ; <b>GitHub Actions</b> envoie la notification via le service push du navigateur (Google, Mozilla, Apple).</li>
   </ul>
   <h3>Limites</h3>
   <ul>
