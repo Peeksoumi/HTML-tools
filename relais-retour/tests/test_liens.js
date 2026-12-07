@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 
-// Bloc JSON : source unique lue aussi par le contrôleur du serveur (private/relais_liens/check_liens.py)
+// Bloc JSON : source unique des liens de la page
 const bloc = html.match(/<script type="application\/json" id="liens">([\s\S]*?)<\/script>/);
 assert.ok(bloc, 'bloc JSON des liens absent');
 const reseaux = JSON.parse(bloc[1]);
