@@ -146,6 +146,23 @@ gh api -X PUT repos/Peeksoumi/HTML-tools/pulls/<numéro>/merge -f merge_method=s
 - Si la fusion est refusée par le contrôle d'autorisation, ne pas la contourner : dire à l'utilisateur que la PR est prête et qu'il peut répondre « tu peux fusionner », puis relancer seulement la commande de fusion.
 - Après fusion, la mise en ligne sur le VPS prend ~2 min ; un service systemd (ex. `lola-relais`) doit être redémarré côté serveur pour charger un script Python modifié.
 
+## Tâche planifiée : propositions d'amélioration à partir des issues
+Tâche quotidienne (proposée : tous les jours vers 21 h 45, heure de Paris), distincte de la tâche de 3 h qui traite les issues. Quand une session est lancée
+pour « proposer des améliorations à partir des issues » (ou par la tâche planifiée qui porte ce nom), suivre exactement cette procédure :
+
+1. Lister les issues ouvertes du dépôt, ainsi que celles créées ou commentées depuis 24 h. Le préfixe `[<dossier>]` du titre indique l'outil concerné.
+2. Pour chaque issue, lire le texte et les commentaires, puis les fichiers de l'outil concerné (`<dossier>/index.html` ou son gabarit `src/`, `README.md`) pour comprendre le contexte.
+3. Sur chaque issue qui n'a pas encore de proposition de Claude depuis son dernier message, ajouter un commentaire commençant par « 💡 Proposition d'amélioration », en français :
+   - ce que Claude comprend de la demande ;
+   - la solution concrète proposée (fichiers et changements visés), conforme aux règles de ce fichier (lien issues, favicon, PWA, mention GitHub, « Télécharger la page », « Fonctionnement et sources », encart `.deps`) ;
+   - les variantes éventuelles et les points à trancher par l'auteur.
+4. Si plusieurs issues révèlent un besoin commun à plusieurs outils, ouvrir au plus une issue de synthèse par exécution (titre `[transverse] …`), après avoir vérifié qu'aucune issue similaire n'existe.
+5. Ne rien modifier d'autre : pas de code, pas de push, pas de PR, pas de fusion, pas de fermeture d'issue. Cette tâche se limite à proposer ; la mise en œuvre reste à la tâche de 3 h ou à une demande explicite.
+6. Finir par un résumé court : issues lues, propositions postées (avec liens), issue de synthèse éventuelle ; s'il n'y a rien de nouveau, le dire en une ligne.
+
+Instruction à coller dans la tâche planifiée (Claude Code sur le web, dépôt `Peeksoumi/HTML-tools`) :
+`Applique la section « Tâche planifiée : propositions d'amélioration à partir des issues » du CLAUDE.md du dépôt.`
+
 ---
 
 # Principes généraux de comportement
