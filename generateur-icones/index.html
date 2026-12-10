@@ -111,6 +111,7 @@
           <label class="drop" id="drop" for="file-input">🖼️ Glisse une image ici, colle-la (Ctrl+V) ou touche pour en choisir une</label>
           <input type="file" id="file-input" accept="image/*">
           <div class="row" style="margin:0"><button id="remove-img" hidden>✖ Retirer l'image</button><span id="img-info" class="hint" style="margin:0"></span></div>
+          <p class="hint" style="margin:0">Besoin d'une icône toute faite ? Cherche-la sur <a href="https://mui.com/material-ui/material-icons/" target="_blank" rel="noopener">Material Icons (MUI)</a>, enregistre-la puis importe-la ici.</p>
           <div><label for="k-text">…ou un texte / emoji (12 caractères max)</label><input type="text" id="k-text" data-k="text" maxlength="24" autocomplete="off"></div>
         </div>
       </section>
@@ -154,6 +155,7 @@
       <li><b>Unicode CLDR</b> (annotations françaises, licence Unicode v3), intégré à la page.</li>
       <li><b>Aucune donnée externe</b> : pas de bibliothèque ni de service tiers chargé par la page ; l'image importée reste dans ton navigateur (réduite à 512 px).</li>
       <li><b>Claude (Anthropic)</b> : interrogé uniquement si tu actives l'option IA, avec ta propre clé.</li>
+      <li><b>Material Icons (MUI)</b> : simple lien vers <a href="https://mui.com/material-ui/material-icons/" target="_blank" rel="noopener">mui.com/material-ui/material-icons</a> pour trouver une icône à importer ; rien n'est chargé par la page.</li>
     </ul>
     <h3>Limites</h3><ul>
       <li>Les polices et emojis viennent de ton système : le rendu peut différer d'un appareil à l'autre, surtout dans le SVG et le favicon copiés.</li>
