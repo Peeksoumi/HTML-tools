@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Louer une voiture</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23166534'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🚗%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --txt:#1c2330; --mut:#667085; --pri:#2563eb; --bd:#e4e7ec; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141b; --card:#1a202b; --txt:#e8ecf3; --mut:#98a2b3; --bd:#2b3442; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:760px; margin:0 auto; padding:12px; }
+  .top { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+  .top a { font-size:.85rem; color:var(--txt); text-decoration:none; border:1px solid var(--bd); background:var(--card); border-radius:8px; padding:5px 10px; }
+  h1 { font-size:1.35rem; margin:.5rem 0 .2rem; }
+  .lead { color:var(--mut); margin:0 0 .7rem; font-size:.92rem; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .lieu label { display:block; font-size:.9rem; margin-bottom:6px; }
+  input[type=search] { width:100%; font:inherit; padding:9px 11px; border-radius:9px; border:1px solid var(--bd); background:var(--card); color:var(--txt); }
+  .rang { display:flex; gap:8px; }
+  .rang input { flex:1 1 auto; min-width:0; }
+  .rang button { flex:none; font:inherit; padding:9px 12px; border-radius:9px; border:1px solid var(--bd); background:var(--card); color:var(--txt); cursor:pointer; }
+  .hint { color:var(--mut); font-size:.82rem; margin:6px 0 0; }
+  .res h2 { font-size:1.05rem; margin:0 0 2px; display:flex; align-items:center; gap:8px; }
+  .pt { width:11px; height:11px; border-radius:50%; display:inline-block; flex:none; }
+  .res .desc { color:var(--mut); font-size:.88rem; margin:0 0 8px; }
+  .liens { display:flex; flex-wrap:wrap; gap:6px; }
+  .liens a { font-size:.92rem; text-decoration:none; border-radius:9px; padding:8px 12px; border:1px solid var(--pri); background:var(--pri); color:#fff; }
+  .liens a.sec { background:var(--card); color:var(--txt); border-color:var(--bd); }
+  .liens a.ouvrir { background:var(--card); color:var(--txt); border-color:var(--bd); }
+  .cadre { margin-top:10px; }
+  .cadre iframe { width:100%; height:70vh; min-height:420px; border:1px solid var(--bd); border-radius:10px; background:#fff; }
+  .cadre p { margin:6px 0 0; font-size:.82rem; color:var(--mut); }
+  .fonct { margin-top:24px; padding:14px 16px; border:1px solid var(--bd); border-radius:12px; background:var(--card); color:var(--txt); text-align:left; font-size:.88rem; line-height:1.45; }
+  .fonct h2 { font-size:1rem; margin:0 0 4px; }
+  .fonct h3 { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:12px 0 4px; }
+  .fonct ul { margin:0; padding-left:18px; } .fonct li { margin:2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Blocation-voiture%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20location-voiture%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+    <a href="index.html" download="location-voiture.html" title="Enregistrer la page (connexion internet requise pour ouvrir les sites)">⬇️ Télécharger la page</a>
+  </div>
+  <h1>🚗 Louer une voiture</h1>
+  <p class="lead">Deux sites pour réserver, et la carte des agences.</p>
+
+  <section class="card res">
+    <h2>BSP Auto</h2>
+    <p class="desc">Courtier : compare les offres de plusieurs loueurs.</p>
+    <div class="liens"><a href="https://www.bsp-auto.com/" target="_blank" rel="noopener">Réserver sur BSP Auto ↗</a></div>
+  </section>
+  <section class="card res">
+    <h2>E.Leclerc Location</h2>
+    <p class="desc">Voitures, utilitaires et minibus selon les magasins.</p>
+    <div class="liens"><a href="https://www.location.leclerc/" target="_blank" rel="noopener">Réserver chez Leclerc ↗</a></div>
+  </section>
+  <section class="card res">
+    <h2>Agences sur la carte</h2>
+    <p class="desc">Toutes enseignes. Zoome ou déplace la carte pour changer de zone.</p>
+    <div class="liens"><a href="https://www.google.com/maps/search/?api=1&amp;query=location+de+voiture" target="_blank" rel="noopener">🗺️ Voir sur Google Maps ↗</a></div>
+  </section>
+
+  <div class="fonct" id="fonctionnement">
+    <h2>Fonctionnement et sources</h2>
+    <h3>Fonctionnement</h3><ul>
+      <li><b>Liens</b> : chaque bouton ouvre le site dans un nouvel onglet ; la réservation se fait sur ce site.</li>
+      <li><b>Sur ton appareil</b> : la page n'envoie rien avant ton clic.</li>
+    </ul>
+    <h3>Sources de données</h3><ul>
+      <li><b>Aucune donnée externe</b> : ni bibliothèque ni service chargé par la page.</li>
+      <li><b>Sites liés</b> : BSP Auto, E.Leclerc Location et Google Maps, chacun selon ses conditions.</li>
+    </ul>
+    <h3>Limites</h3><ul>
+      <li>La page ne compare pas les prix : vérifie tarif, caution, franchise et kilométrage sur chaque site.</li>
+      <li>La liste des agences vient de Google Maps et peut être incomplète ; la zone affichée dépend de ta position ou de la carte.</li>
+    </ul>
+  </div>
+<p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+</main>
+</body>
+</html>
