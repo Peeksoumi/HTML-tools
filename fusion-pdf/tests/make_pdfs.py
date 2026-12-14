@@ -9,3 +9,6 @@ def mk(name, size, n, label):
     c.save()
 import os; os.chdir(os.path.dirname(os.path.abspath(__file__)))
 mk("A.pdf", A4, 2, "A"); mk("B.pdf", letter, 3, "B")
+from PIL import Image
+Image.new("RGB", (1200, 600), "orange").save("C.jpg")
+Image.new("RGBA", (300, 600), (0, 0, 255, 128)).save("D.png")

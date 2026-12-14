@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Test de bout en bout (Chrome headless) : charge 2 PDF (2 + 3 pages), réordonne, supprime une page, exporte,
-puis vérifie le PDF produit (4 pages). Usage : python3 tests/make_pdfs.py && python3 tests/smoke.py"""
+ajoute 2 images, puis vérifie le PDF produit (6 pages). Usage : python3 tests/make_pdfs.py && python3 tests/smoke.py"""
 import asyncio, os, pathlib, sys
 from playwright.async_api import async_playwright, expect
 here = pathlib.Path(__file__).resolve().parent
@@ -24,6 +24,8 @@ async def main():
         print("ordre après drag :", order)
         await pg.locator(".page-card .delete-btn").nth(1).click()
         assert await pg.locator(".page-card").count() == 4
+        await pg.set_input_files("#file-input", [str(here / "C.jpg"), str(here / "D.png")])
+        await expect(pg.locator(".page-card")).to_have_count(6, timeout=30000)
         await pg.fill("#filename-input", "test_fusion")
         async with pg.expect_download(timeout=240000) as dl:
             await pg.click("#export-btn")
@@ -33,7 +35,9 @@ async def main():
         from pypdf import PdfReader
         r = PdfReader(str(out)); n = len(r.pages)
         print("pages exportées :", n, "| taille :", out.stat().st_size // 1024, "Ko")
-        assert n == 4, n
+        assert n == 6, n
+        tailles = [(round(p.mediabox.width), round(p.mediabox.height)) for p in r.pages[4:]]
+        assert tailles == [(842, 421), (421, 842)], tailles
         assert not errs, errs
         assert not reseau, reseau
         await b.close()
