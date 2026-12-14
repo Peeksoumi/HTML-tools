@@ -1,6 +1,6 @@
 # Fusion de PDF
 
-Outil 100 % navigateur (un seul `index.html`) : charger plusieurs PDF, réordonner les pages par glisser-déposer,
+Outil 100 % navigateur (un seul `index.html`) : charger plusieurs PDF et images, réordonner les pages par glisser-déposer,
 supprimer des pages, puis exporter un PDF fusionné.
 
 - Aucun CDN : pdf-lib 1.17.1 et pdf.js 6.2.108 (build `legacy`) sont dans `vendor/` (avec leurs licences) et intégrés à `index.html`, qui fonctionne hors ligne.

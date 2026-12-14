@@ -2,3 +2,5 @@
 __pycache__/
 fusion-pdf/tests/*.pdf
 mythomachie/tests/captures/
+fusion-pdf/tests/C.jpg
+fusion-pdf/tests/D.png

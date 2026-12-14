@@ -73,6 +73,7 @@
         .page-card:active { cursor: grabbing; }
         .page-card.dragging { opacity: 0.4; transform: scale(0.95); }
         .page-card canvas {
+            max-width: 100%;
             width: 100%;
             height: auto;
             border-radius: 4px;
@@ -189,8 +190,8 @@
     <p>Glissez vos fichiers, modifiez l'ordre des pages et exportez.</p>
 
     <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
-        <p>Glissez-déposez vos fichiers PDF ici ou <span style="color: var(--primary); text-decoration: underline;">parcourez vos dossiers</span></p>
-        <input type="file" id="file-input" accept=".pdf" multiple>
+        <p>Glissez-déposez vos PDF et images ici ou <span style="color: var(--primary); text-decoration: underline;">parcourez vos dossiers</span></p>
+        <input type="file" id="file-input" accept="application/pdf,.pdf,image/*" multiple>
     </div>
 
     <div class="grid" id="pages-grid"></div>
@@ -212,9 +213,9 @@
 
     <div class="fonct" id="fonctionnement">
       <h2>Fonctionnement et sources</h2>
-      <h3>Fonctionnement</h3><ul><li><b>Lecture</b> : chaque PDF est ouvert dans ton navigateur et ses pages sont affichées en miniatures ; tu les réordonnes ou les supprimes.</li><li><b>Export</b> : chaque page conservée est rendue en image PNG (échelle 4, ≈ 288 dpi) puis réinsérée dans un nouveau PDF.</li><li>Les fichiers sont traités dans ton navigateur ; une règle de sécurité (CSP) interdit aux scripts de les envoyer par le réseau.</li></ul>
+      <h3>Fonctionnement</h3><ul><li><b>Lecture</b> : chaque PDF ou image est ouvert dans ton navigateur et ses pages sont affichées en miniatures ; tu les réordonnes ou les supprimes.</li><li><b>Export</b> : chaque page conservée est rendue en image PNG (échelle 4, ≈ 288 dpi) puis réinsérée dans un nouveau PDF. Une image (JPEG, PNG, WebP…) donne une page à ses proportions, grand côté au format A4.</li><li>Les fichiers sont traités dans ton navigateur ; une règle de sécurité (CSP) interdit aux scripts de les envoyer par le réseau.</li></ul>
       <h3>Sources de données et bibliothèques</h3><ul><li>Aucune donnée externe.</li><li>Bibliothèques intégrées à la page : pdf-lib 1.17.1 (MIT) et pdf.js 6.2.108 (Apache 2.0) avec les décodeurs OpenJPEG et JBIG2.</li><li>La page téléchargée fonctionne sans connexion.</li></ul>
-      <h3>Limites</h3><ul><li>Le texte du PDF exporté n'est plus sélectionnable et le fichier est plus lourd, car les pages sont des images.</li><li>Navigateur récent requis ; une police non intégrée au PDF peut être remplacée par une autre.</li></ul>
+      <h3>Limites</h3><ul><li>Le texte du PDF exporté n'est plus sélectionnable et le fichier est plus lourd, car les pages sont des images.</li><li>Les images de plus de 4000 pixels sont réduites ; le format HEIC n'est lu que par certains navigateurs (Safari).</li><li>Navigateur récent requis ; une police non intégrée au PDF peut être remplacée par une autre.</li></ul>
     </div>
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
 <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
@@ -272,13 +273,17 @@
         statusMsg.style.color = "var(--primary)";
         statusMsg.innerText = "Chargement et rendu des miniatures...";
 
+        const illisibles = [];
         for (let file of files) {
-            if (file.type !== "application/pdf") continue;
-
             const fileId = "file_" + (++compteurFichiers);
-            const arrayBuffer = await file.arrayBuffer();
+            const estPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
 
             try {
+                if (!estPdf) {
+                    await ajouterImage(file, fileId);
+                    continue;
+                }
+                const arrayBuffer = await file.arrayBuffer();
                 const pdfjsLib = await pdfjsPret;
                 const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer, BinaryDataFactory: DecodeursIntegres, useWorkerFetch: false, wasmUrl: 'integre/' }).promise;
                 documentsInstancies[fileId] = pdfDoc;
@@ -302,32 +307,58 @@
                     await page.render({ canvasContext: ctx, viewport: viewport }).promise;
                     card.appendChild(canvas);
 
-                    const info = document.createElement('div');
-                    info.className = 'page-info';
-                    info.innerText = `${file.name.substring(0, 10)}... (p. ${pageNum})`;
-                    card.appendChild(info);
-
-                    const deleteBtn = document.createElement('button');
-                    deleteBtn.className = 'delete-btn';
-                    deleteBtn.innerHTML = '&times;';
-                    deleteBtn.onclick = (e) => {
-                        e.stopPropagation();
-                        card.remove();
-                        verifierEtatBouton();
-                    };
-                    card.appendChild(deleteBtn);
-
-                    attacherEvenementsTri(card);
-                    grid.appendChild(card);
+                    ajouterCarte(card, `${file.name.substring(0, 10)}... (p. ${pageNum})`);
                 }
             } catch (err) {
                 console.error(err);
-                statusMsg.style.color = "#EF4444";
-                statusMsg.innerText = `❌ Impossible de lire : ${file.name}`;
+                illisibles.push(file.name);
             }
         }
-        statusMsg.innerText = "";
+        statusMsg.style.color = illisibles.length ? "#EF4444" : "var(--primary)";
+        statusMsg.innerText = illisibles.length ? `❌ Impossible de lire : ${illisibles.join(', ')}` : "";
         verifierEtatBouton();
+    }
+
+    function ajouterCarte(card, libelle) {
+        const info = document.createElement('div');
+        info.className = 'page-info';
+        info.innerText = libelle;
+        card.appendChild(info);
+
+        const deleteBtn = document.createElement('button');
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.innerHTML = '&times;';
+        deleteBtn.onclick = (e) => {
+            e.stopPropagation();
+            card.remove();
+            verifierEtatBouton();
+        };
+        card.appendChild(deleteBtn);
+
+        attacherEvenementsTri(card);
+        grid.appendChild(card);
+    }
+
+    // Décode une image (orientation EXIF appliquée) et la dessine dans un canvas, grand côté limité à `max` pixels
+    async function dessinerImage(file, canvas, max) {
+        const image = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        const echelle = Math.min(1, max / Math.max(image.width, image.height));
+        canvas.width = Math.max(1, Math.round(image.width * echelle));
+        canvas.height = Math.max(1, Math.round(image.height * echelle));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        image.close();
+    }
+
+    async function ajouterImage(file, fileId) {
+        const canvas = document.createElement('canvas');
+        await dessinerImage(file, canvas, 300);
+        const card = document.createElement('div');
+        card.className = 'page-card';
+        card.draggable = true;
+        card.dataset.fileId = fileId;
+        documentsInstancies[fileId] = { image: file };
+        card.appendChild(canvas);
+        ajouterCarte(card, file.name.substring(0, 16));
     }
 
     let draggedItem = null;
@@ -389,6 +420,18 @@
                 const pageNum = parseInt(card.dataset.pageNum, 10);
                 const pdfDocSource = documentsInstancies[fileId];
                 
+                if (pdfDocSource.image) {
+                    // Image : une page à ses proportions, grand côté au format A4 (842 pt)
+                    const fichier = pdfDocSource.image;
+                    await dessinerImage(fichier, hiddenCanvas, 4000);
+                    const type = fichier.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+                    const blobImage = await new Promise(resolve => hiddenCanvas.toBlob(resolve, type, 0.92));
+                    const octets = await blobImage.arrayBuffer();
+                    const image = type === 'image/jpeg' ? await pdfFinal.embedJpg(octets) : await pdfFinal.embedPng(octets);
+                    const echelle = 842 / Math.max(image.width, image.height);
+                    const taille = [image.width * echelle, image.height * echelle];
+                    pdfFinal.addPage(taille).drawImage(image, { x: 0, y: 0, width: taille[0], height: taille[1] });
+                } else {
                 const page = await pdfDocSource.getPage(pageNum);
                 
                 // PASSAGE À L'ÉCHELLE 4.0 POUR UNE NETTETÉ PROCHE DU VECTORIEL ORIGINAL (600 DPI)
@@ -411,6 +454,7 @@
                     width: viewport.width / 4,
                     height: viewport.height / 4,
                 });
+                }
 
                 indexPageTraitee++;
                 const pourcentage = Math.round((indexPageTraitee / totalPages) * 100);
