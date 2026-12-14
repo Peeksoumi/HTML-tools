@@ -5,7 +5,7 @@ Variables : VAPID_PRIVATE_KEY, ABO_JETON (secrets), ABO_URL, ETAT (fichier des p
 TEST=1 pour une notification d'essai. Les journaux sont publics : ne jamais y écrire d'adresse d'abonnement.
 Dépendance pour l'envoi : pywebpush.
 """
-import hashlib, json, os, pathlib, urllib.parse, urllib.request
+import hashlib, json, os, pathlib, time, urllib.parse, urllib.request
 
 URL_EV = ("https://api.loire-atlantique.fr/opendata/1.0/traficevents?filter="
           + urllib.parse.quote("Bac de Loire Basse-Indre - Indret"))
@@ -21,6 +21,18 @@ def lire_json(url, methode="GET", corps=None, jeton=None):
     with urllib.request.urlopen(req, timeout=20) as r:
         data = r.read()
     return json.loads(data) if data else None
+
+
+def lire_evenements(http, pause=time.sleep):
+    """L'API du Département répond parfois trop lentement : trois essais avant d'abandonner."""
+    for essai in (1, 2, 3):
+        try:
+            return http(URL_EV)
+        except OSError as e:  # délai dépassé, connexion coupée, erreur HTTP
+            print(f"API du Département, essai {essai}/3 : {type(e).__name__}")
+            if essai == 3:
+                raise SystemExit("API du Département injoignable : nouvel essai au prochain passage")
+            pause(30 * essai)
 
 
 def message(ev):
@@ -62,9 +74,9 @@ def diffuser(contenu, jeton, envoi, http):
         raise SystemExit("aucun envoi réussi : nouvel essai au prochain passage")
 
 
-def passer(etat, jeton, envoi=envoi_webpush, http=lire_json):
+def passer(etat, jeton, envoi=envoi_webpush, http=lire_json, pause=time.sleep):
     """etat : fichier JSON des identifiants déjà signalés."""
-    evenements = http(URL_EV)
+    evenements = lire_evenements(http, pause)
     if not isinstance(evenements, list):
         raise SystemExit("API du Département : format inattendu")
     etat = pathlib.Path(etat)

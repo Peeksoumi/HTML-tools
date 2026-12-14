@@ -71,5 +71,20 @@ except SystemExit:
 codes = {}
 passe(); assert envois[-1][1] == "Bac Lola : Interruption (en cours)" and len(envois) == 4
 passe(); assert len(envois) == 4
+
+# API du Département lente : on réessaie, puis on abandonne après trois essais
+def lente(pannes):
+    def h(url, *a, **k):
+        if pannes:
+            raise pannes.pop()
+        return []
+    return h
+
+
+assert envoyer.lire_evenements(lente([TimeoutError()] * 2), pause=lambda s: None) == []
+try:
+    envoyer.lire_evenements(lente([TimeoutError()] * 3), pause=lambda s: None); raise AssertionError("échec attendu")
+except SystemExit:
+    pass
 s.shutdown()
 print("Tous les tests passent")
