@@ -1,0 +1,8 @@
+# planning-voyage
+
+Itinéraire de randonnée jour par jour : étapes, heures de passage, distance et dénivelé, carte. Import GPX (un ou plusieurs tracés), impression / PDF, sauvegarde JSON.
+
+- Page autonome ; voyages gardés dans le navigateur (`localStorage`, clé `planning-voyage`).
+- Connexion requise seulement pour la carte (Leaflet via unpkg ; Plan IGN, OpenTopoMap, OpenStreetMap) et la recherche de lieu (Nominatim).
+- Temps de marche : 4 km/h, 300 m/h en montée, 500 m/h en descente ; la plus longue des deux durées plus la moitié de l'autre, modulé par l'allure.
+- Test : `python3 planning-voyage/test_page.py` (playwright + Chromium, services externes simulés).
