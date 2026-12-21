@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voyage jour par jour</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c2410c'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🧳%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<meta name="theme-color" content="#c2410c">
+<style>
+  :root { --bg:#f3f4f6; --card:#fff; --ink:#111827; --mute:#6b7280; --line:#e5e7eb; --acc:#c2410c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:720px; margin:0 auto; padding:16px 14px 48px; }
+  .top { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+  .top a, button, .btn { font:inherit; font-size:.9rem; color:var(--ink); text-decoration:none; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:7px 12px; cursor:pointer; }
+  button.primary { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+  h1 { font-size:1.6rem; margin:14px 0 10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin:0 0 12px; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input, select, textarea { font:inherit; border:1px solid var(--line); border-radius:8px; padding:7px 9px; background:#fff; color:var(--ink); min-width:0; }
+  label { font-size:.8rem; color:var(--mute); display:flex; flex-direction:column; gap:2px; }
+  .grow { flex:1 1 180px; }
+  .day h2 { font-size:1.1rem; margin:0; }
+  .day .head { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center; }
+  .step { border-top:1px solid var(--line); padding:10px 0; display:grid; grid-template-columns:54px 1fr auto; gap:8px; align-items:start; }
+  .step time { font-weight:600; color:var(--acc); }
+  .step small { display:block; color:var(--mute); white-space:pre-wrap; }
+  .step a { font-size:.85rem; }
+  .step .act { display:flex; gap:4px; }
+  .step button { padding:3px 8px; }
+  .empty { color:var(--mute); font-size:.9rem; margin:8px 0; }
+  .total { font-weight:600; }
+  dialog { border:0; border-radius:12px; padding:16px; width:min(440px,94vw); }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  dialog form { display:flex; flex-direction:column; gap:10px; }
+  .fonct { font-size:.85rem; color:var(--mute); margin-top:28px; }
+  .fonct h2 { font-size:1rem; color:var(--ink); } .fonct h3 { font-size:.9rem; margin:8px 0 2px; } .fonct ul { margin:0; padding-left:18px; }
+  #printTitle { display:none; }
+  @media print { #printTitle { display:block; } .top, button, .noprint, .fonct { display:none !important; } body { background:#fff; } .card { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bvoyage-jours%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20voyage-jours%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+    <a href="index.html" download="voyage-jours.html" title="Enregistrer la page (fonctionne sans connexion)">⬇️ Télécharger la page</a>
+  </div>
+  <h1>🧳 Voyage jour par jour</h1>
+
+  <div class="card noprint">
+    <div class="row">
+      <select id="trips" class="grow" aria-label="Voyage"></select>
+      <button id="new">＋ Nouveau</button>
+      <button id="del">Supprimer</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label class="grow">Nom <input id="name"></label>
+      <label>Départ <input id="start" type="date"></label>
+    </div>
+  </div>
+  <h2 id="printTitle"></h2>
+  <div id="days"></div>
+  <div class="row noprint">
+    <button id="addDay" class="primary">＋ Ajouter un jour</button>
+    <button id="print">🖨️ Imprimer / PDF</button>
+    <button id="export">Exporter</button>
+    <button id="import">Importer</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+  <p class="total" id="total"></p>
+  <p class="empty" id="warn" hidden>⚠️ Ce navigateur refuse l’enregistrement : exportez le voyage avant de fermer la page.</p>
+
+  <dialog id="dlg">
+    <form method="dialog">
+      <div class="row"><label>Heure <input id="f_time" type="time"></label><label class="grow">Activité <input id="f_title" required></label></div>
+      <label>Lieu (adresse ou nom) <input id="f_place"></label>
+      <label>Coût (€) <input id="f_cost" type="number" min="0" step="0.01" inputmode="decimal"></label>
+      <label>Notes (réservation, billets…) <textarea id="f_note" rows="3"></textarea></label>
+      <div class="row" style="justify-content:flex-end"><button value="cancel" formnovalidate>Annuler</button><button value="ok" class="primary">Enregistrer</button></div>
+    </form>
+  </dialog>
+
+  <div class="fonct" id="fonctionnement">
+    <h2>Fonctionnement et sources</h2>
+    <h3>Fonctionnement</h3><ul><li><b>Saisie</b> : étapes classées par heure, celles sans heure en fin de journée.</li><li><b>Stockage</b> : dans ce navigateur seulement ; « Exporter » pour sauvegarder ou changer d’appareil.</li></ul>
+    <h3>Sources de données</h3><ul><li>Aucune donnée externe, aucune bibliothèque.</li><li><b>Google Maps</b> : ouvert seulement au clic sur un lien, qui lui transmet le ou les lieux.</li></ul>
+    <h3>Limites</h3><ul><li>Pas de synchronisation entre appareils ; effacer les données du navigateur efface les voyages.</li><li>L’itinéraire d’un jour reprend 10 lieux au plus ; sur téléphone Google Maps peut en garder moins.</li></ul>
+  </div>
+  <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+</div>
+<script>
+(function(){
+var KEY='voyage-jours', $=function(id){return document.getElementById(id)};
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function blank(){return {id:uid(),name:'Mon voyage',start:'',days:[[]]}}
+// Ne garde que des champs attendus (stockage ou fichier importé)
+function clean(t){
+  if(!t||!Array.isArray(t.days))return null;
+  function s(v){return typeof v==='string'?v:''}
+  return {id:s(t.id)||uid(),name:s(t.name),start:/^\d{4}-\d\d-\d\d$/.test(t.start)?t.start:'',
+    days:t.days.map(function(d){return (Array.isArray(d)?d:[]).filter(Boolean).map(function(e){
+      return {time:s(e.time),title:s(e.title),place:s(e.place),note:s(e.note),cost:Math.max(0,Number(e.cost)||0)}})})};
+}
+var state={trips:[],cur:''};
+try{var raw=JSON.parse(localStorage.getItem(KEY));if(raw){state.trips=raw.trips.map(clean).filter(Boolean);state.cur=raw.cur}}catch(e){}
+if(!state.trips.length)state.trips=[blank()];
+function trip(){return state.trips.filter(function(t){return t.id===state.cur})[0]||(state.cur=state.trips[0].id,state.trips[0])}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){$('warn').hidden=false}}
+function el(tag,text,cls){var n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n}
+function btn(label,title,fn){var b=el('button',label);b.type='button';b.title=title;b.setAttribute('aria-label',title);b.onclick=fn;return b}
+function link(label,href){var a=el('a',label);a.href=href;a.target='_blank';a.rel='noopener';return a}
+function eur(n){return n.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})}
+function dayName(t,i){
+  if(!t.start)return 'Jour '+(i+1);
+  var p=t.start.split('-'),d=new Date(+p[0],p[1]-1,+p[2]+i);
+  return 'Jour '+(i+1)+' · '+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+}
+function route(steps){
+  var p=steps.map(function(e){return e.place.trim()}).filter(Boolean).slice(0,10);
+  if(p.length<2)return '';
+  var u='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(p[0])+'&destination='+encodeURIComponent(p[p.length-1]);
+  if(p.length>2)u+='&waypoints='+encodeURIComponent(p.slice(1,-1).join('|'));
+  return u;
+}
+function render(){
+  var t=trip(),total=0;
+  $('trips').replaceChildren.apply($('trips'),state.trips.map(function(x){var o=el('option',x.name||'Sans nom');o.value=x.id;o.selected=x.id===t.id;return o}));
+  $('name').value=t.name;$('start').value=t.start;$('printTitle').textContent=t.name;
+  $('days').replaceChildren.apply($('days'),t.days.map(function(steps,i){
+    var card=el('section','','card day'),head=el('div','','head'),sum=0,u=route(steps);
+    head.append(el('h2',dayName(t,i)));
+    var acts=el('div','','row');
+    if(u)acts.append(link('🗺️ Itinéraire',u));
+    acts.append(btn('＋ Étape','Ajouter une étape',function(){edit(steps,-1)}),
+      btn('🗑','Supprimer ce jour',function(){if(!steps.length||confirm('Supprimer ce jour et ses étapes ?')){t.days.splice(i,1);commit()}}));
+    head.append(acts);card.append(head);
+    if(!steps.length)card.append(el('p','Rien de prévu.','empty'));
+    steps.forEach(function(e,j){
+      sum+=e.cost;
+      var r=el('div','','step'),mid=el('div'),a=el('div','','act noprint');
+      r.append(el('time',e.time||'—'));
+      mid.append(el('div',e.title));
+      if(e.place){var s=el('small');s.append(link('📍 '+e.place,'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.place)));mid.append(s)}
+      if(e.note)mid.append(el('small',e.note));
+      if(e.cost)mid.append(el('small',eur(e.cost)));
+      a.append(btn('✏️','Modifier',function(){edit(steps,j)}),btn('✕','Supprimer',function(){if(confirm('Supprimer « '+e.title+' » ?')){steps.splice(j,1);commit()}}));
+      r.append(mid,a);card.append(r);
+    });
+    total+=sum;
+    if(sum)card.append(el('div','Total du jour : '+eur(sum),'empty'));
+    return card;
+  }));
+  $('total').textContent='Budget du voyage : '+eur(total);
+}
+function commit(){save();render()}
+var target,index;
+function edit(steps,j){
+  target=steps;index=j;var e=steps[j]||{};
+  ['time','title','place','note'].forEach(function(k){$('f_'+k).value=e[k]||''});
+  $('f_cost').value=e.cost||'';
+  $('dlg').returnValue='';$('dlg').showModal();
+}
+$('dlg').addEventListener('close',function(){
+  if($('dlg').returnValue!=='ok')return;
+  var e={time:$('f_time').value,title:$('f_title').value.trim(),place:$('f_place').value.trim(),note:$('f_note').value.trim(),cost:Math.max(0,Number($('f_cost').value)||0)};
+  if(index<0)target.push(e);else target[index]=e;
+  target.sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')});
+  commit();
+});
+$('trips').onchange=function(){state.cur=this.value;commit()};
+$('name').onchange=function(){trip().name=this.value.trim();commit()};
+$('start').onchange=function(){trip().start=this.value;commit()};
+$('new').onclick=function(){var t=blank();state.trips.push(t);state.cur=t.id;commit()};
+$('del').onclick=function(){var t=trip();if(!confirm('Supprimer le voyage « '+t.name+' » ?'))return;state.trips=state.trips.filter(function(x){return x!==t});if(!state.trips.length)state.trips=[blank()];commit()};
+$('addDay').onclick=function(){trip().days.push([]);commit()};
+$('print').onclick=function(){print()};
+$('export').onclick=function(){
+  var t=trip(),a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(t,null,1)],{type:'application/json'}));
+  a.download=(t.name.replace(/[^\p{L}\p{N} _-]/gu,'')||'voyage')+'.json';a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},1000);
+};
+$('import').onclick=function(){$('file').click()};
+$('file').onchange=function(){
+  var f=this.files[0],input=this;if(!f)return;
+  f.text().then(function(x){var t=clean(JSON.parse(x));if(!t)throw 0;t.id=uid();state.trips.push(t);state.cur=t.id;commit()})
+    .catch(function(){alert('Fichier de voyage non reconnu.')}).then(function(){input.value=''});
+};
+render();
+})();
+</script>
+</body>
+</html>
