@@ -33,6 +33,10 @@
   .step button { padding:3px 8px; }
   .empty { color:var(--mute); font-size:.9rem; margin:8px 0; }
   .total { font-weight:600; }
+  .chips label { flex-direction:row; align-items:center; gap:5px; font-size:.9rem; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:4px 10px; }
+  #ideas { max-height:360px; overflow:auto; }
+  .idea { display:flex; gap:8px; align-items:center; justify-content:space-between; border-top:1px solid var(--line); padding:7px 0; }
+  .idea small { display:block; color:var(--mute); }
   dialog { border:0; border-radius:12px; padding:16px; width:min(440px,94vw); }
   dialog::backdrop { background:rgba(0,0,0,.45); }
   dialog form { display:flex; flex-direction:column; gap:10px; }
@@ -46,7 +50,7 @@
 <div class="wrap">
   <div class="top">
     <a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bvoyage-jours%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20voyage-jours%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
-    <a href="index.html" download="voyage-jours.html" title="Enregistrer la page (fonctionne sans connexion)">⬇️ Télécharger la page</a>
+    <a href="index.html" download="voyage-jours.html" title="Enregistrer la page (connexion requise pour les idées et la planification)">⬇️ Télécharger la page</a>
   </div>
   <h1>🧳 Voyage jour par jour</h1>
 
@@ -60,6 +64,23 @@
       <label class="grow">Nom <input id="name"></label>
       <label>Départ <input id="start" type="date"></label>
     </div>
+  </div>
+  <div class="card noprint">
+    <div class="row">
+      <label class="grow">Destination <input id="dest" placeholder="Lisbonne, Annecy…" enterkeyhint="search"></label>
+      <label>Jours <input id="nb" type="number" min="1" max="30" value="3" style="width:80px"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label>Rythme <select id="pace"><option value="3">Tranquille</option><option value="4" selected>Normal</option><option value="6">Intense</option></select></label>
+      <label>Rayon <select id="radius"><option value="3000">3 km</option><option value="8000" selected>8 km</option><option value="20000">20 km</option></select></label>
+    </div>
+    <div class="row chips" id="cats" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="auto" class="primary">✨ Planifier automatiquement</button>
+      <button id="search">🔎 Voir des idées</button>
+    </div>
+    <p class="empty" id="status" role="status"></p>
+    <div id="ideas"></div>
   </div>
   <h2 id="printTitle"></h2>
   <div id="days"></div>
@@ -85,9 +106,9 @@
 
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
-    <h3>Fonctionnement</h3><ul><li><b>Saisie</b> : étapes classées par heure, celles sans heure en fin de journée.</li><li><b>Stockage</b> : dans ce navigateur seulement ; « Exporter » pour sauvegarder ou changer d’appareil.</li></ul>
-    <h3>Sources de données</h3><ul><li>Aucune donnée externe, aucune bibliothèque.</li><li><b>Google Maps</b> : ouvert seulement au clic sur un lien, qui lui transmet le ou les lieux.</li></ul>
-    <h3>Limites</h3><ul><li>Pas de synchronisation entre appareils ; effacer les données du navigateur efface les voyages.</li><li>L’itinéraire d’un jour reprend 10 lieux au plus ; sur téléphone Google Maps peut en garder moins.</li></ul>
+    <h3>Fonctionnement</h3><ul><li><b>Idées</b> : lieux autour de la destination, classés par nombre de Wikipédia qui les décrivent.</li><li><b>Planification</b> : un groupe de lieux proches par jour vide, de 9 h 30 à 19 h, trajets estimés à vol d’oiseau, repas au restaurant le plus proche.</li><li><b>Stockage</b> : dans ce navigateur seulement ; « Exporter » pour sauvegarder.</li></ul>
+    <h3>Sources de données</h3><ul><li><b>OpenStreetMap</b> (ODbL) : Nominatim situe la destination, Overpass cherche les restaurants.</li><li><b>Wikidata</b> (CC0) : lieux à visiter et popularité. <b>Open-Meteo</b> (CC BY 4.0) : pluie, si une date de départ est saisie.</li><li><b>Google Maps</b> et recherche : ouverts seulement au clic.</li></ul>
+    <h3>Limites</h3><ul><li>Horaires, fermetures, tarifs et réservations non vérifiés ; petites villes moins bien couvertes ; restaurants proposés sur la seule proximité.</li><li>Météo connue 16 jours à l’avance. Pas de synchronisation entre appareils ; itinéraire limité à 10 lieux.</li></ul>
   </div>
   <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
 <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
@@ -96,14 +117,16 @@
 (function(){
 var KEY='voyage-jours', $=function(id){return document.getElementById(id)};
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-function blank(){return {id:uid(),name:'Mon voyage',start:'',days:[[]]}}
+function blank(){return {id:uid(),name:'Mon voyage',start:'',dest:'',days:[[]]}}
 // Ne garde que des champs attendus (stockage ou fichier importé)
 function clean(t){
   if(!t||!Array.isArray(t.days))return null;
   function s(v){return typeof v==='string'?v:''}
-  return {id:s(t.id)||uid(),name:s(t.name),start:/^\d{4}-\d\d-\d\d$/.test(t.start)?t.start:'',
+  return {id:s(t.id)||uid(),name:s(t.name),dest:s(t.dest),start:/^\d{4}-\d\d-\d\d$/.test(t.start)?t.start:'',
     days:t.days.map(function(d){return (Array.isArray(d)?d:[]).filter(Boolean).map(function(e){
-      return {time:s(e.time),title:s(e.title),place:s(e.place),note:s(e.note),cost:Math.max(0,Number(e.cost)||0)}})})};
+      var o={time:s(e.time),title:s(e.title),place:s(e.place),note:s(e.note),cost:Math.max(0,Number(e.cost)||0)};
+      if(typeof e.lat==='number'&&typeof e.lon==='number'){o.lat=e.lat;o.lon=e.lon}
+      return o})})};
 }
 var state={trips:[],cur:''};
 try{var raw=JSON.parse(localStorage.getItem(KEY));if(raw){state.trips=raw.trips.map(clean).filter(Boolean);state.cur=raw.cur}}catch(e){}
@@ -120,7 +143,7 @@ function dayName(t,i){
   return 'Jour '+(i+1)+' · '+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
 }
 function route(steps){
-  var p=steps.map(function(e){return e.place.trim()}).filter(Boolean).slice(0,10);
+  var p=steps.map(function(e){return 'lat' in e?e.lat+','+e.lon:e.place.trim()}).filter(Boolean).slice(0,10);
   if(p.length<2)return '';
   var u='https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(p[0])+'&destination='+encodeURIComponent(p[p.length-1]);
   if(p.length>2)u+='&waypoints='+encodeURIComponent(p.slice(1,-1).join('|'));
@@ -129,6 +152,8 @@ function route(steps){
 function render(){
   var t=trip(),total=0;
   $('trips').replaceChildren.apply($('trips'),state.trips.map(function(x){var o=el('option',x.name||'Sans nom');o.value=x.id;o.selected=x.id===t.id;return o}));
+  if(t.id!==shown){shown=t.id;$('dest').value=t.dest;found=null;$('status').textContent='';$('nb').value=Math.min(30,Math.max(t.days.length,t.days.some(function(d){return d.length})?1:3))}
+  drawIdeas();
   $('name').value=t.name;$('start').value=t.start;$('printTitle').textContent=t.name;
   $('days').replaceChildren.apply($('days'),t.days.map(function(steps,i){
     var card=el('section','','card day'),head=el('div','','head'),sum=0,u=route(steps);
@@ -167,6 +192,8 @@ function edit(steps,j){
 $('dlg').addEventListener('close',function(){
   if($('dlg').returnValue!=='ok')return;
   var e={time:$('f_time').value,title:$('f_title').value.trim(),place:$('f_place').value.trim(),note:$('f_note').value.trim(),cost:Math.max(0,Number($('f_cost').value)||0)};
+  var old=target[index];
+  if(old&&'lat' in old&&old.place===e.place){e.lat=old.lat;e.lon=old.lon}
   if(index<0)target.push(e);else target[index]=e;
   target.sort(function(a,b){return (a.time||'99').localeCompare(b.time||'99')});
   commit();
@@ -188,6 +215,205 @@ $('file').onchange=function(){
   f.text().then(function(x){var t=clean(JSON.parse(x));if(!t)throw 0;t.id=uid();state.trips.push(t);state.cur=t.id;commit()})
     .catch(function(){alert('Fichier de voyage non reconnu.')}).then(function(){input.value=''});
 };
+// ---- Recherche de lieux, idées et planification automatique ----
+var shown='', found=null, busy=false;
+// Classes Wikidata de chaque centre d'intérêt
+var CATS={
+  culture:{label:'🏛️ Musées',dur:120,indoor:true,q:'Q33506 Q207694 Q17431399 Q16735822 Q588140 Q2281788'},
+  monument:{label:'🏰 Monuments',dur:60,q:'Q4989906 Q23413 Q16560 Q44613 Q2977 Q56242215 Q163687 Q120560 Q839954 Q12518 Q1440300 Q1440476 Q174782 Q570116'},
+  nature:{label:'🌳 Nature',dur:75,q:'Q22698 Q1107656 Q40080 Q167346'},
+  view:{label:'🌄 Panoramas',dur:30,q:'Q6017969 Q133056'},
+  family:{label:'🎡 Famille',dur:180,q:'Q43501 Q194195'}
+};
+var WD='https://www.wikidata.org/w/api.php?format=json&origin=*&';
+var OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+Object.keys(CATS).forEach(function(k){
+  var l=el('label'),c=el('input');c.type='checkbox';c.value=k;c.checked=k!=='family';
+  l.append(c,CATS[k].label);$('cats').append(l);
+});
+function json(url,opt){
+  var c=new AbortController(),to=setTimeout(function(){c.abort()},45000);
+  return fetch(url,Object.assign({signal:c.signal},opt)).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).finally(function(){clearTimeout(to)});
+}
+function overpass(q,i){
+  i=i||0;
+  return json(OVERPASS[i],{method:'POST',body:new URLSearchParams({data:q})}).catch(function(e){if(i+1<OVERPASS.length)return overpass(q,i+1);throw e});
+}
+function km(a,b){
+  var r=Math.PI/180,x=(b.lon-a.lon)*r*Math.cos((a.lat+b.lat)/2*r),y=(b.lat-a.lat)*r;
+  return Math.sqrt(x*x+y*y)*6371;
+}
+function search(cat,c,radius){
+  var q='haswbstatement:'+CATS[cat].q.split(' ').map(function(x){return 'P31='+x}).join('|')+' nearcoord:'+radius/1000+'km,'+c.lat+','+c.lon;
+  return json(WD+new URLSearchParams({action:'query',list:'search',srsearch:q,srlimit:60,srsort:'incoming_links_desc'})).then(function(r){
+    if(r.error)throw new Error(r.error.code);
+    return r.query.search.map(function(x){return {qid:x.title,cat:cat}});
+  });
+}
+// Noms, positions et popularité (nombre de Wikipédia) ; les lieux disparus sont écartés
+function details(hits){
+  var jobs=[];
+  for(var i=0;i<hits.length;i+=50)jobs.push(json(WD+new URLSearchParams({action:'wbgetentities',props:'labels|sitelinks|claims',languages:'fr|en|mul',ids:hits.slice(i,i+50).map(function(h){return h.qid}).join('|')})));
+  return Promise.all(jobs).then(function(res){
+    var all={},out=[];res.forEach(function(r){Object.assign(all,r.entities)});
+    hits.forEach(function(h){
+      var e=all[h.qid];if(!e)return;
+      var l=e.labels||{},cl=e.claims||{},n=l.fr||l.en||l.mul,pos;
+      try{pos=cl.P625[0].mainsnak.datavalue.value}catch(x){return}
+      if(!n||cl.P576||cl.P5816&&JSON.stringify(cl.P5816).indexOf('Q56556915')>0)return;
+      out.push({name:n.value,lat:pos.latitude,lon:pos.longitude,qid:h.qid,cat:h.cat,score:Object.keys(e.sitelinks||{}).length});
+    });
+    // Deux fiches au même endroit (musée et palais…) : garder la plus connue
+    return out.sort(function(a,b){return b.score-a.score}).filter(function(p,i){return !out.slice(0,i).some(function(o){return km(o,p)<0.15})});
+  });
+}
+function findPlaces(){
+  var dest=$('dest').value.trim(),radius=+$('radius').value;
+  var cats=[].filter.call($('cats').querySelectorAll('input'),function(c){return c.checked}).map(function(c){return c.value});
+  if(!dest)return Promise.reject('Indiquez une destination.');
+  if(!cats.length)return Promise.reject('Cochez au moins un centre d’intérêt.');
+  var t=trip(),key=[t.id,dest,radius,cats.join()].join('|');
+  if(found&&found.key===key)return Promise.resolve(found);
+  $('status').textContent='Recherche de « '+dest+' »…';
+  return json('https://nominatim.openstreetmap.org/search?'+new URLSearchParams({q:dest,format:'jsonv2',limit:1,'accept-language':'fr'})).then(function(g){
+    if(!g.length)throw 'Destination introuvable.';
+    var c={lat:+g[0].lat,lon:+g[0].lon};
+    $('status').textContent='Recherche des lieux à visiter…';
+    return Promise.all(cats.map(function(k){return search(k,c,radius)})).then(function(lists){
+      var seen={},hits=[];
+      lists.forEach(function(l){l.forEach(function(h){if(!seen[h.qid]){seen[h.qid]=1;hits.push(h)}})});
+      $('status').textContent='Classement par popularité…';
+      return details(hits);
+    }).then(function(places){return found={key:key,dest:dest,center:c,places:places}});
+  }).then(function(f){
+    t.dest=dest;if(t.name==='Mon voyage')t.name=dest;
+    return f;
+  });
+}
+function used(t){var u={};t.days.forEach(function(d){d.forEach(function(e){u[e.title]=1})});return u}
+function step(p,time){
+  return {time:time,title:p.name,place:p.name+', '+found.dest,note:'',cost:0,lat:p.lat,lon:p.lon};
+}
+function hm(m){return ('0'+Math.floor(m/60)).slice(-2)+':'+('0'+m%60).slice(-2)}
+// Nouveau tableau trié par proximité, de proche en proche
+function chain(list){
+  var rest=list.slice(),out=[rest.shift()];
+  while(rest.length){
+    var last=out[out.length-1];
+    rest.sort(function(a,b){return km(last,a)-km(last,b)});
+    out.push(rest.shift());
+  }
+  return out;
+}
+// Un groupe par jour : le lieu le plus connu restant, puis ses voisins parmi les plus connus
+function groups(places,n,size){
+  var pool=places.slice(0,Math.ceil(n*size*1.6)),out=[];
+  while(out.length<n&&pool.length){
+    var g=[pool.shift()];
+    while(g.length<size&&pool.length){
+      pool.sort(function(a,b){return km(g[0],a)-km(g[0],b)});
+      g.push(pool.shift());
+    }
+    pool.sort(function(a,b){return b.score-a.score});
+    out.push(g);
+  }
+  return out;
+}
+function schedule(g){
+  var steps=[],time=570,prev=null,lunch=null;
+  function walk(p){ // minutes arrondies au quart d'heure
+    if(!prev)return 0;
+    var d=km(prev,p)*1.3;
+    return Math.ceil((d<2.5?d/4.5*60:15+d/20*60)/15)*15;
+  }
+  function eat(){
+    time=Math.max(time,720);
+    lunch={time:hm(time),title:'🍽️ Repas',place:'Restaurant près de '+prev.name+', '+found.dest,note:'',cost:0,near:prev};
+    steps.push(lunch);time+=75;
+  }
+  chain(g).forEach(function(p){
+    if(!lunch&&prev&&time+walk(p)>=720)eat();
+    var w=walk(p);
+    if(time+w>1140)return; // pas de visite après 19 h
+    time+=w;steps.push(step(p,hm(time)));time+=CATS[p.cat].dur;prev=p;
+  });
+  if(!lunch&&prev&&time>=690)eat();
+  return steps;
+}
+// Restaurants proches de chaque repas (facultatif : sans réponse, la ligne « Repas » reste)
+function restaurants(days){
+  var meals=[];days.forEach(function(d){d.forEach(function(e){if(e.near)meals.push(e)})});
+  if(!meals.length)return Promise.resolve();
+  var q='[out:json][timeout:25];('+meals.map(function(m){return 'node["amenity"="restaurant"]["name"](around:500,'+m.near.lat+','+m.near.lon+');'}).join('')+');out 600;';
+  $('status').textContent='Recherche de restaurants…';
+  return overpass(q).then(function(r){
+    var taken={};
+    meals.forEach(function(m){
+      var best=(r.elements||[]).filter(function(x){return !taken[x.id]&&km(m.near,x)<0.8}).sort(function(a,b){return km(m.near,a)-km(m.near,b)})[0];
+      if(!best)return;
+      taken[best.id]=1;var g=best.tags;
+      m.title='🍽️ '+g.name;m.place=g.name+', '+found.dest;m.lat=best.lat;m.lon=best.lon;
+      m.note='Suggestion à proximité'+(g.cuisine?' ('+g.cuisine.replace(/[_;]/g,' ')+')':'');
+    });
+  }).catch(function(){});
+}
+// Jours de pluie : y placer les groupes avec le plus de visites à l'intérieur
+function weather(t,n,c){
+  if(!t.start)return Promise.resolve([]);
+  return json('https://api.open-meteo.com/v1/forecast?'+new URLSearchParams({latitude:c.lat,longitude:c.lon,daily:'precipitation_sum',timezone:'auto',forecast_days:16})).then(function(r){
+    var first=r.daily.time.indexOf(t.start),out=[];
+    for(var i=0;i<n;i++)out.push(first<0?0:r.daily.precipitation_sum[first+i]||0);
+    return out;
+  }).catch(function(){return []});
+}
+function plan(f){
+  var t=trip(),n=Math.min(30,Math.max(1,+$('nb').value||1));
+  while(t.days.length<n)t.days.push([]);
+  var empty=[];for(var i=0;i<n;i++)if(!t.days[i].length)empty.push(i);
+  if(!empty.length){commit();throw 'Tous les jours contiennent déjà des étapes : ajoutez un jour ou videz-en un.'}
+  var u=used(t),places=f.places.filter(function(p){return !u[p.name]});
+  if(!places.length){commit();throw 'Aucun nouveau lieu trouvé : élargissez le rayon ou les centres d’intérêt.'}
+  var gs=groups(places,empty.length,+$('pace').value);
+  return weather(t,n,f.center).then(function(rain){
+    var days=empty.slice(0,gs.length),wet=days.filter(function(d){return rain[d]>=3});
+    function inside(g){return g.filter(function(p){return CATS[p.cat].indoor}).length/g.length}
+    if(wet.length){
+      gs.sort(function(a,b){return inside(b)-inside(a)});
+      days.sort(function(a,b){return (rain[b]||0)-(rain[a]||0)});
+    }
+    var made=gs.map(schedule);
+    return restaurants(made).then(function(){
+    made.forEach(function(d,i){d.forEach(function(e){delete e.near});t.days[days[i]]=d});
+    commit();
+    $('status').textContent=days.length+' jour(s) planifié(s).'+(wet.length?' Pluie prévue : les musées sont placés en priorité ces jours-là.':'')+(days.length<empty.length?' Pas assez de lieux pour tous les jours.':'')+' Vérifiez les horaires d’ouverture.';
+    });
+  });
+}
+function drawIdeas(){
+  var t=trip(),u=used(t);
+  if(!found||found.key.split('|')[0]!==t.id){$('ideas').replaceChildren();return}
+  var list=found.places.filter(function(p){return !u[p.name]}).slice(0,40);
+  $('ideas').replaceChildren.apply($('ideas'),list.map(function(p){
+    var r=el('div','','idea'),mid=el('div'),s=el('small',CATS[p.cat].label+' · '+km(found.center,p).toFixed(1).replace('.',',')+' km du centre · '),sel=el('select');
+    mid.append(el('div',p.name),s);
+    s.append(link('voir',/^Q\d+$/.test(p.qid)?'https://www.wikidata.org/wiki/Special:GoToLinkedPage/frwiki/'+p.qid:'https://www.google.com/search?q='+encodeURIComponent(p.name+' '+found.dest)));
+    sel.setAttribute('aria-label','Ajouter '+p.name+' à un jour');
+    sel.append(new Option('＋ Jour',''));
+    t.days.forEach(function(d,i){sel.append(new Option('Jour '+(i+1),i))});
+    sel.onchange=function(){t.days[+sel.value].push(step(p,''));commit()};
+    r.append(mid,sel);return r;
+  }));
+}
+function run(then){
+  if(busy)return;busy=true;$('auto').disabled=$('search').disabled=true;
+  findPlaces().then(then).catch(function(e){
+    $('status').textContent=typeof e==='string'?e:'La recherche a échoué (connexion ou service indisponible). Réessayez dans un instant.';
+  }).finally(function(){busy=false;$('auto').disabled=$('search').disabled=false});
+}
+$('auto').onclick=function(){run(plan)};
+$('search').onclick=function(){run(function(f){commit();$('status').textContent=f.places.length?f.places.length+' lieux trouvés, les plus connus en premier.':'Aucun lieu trouvé : élargissez le rayon.'})};
+$('dest').onkeydown=function(e){if(e.key==='Enter')$('search').click()};
+
 render();
 })();
 </script>
