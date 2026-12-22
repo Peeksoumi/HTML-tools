@@ -11,7 +11,7 @@ const NET_UTI = netIndex(NET_UT), NET_BTI = netIndex(NET_BT), NET_STI = netIndex
 /* ---------- Serveur ---------- */
 function netSetup(opts) {
   setupGame(opts);
-  G.me = -1; G.mp = true; G.headless = true; G.netTrees = []; G.tv = {};
+  G.me = -1; G.mp = true; G.headless = true; G.netTrees = [];
   H.onTreeGone = (tx, ty) => { G.netTrees.push([G.time, idx(tx, ty)]); if (G.netTrees.length > 4000) G.netTrees.splice(0, 1000); };
 }
 function netSetAI(slot, on) {
@@ -53,7 +53,7 @@ function applyCmd(o, c) {
     }
     case 'wall': {
       const tv = teamView(pl.team);
-      const tiles = (Array.isArray(c[1]) ? c[1].slice(0, LINE_MAX) : []).filter(Array.isArray).map(a => [a[0] | 0, a[1] | 0]).filter(([x, y]) => inb(x, y) && tv.ex[idx(x, y)]);
+      const tiles = (Array.isArray(c[1]) ? c[1].slice(0, LINE_MAX) : []).filter(a => Array.isArray(a) && Number.isInteger(a[0]) && Number.isInteger(a[1]) && inb(a[0], a[1]) && tv.ex[idx(a[0], a[1])]);
       return placeLine(pl, 'wall', tiles, own(c[2])).length > 0;
     }
     case 'trade': return trade(pl, c[1], !!c[2]) === 'ok';
@@ -67,7 +67,7 @@ function applyCmd(o, c) {
   }
   return false;
 }
-/* Vision et zones explorées d'une équipe (recalculées 5 fois par seconde au plus). */
+/* Vision et zones explorées d'une équipe (recalculées 5 fois par seconde au plus) : états en ligne et ordinateurs. */
 function teamView(team) {
   const N = G.W * G.H;
   let tv = G.tv[team];

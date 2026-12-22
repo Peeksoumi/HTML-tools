@@ -7,6 +7,7 @@ Seul, le jeu fonctionne hors ligne ; en ligne, jusqu'à 4 camps (joueurs et ordi
 - Dieux : Zeus (Cyclope ; Foudre, Égide), Odin (Valkyrie ; Fimbulvetr, Einherjar), Râ (Phénix ; Soleil ardent, Bénédiction).
 - Unités : citoyen, hoplite, archer, peltaste (contre les archers), cavalier, champion, prêtre (soins), bélier, catapulte, créature du dieu. Cycle : hoplite › cavalier › archer › hoplite. Population : 150 au maximum.
 - Murailles (tracées d'un geste) et portes, ouvertes au camp et à ses alliés seulement ; une armée perce les murs qui enferment sa cible.
+- Ordinateur : il ne connaît que ce que son camp a exploré (un éclaireur part dès le début) et entoure sa cité d'une enceinte avec portes à partir de l'âge II, qu'il entretient.
 - Marché : échange nourriture et bois contre de l'or, à un cours qui bouge à chaque échange.
 - Trois âges (Fondations, Cités, Prodiges) : le passage se recherche à la Cité et débloque Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre (âge II), Champion, Bélier, Catapulte, second pouvoir divin (âge III) et recherches.
 - Réglages : 1 à 3 adversaires, 3 difficultés, 3 tailles de carte. Sauvegarde automatique dans le navigateur.
@@ -37,7 +38,7 @@ envoi 10 fois par seconde à chaque joueur de ce que voit son équipe (WebSocket
 ## Tests
 
 - `node tests/sim_test.js` : partie IA contre IA de 20 minutes sans navigateur (cohérence, vagues d'attaque, récolte, passages d'âge).
-- `node tests/regles_test.js` : règles du moteur sans navigateur (population, portes, étanchéité des murs, brèches, marché, troupes, ordres en ligne, charge à 4 × 150 unités).
+- `node tests/regles_test.js` : règles du moteur sans navigateur (population, portes, étanchéité des murs, brèches, marché, troupes, ordres en ligne, exploration et enceinte de l'ordinateur, charge à 4 × 150 unités).
 - `python3 tests/smoke.py` : Playwright + Chrome (tracé d'une muraille, marché, règles du dépôt, sélection et désélection, clic sur un bâtiment, âges verrouillés puis débloqués, partie accélérée, sauvegarde, téléchargement).
 - `node server/test_server.js` : serveur local + clients WebSocket (salon, lancement, ordres, brouillard, discussion, reprise, salon gardé quand l'hôte se déconnecte).
 - `python3 tests/online_test.py` : partie en ligne de bout en bout dans trois navigateurs (ordinateur, téléphone, onglet déjà ouvert) : invitation, connexion muette, désélection et sélection au doigt, rechargement, salon disparu.

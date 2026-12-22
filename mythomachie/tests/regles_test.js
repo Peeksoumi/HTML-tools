@@ -50,7 +50,7 @@ ok(run('!out'), 'un groupe placé au pied du mur reste du côté visé');
 
 // Brèche : une armée en attaque-déplacement perce, entre et rase la cité enfermée sans raser toute l'enceinte
 const siege = (units, label, max) => {
-  run('arena(); ring(1, 28, 16, 46, 32, -1, -1); G.blds.forEach(b => { if (b.t === "city" && b.o === 1) b.hp = b.mhp = 900; }); var n0 = G.blds.filter(b => B[b.t].wall).length; var c1 = G.blds.find(b => b.t === "city" && b.o === 1); ' + units);
+  run('arena(); ring(1, 28, 16, 46, 32, -1, -1); G.blds.forEach(b => { if (b.t === "city" && b.o === 1) b.hp = b.mhp = 900; }); makeUnit("villager", 1, 46 * T, 44 * T); var n0 = G.blds.filter(b => B[b.t].wall).length; var c1 = G.blds.find(b => b.t === "city" && b.o === 1); ' + units);
   const t = run('go(240, () => c1.dead)'), n = run('n0 - G.blds.filter(b => !b.dead && B[b.t].wall).length');
   ok(t > 0 && n >= 1 && n <= max, label + ' : cité rasée en ' + t.toFixed(0) + ' s, ' + n + ' murs abattus');
 };
@@ -106,6 +106,18 @@ run('ring(0, 14, 14, 20, 20, 14, 17); squad("priest", 0, 1, 16, 16); squad("cata
 cli.init = JSON.parse(run('JSON.stringify(netInit(0))')); cli.snap = JSON.parse(run('JSON.stringify(netSnapshot(0, view))'));
 vm.runInContext('netClientStart(init); netClientSnap(snap); netClientFrame(0.05);', cli);
 ok(vm.runInContext('G.blds.filter(b => b.t === "wall").length', cli) === run('G.blds.filter(b => b.t === "wall").length') && vm.runInContext('G.blds.some(b => b.t === "gate" && b.built) && G.units.some(u => u.t === "priest") && G.units.some(u => u.t === "catapult") && G.proj[0].kind === "stone" && G.pl[0].mkt.food === 0.95', cli), 'le navigateur reconstruit murailles, porte, troupes, projectile et cours');
+
+// Ordinateur : il découvre la carte, puis entoure sa cité. Le joueur est passif, sa cité indestructible ; tirages fixés.
+run("H.onTreeGone = () => {}; Math.random = mulberry32(5); setupGame({ map: 'medium', ais: 1, diff: 'normal', patron: 'zeus', seed: 21 }); G.headless = true; var foe = G.blds.find(b => b.o === 0 && b.t === 'city'), ai = G.ai[0], p1 = G.pl[1]; foe.hp = foe.mhp = 1e9; tick(0.05);");
+const share = () => run('teamView(1).ex.reduce((n, v) => n + v, 0) / (G.W * G.H)');
+ok(share() < 0.2 && run('!aiKnows(p1, foe) && aiPickTarget(ai, p1, 0, 0) === null'), 'au départ, l’ordinateur ne connaît que ses abords (' + Math.round(share() * 100) + ' %) et ignore où est le joueur');
+ok(run('(() => { const r = findResource(1, "wood", G.W * 8, G.H * 8, 60), ex = teamView(1).ex; const g = G.ress.filter(e => !ex[idx(e.tx, e.ty)]).length; return (!r || ex[idx(r.tx, r.ty)] === 1) && g > 0 && !canPlace("house", 1, foe.tx + 6, foe.ty + 6, false); })()'), 'il n’utilise ni ressource ni terrain qu’il n’a pas vus');
+run('var found = go(400, () => aiKnows(p1, foe));');
+ok(run('found > 20'), 'son éclaireur trouve le joueur après ' + Math.round(run('found')) + ' s');
+run('var apart = () => { ensureComp(0); ensureComp(1); return ai.wall && compAt(foe.x, (foe.ty + 4.5) * T, 0) !== compAt(ai.hx, ai.hy + 2.5 * T, 0); }; var shut = go(900, () => G.time > 500 && apart());');
+ok(run('shut > 0'), 'son enceinte est close après ' + Math.round(run('shut')) + ' s : ' + run('G.blds.filter(b => b.t === "wall").length') + ' murs, ' + run('G.blds.filter(b => b.t === "gate").length') + ' portes');
+run('var cut = 0; go(120, () => { const h = compAt(ai.hx, ai.hy + 2.5 * T, 1); for (const u of G.units) if (!u.dead && u.o === 1 && u.t === "villager") { const c = compAt(u.x, u.y, 1); if (c && h && c !== h) cut++; } });');
+ok(run('compAt(foe.x, (foe.ty + 4.5) * T, 1) === compAt(ai.hx, ai.hy + 2.5 * T, 1)') && run('cut') < 400, 'ses propres unités entrent et sortent par les portes');
 
 // Charge : 4 camps au plafond de 150
 run(`setupGame({ map: 'large', ais: 3, diff: 'hard', patron: 'zeus', seed: 3 }); G.headless = true; G.ai.unshift(aiCreate(G.pl[0]));

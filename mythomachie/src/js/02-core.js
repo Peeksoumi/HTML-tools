@@ -9,6 +9,7 @@ function newState(opts) {
     pl: [], ai: [], proj: [], fx: [], parts: [], zones: [], timers: [], pathQ: [],
     sel: [], speed: 1, paused: false, over: false, fogT: 0, vicT: 1, dirty: false, autoT: 45,
     hints: 0, groups: {}, cam: { x: 0, y: 0, z: 1 }, revealAll: false, fogDirty: true,
+    tv: {}, // vision et zones explorées par équipe (teamView)
     blkT: [], compT: [], compVer: 1, // grilles et composantes par équipe (blkOf, ensureComp)
     me: 0, mp: false, // me : joueur local (-1 sur le serveur) ; mp : partie en ligne
   };
@@ -66,12 +67,12 @@ function setFootprint(e, on) {
   }
 }
 function teamOf(e) { return G.pl[e.o].team; }
-/* G.blk : grille neutre, portes fermées. blkOf(équipe) : la même, où les portes terminées de l'équipe sont ouvertes. */
+/* G.blk : grille neutre, portes fermées. blkOf(équipe) : la même, où les portes de l'équipe sont ouvertes (dès le chantier, pour n'enfermer personne). */
 function updBlk(i) {
   let b = G.ter[i] === 1 || G.tree[i] > 0, open = -1;
   if (!b && G.occ[i]) {
     const e = G.byId.get(G.occ[i]);
-    if (e && !(e.k === 'b' && B[e.t].walk)) { b = true; if (e.k === 'b' && B[e.t].gate && e.built) open = teamOf(e); }
+    if (e && !(e.k === 'b' && B[e.t].walk)) { b = true; if (e.k === 'b' && B[e.t].gate) open = teamOf(e); }
   }
   const nb = b ? 1 : 0;
   if (G.blk[i] !== nb) { G.blk[i] = nb; G.compVer++; }
@@ -81,7 +82,7 @@ function blkOf(team) {
   let a = G.blkT[team];
   if (!a) {
     a = G.blkT[team] = G.blk.slice();
-    for (const b of G.blds) if (!b.dead && b.built && B[b.t].gate && teamOf(b) === team) a[idx(b.tx, b.ty)] = 0;
+    for (const b of G.blds) if (!b.dead && B[b.t].gate && teamOf(b) === team) a[idx(b.tx, b.ty)] = 0;
   }
   return a;
 }
@@ -253,12 +254,12 @@ function updateMarkets() {
 /* Une porte peut remplacer une muraille du même camp. */
 function wallUnder(t, o, i) { const e = B[t].gate && G.occ[i] ? G.byId.get(G.occ[i]) : null; return e && e.k === 'b' && e.t === 'wall' && e.o === o ? e : null; }
 function canPlace(t, o, tx, ty, strict) {
-  const s = B[t].size;
-  if (tx < 1 || ty < 1 || tx + s > G.W - 1 || ty + s > G.H - 1) return false;
+  const s = B[t].size, m = B[t].wall ? 0 : 1, ex = aiExplored(o); // une muraille peut aller jusqu'au bord de la carte
+  if (tx < m || ty < m || tx + s > G.W - m || ty + s > G.H - m) return false;
   for (let y = ty; y < ty + s; y++) for (let x = tx; x < tx + s; x++) {
     const i = idx(x, y);
     if (G.ter[i] === 1 || G.tree[i] > 0 || (G.occ[i] && !wallUnder(t, o, i))) return false;
-    if (o === G.me && !G.ex[i]) return false;
+    if ((o === G.me && !G.ex[i]) || (ex && !ex[i])) return false;
   }
   if (strict) { // l'IA laisse un couloir libre autour de ses bâtiments
     for (let y = ty - 1; y <= ty + s; y++) for (let x = tx - 1; x <= tx + s; x++) {
@@ -448,13 +449,13 @@ function cmdStop(units) { for (const u of units) { if (!u || u.dead) continue; c
 /* Recherche de ressources */
 function findResource(o, type, x, y, maxR, avoid, from) {
   const cx = clamp((x / T) | 0, 0, G.W - 1), cy = clamp((y / T) | 0, 0, G.H - 1);
-  const team = G.pl[o].team, c = from ? compAt(from.x, from.y, team) : compAt(x, y, team);
+  const ex = aiExplored(o), team = G.pl[o].team, c = from ? compAt(from.x, from.y, team) : compAt(x, y, team);
   if (type === 'wood') {
     let best = null, bd = 1e9;
     for (let r = 0; r <= maxR; r++) {
       forRing(cx, cy, r, (tx, ty) => {
         if (!inb(tx, ty)) return; const i = idx(tx, ty);
-        if (G.tree[i] <= 0 || !treeReachable(tx, ty) || !rectReachable(tx, ty, 1, 1, c, team)) return;
+        if (G.tree[i] <= 0 || (ex && !ex[i]) || !treeReachable(tx, ty) || !rectReachable(tx, ty, 1, 1, c, team)) return;
         if (avoid && avoid.kind === 'tree' && avoid.tx === tx && avoid.ty === ty) return;
         const d = Math.hypot(tx * T + 16 - x, ty * T + 16 - y);
         if (d < bd) { bd = d; best = { kind: 'tree', tx, ty }; }
@@ -467,6 +468,7 @@ function findResource(o, type, x, y, maxR, avoid, from) {
   for (const e of G.ress) {
     if (e.dead) continue;
     if (type === 'gold' ? e.t !== 'gold' : e.t !== 'berry') continue;
+    if (ex && !ex[idx(e.tx, e.ty)]) continue;
     if (avoid && avoid.kind === 'ent' && avoid.id === e.id) continue;
     const d = distToRect(x, y, e.tx, e.ty, e.size);
     if (d < bd && rectReachable(e.tx, e.ty, e.size, e.size, c, team)) { bd = d; best = { kind: 'ent', id: e.id }; }

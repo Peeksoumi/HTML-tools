@@ -1,23 +1,32 @@
-/* ===== Intelligence artificielle des adversaires ===== */
+/* ===== Intelligence artificielle des adversaires =====
+   L'ordinateur suit les règles du joueur : il ne connaît que ce que son équipe a exploré et ne voit que ce qu'elle voit. */
+/* Zones explorées par le camp o s'il est tenu par un ordinateur, sinon null */
+function aiExplored(o) { return G.ai.some(a => a.p === o) ? teamView(G.pl[o].team).ex : null; }
+function aiSees(pl, u) { return teamView(pl.team).vis[idx(clamp((u.x / T) | 0, 0, G.W - 1), clamp((u.y / T) | 0, 0, G.H - 1))] === 1; }
+function aiKnows(pl, b) { return teamView(pl.team).ex[idx(b.tx + (b.size >> 1), b.ty + (b.size >> 1))] === 1; }
 function aiCreate(pl) {
   const D = DIFF[pl.diff];
-  return { p: pl.i, t: 1 + Math.random(), nextAttack: D.first * (0.9 + Math.random() * 0.2), wave: [], waveStart: 0, waveN: 0, hx: 0, hy: 0, reserve: null, defending: false, rebT: 60 };
+  return { p: pl.i, t: 1 + Math.random(), nextAttack: D.first * (0.9 + Math.random() * 0.2), wave: [], waveStart: 0, waveN: 0, hx: 0, hy: 0, reserve: null, defending: false, rebT: 60,
+    army: {}, scout: 0, scoutT: 0, goal: -1, noGo: [], wall: null };
 }
 function aiUpdate(ai, dt) {
   const pl = G.pl[ai.p]; if (pl.defeated || G.over) return;
   ai.t -= dt; if (ai.t > 0) return;
   const D = DIFF[pl.diff]; ai.t = D.think * (0.85 + Math.random() * 0.3);
   aiInfo(ai, pl);
+  aiScout(ai, pl);
   aiEconomy(ai, pl, D);
   aiBuild(ai, pl, D);
+  aiWalls(ai, pl);
   aiMilitary(ai, pl, D);
   aiPowers(ai, pl, D);
 }
 function aiInfo(ai, pl) {
-  const I = { vill: [], idleVill: [], mil: [], blds: {}, unbuilt: [], counts: {}, gath: { food: 0, wood: 0, gold: 0 }, qVill: 0, threats: [], builders: new Map() };
+  const I = { vill: [], idleVill: [], mil: [], blds: {}, unbuilt: [], wallUn: [], counts: {}, gath: { food: 0, wood: 0, gold: 0 }, qVill: 0, threats: [], builders: new Map() };
   for (const u of G.units) {
     if (u.dead || u.o !== pl.i) continue;
     I.counts[u.t] = (I.counts[u.t] || 0) + 1;
+    if (u.id === ai.scout) continue; // l'éclaireur ne récolte pas et ne part pas avec l'armée
     if (u.t === 'villager') {
       I.vill.push(u);
       if (u.st === 'idle') I.idleVill.push(u);
@@ -28,6 +37,7 @@ function aiInfo(ai, pl) {
   const own = [];
   for (const b of G.blds) {
     if (b.dead || b.o !== pl.i) continue;
+    if (B[b.t].wall) { if (!b.built) I.wallUn.push(b); continue; }
     own.push(b);
     (I.blds[b.t] || (I.blds[b.t] = [])).push(b);
     if (!b.built) I.unbuilt.push(b);
@@ -37,12 +47,139 @@ function aiInfo(ai, pl) {
   const city = cities.find(b => b.built) || cities[0] || own[0];
   if (city) { ai.hx = city.x; ai.hy = city.y; }
   else if (I.vill.length) { ai.hx = I.vill[0].x; ai.hy = I.vill[0].y; }
-  const R2 = (13 * T) ** 2;
+  const R2 = (13 * T) ** 2, seen = {};
   for (const u of G.units) {
-    if (u.dead || !isEnemy(pl.i, u.o) || G.pl[u.o].defeated) continue;
+    if (u.dead || !isEnemy(pl.i, u.o) || G.pl[u.o].defeated || !aiSees(pl, u)) continue;
+    seen[U[u.t].cls] = (seen[U[u.t].cls] || 0) + 1;
     for (const b of own) if ((u.x - b.x) ** 2 + (u.y - b.y) ** 2 < R2) { I.threats.push(u); break; }
   }
+  // armée adverse : ce qu'il voit, ou le souvenir (qui s'efface) de ce qu'il a vu
+  const army = {}; for (const c of ['inf', 'arch', 'skir', 'cav', 'myth']) army[c] = Math.max(seen[c] || 0, ((ai.army || {})[c] || 0) * 0.99);
+  ai.army = army;
   ai.I = I;
+}
+
+/* ----- Exploration ----- */
+/* La carte est découpée en blocs de 4 × 4 cases, désignés par leur case centrale ; un bloc est inconnu tant que la moitié n'a pas été vue. */
+function aiUnknown(ex, bx, by) {
+  let n = 0;
+  for (let y = by - 2; y < by + 2; y++) for (let x = bx - 2; x < bx + 2; x++) if (inb(x, y) && !ex[idx(x, y)]) n++;
+  return n >= 8;
+}
+/* Bloc inconnu le plus commode depuis (x, y). Éclaireur : accessible à pied, d'abord autour de la base, loin des défenses connues. */
+function aiUnexplored(ai, pl, x, y, scout) {
+  const ex = teamView(pl.team).ex, comp = ensureComp(pl.team), c = scout ? compAt(x, y, pl.team) : 0;
+  const danger = scout ? G.blds.filter(b => !b.dead && B[b.t].shoot && isEnemy(pl.i, b.o) && aiKnows(pl, b)) : [];
+  let best = null, bs = 1e18;
+  for (let by = 2; by < G.H; by += 4) for (let bx = 2; bx < G.W; bx += 4) {
+    const i = idx(bx, by), px = bx * T + T / 2, py = by * T + T / 2;
+    if (!aiUnknown(ex, bx, by) || (scout && ((c && comp[i] !== c) || ai.noGo.includes(i)))) continue;
+    if (danger.some(b => Math.hypot(b.x - px, b.y - py) < 11 * T)) continue;
+    const s = Math.hypot(px - x, py - y) + (scout ? 0.6 * Math.hypot(px - ai.hx, py - ai.hy) : 0);
+    if (s < bs) { bs = s; best = { x: px, y: py, i }; }
+  }
+  return best;
+}
+function aiScout(ai, pl) {
+  const I = ai.I; ai.noGo = ai.noGo || [];
+  let u = ai.scout ? G.byId.get(ai.scout) : null;
+  if (!u) {
+    if (ai.scout) { ai.scout = 0; ai.scoutT = G.time + 45; } // tué : on attend un peu avant d'en renvoyer un
+    if (G.time < (ai.scoutT || 0)) return;
+    // le plus rapide des soldats en bonne santé ; à défaut, un citoyen si le peuple est assez nombreux
+    const ok = I.mil.filter(v => U[v.t].cls !== 'siege' && v.hp > v.mhp * 0.6 && !ai.wave.includes(v.id));
+    u = ok.sort((a, b) => U[b.t].speed - U[a.t].speed)[0] || (I.vill.length >= 10 && G.time > 120 ? I.idleVill[0] || I.vill.find(v => v.st === 'gather' && v.carry.amt < 3) : null);
+    if (!u) return;
+    if (!aiUnexplored(ai, pl, u.x, u.y, true)) { ai.scoutT = G.time + 60; return; } // tout ce qui est accessible est connu
+    ai.scout = u.id; ai.goal = -1;
+    for (const k of ['mil', 'vill', 'idleVill']) I[k] = I[k].filter(v => v !== u);
+  }
+  const known = ai.goal < 0 || !aiUnknown(teamView(pl.team).ex, ai.goal % G.W, (ai.goal / G.W) | 0);
+  if (u.st === 'move' && !known) return;
+  if (u.st === 'idle' && !known) ai.noGo.push(ai.goal); // arrivé au plus près sans rien découvrir : inutile d'y retourner
+  const t = u.hp > u.mhp * 0.5 ? aiUnexplored(ai, pl, u.x, u.y, true) : null;
+  if (t) { ai.goal = t.i; cmdMove([u], t.x, t.y, false); }
+  else { cmdMove([u], ai.hx, ai.hy + 3 * T, false); ai.scout = 0; ai.scoutT = G.time + 60; } // blessé ou carte connue : il rentre
+  u.cmd = false;
+}
+/* Où mener l'armée : bâtiment ennemi connu, sinon ennemi en vue, sinon ce qui reste à découvrir, sinon un tour au hasard */
+function aiMarch(ai, pl, x, y) {
+  return aiPickTarget(ai, pl, x, y) || aiUnexplored(ai, pl, x, y, false) || { x: (2 + Math.random() * (G.W - 4)) * T, y: (2 + Math.random() * (G.H - 4)) * T };
+}
+
+/* ----- Enceinte ----- */
+/* t : heure de début ; n : citoyens affectés au chantier */
+const AI_WALL = { easy: { t: 780, n: 1 }, normal: { t: 500, n: 2 }, hard: { t: 400, n: 3 } };
+function near4(i) { const x = i % G.W, y = (i / G.W) | 0, a = []; for (let k = 0; k < 4; k++) if (inb(x + DIRS[k][0], y + DIRS[k][1])) a.push(idx(x + DIRS[k][0], y + DIRS[k][1])); return a; }
+/* Tracé : un disque autour de la cité, élargi pour contenir les bâtiments qui le chevauchent. Les murs vont sur les cases extérieures
+   qui touchent ce disque, ce qui le ferme ; arbres, eau et mines servent de murs tant qu'ils sont là. */
+function aiPlanWall(ai, pl, city) {
+  const W = G.W, N = W * G.H, R = W <= 48 ? 10 : 12, cx = city.tx + city.size / 2 - 0.5, cy = city.ty + city.size / 2 - 0.5;
+  const IN = new Uint8Array(N), blk = blkOf(pl.team);
+  for (let i = 0; i < N; i++) if (Math.hypot(i % W - cx, ((i / W) | 0) - cy) <= R) IN[i] = 1;
+  for (let pass = 0; pass < 3; pass++) for (const b of G.blds) {
+    if (b.dead || b.o !== pl.i || B[b.t].wall) continue;
+    const ts = []; let n = 0;
+    for (let y = b.ty - 1; y <= b.ty + b.size; y++) for (let x = b.tx - 1; x <= b.tx + b.size; x++) if (inb(x, y)) { ts.push(idx(x, y)); n += IN[idx(x, y)]; }
+    if (n) for (const i of ts) IN[i] = 1;
+  }
+  const ring = []; for (let i = 0; i < N; i++) if (!IN[i] && near4(i).some(j => IN[j])) ring.push(i);
+  const ang = i => Math.atan2(((i / W) | 0) - cy, i % W - cx);
+  ring.sort((a, b) => ang(a) - ang(b));
+  // portes : une tous les 14 murs environ, plus deux battants côte à côte vers le centre de la carte pour l'armée ; chacune doit donner sur une case libre des deux côtés
+  const RING = new Set(ring), gates = new Set();
+  const spots = ring.filter(i => !blk[i] && near4(i).some(j => IN[j] && !blk[j]) && near4(i).some(j => !IN[j] && !RING.has(j) && !blk[j]));
+  for (let k = 0, n = Math.round(ring.length / 14); k < n && spots.length; k++) gates.add(spots[Math.floor((k + 0.5) * spots.length / n)]);
+  const toC = Math.atan2(G.H / 2 - cy, W / 2 - cx), off = i => Math.abs(Math.atan2(Math.sin(ang(i) - toC), Math.cos(ang(i) - toC)));
+  spots.sort((a, b) => off(a) - off(b)).slice(0, 2).forEach(i => gates.add(i));
+  return { city: city.id, ring, gates: [...gates] };
+}
+/* Avant de fermer : tout ce qui est accessible depuis la cité doit le rester. Une poche coupée (clairière ouverte par les bûcherons, par exemple)
+   reçoit une porte sur le chemin qui y mène. */
+function aiKeepAccess(ai, pl, city) {
+  const w = ai.wall, blk = blkOf(pl.team), RING = new Set(w.ring), s = nearestFree(city.tx + 1, city.ty + city.size, 6); if (!s) return;
+  const flood = shut => {
+    const from = new Int32Array(G.W * G.H).fill(-1), q = [idx(s[0], s[1])]; from[q[0]] = q[0];
+    for (let h = 0; h < q.length; h++) for (const j of near4(q[h])) if (from[j] < 0 && !blk[j] && !(shut && RING.has(j) && !w.gates.includes(j))) { from[j] = q[h]; q.push(j); }
+    return from;
+  };
+  const now = flood(false);
+  for (let k = 0; k < 12; k++) {
+    const shut = flood(true); let i = now.findIndex((f, j) => f >= 0 && shut[j] < 0 && !RING.has(j)); if (i < 0) return;
+    for (; now[i] !== i; i = now[i]) if (RING.has(i) && !w.gates.includes(i)) w.gates.push(i);
+  }
+}
+function aiOnRing(ai, tx, ty, s) { return !!ai.wall && ai.wall.ring.some(i => { const x = i % G.W, y = (i / G.W) | 0; return x >= tx && x < tx + s && y >= ty && y < ty + s; }); }
+/* Bâtit l'enceinte (portes d'abord, pour n'enfermer personne), puis rebouche les brèches et les arbres abattus, hors des combats. */
+function aiWalls(ai, pl) {
+  const I = ai.I, A = AI_WALL[pl.diff], city = (I.blds.city || []).find(b => b.built);
+  if (!city || !unlocked(pl, B.wall) || G.time < A.t || I.vill.length < 12 || (!ai.wall && I.mil.length < 5)) return; // l'armée passe avant les murs
+  if (!ai.wall || !G.byId.get(ai.wall.city)) ai.wall = aiPlanWall(ai, pl, city);
+  const onWall = v => { const b = v.st === 'build' ? G.byId.get(v.tgt) : null; return !!b && !!B[b.t].wall; };
+  const crew = I.vill.filter(onWall);
+  if (I.threats.length) { cmdStop(crew); return; }
+  cmdStop(crew.splice(A.n));
+  const c = compAt(ai.hx, ai.hy + 2.5 * T, pl.team), reach = (x, y) => rectReachable(x, y, 1, 1, c, pl.team); // un trou entouré d'arbres est déjà fermé
+  const at = i => [i % G.W, (i / G.W) | 0], open = (t, i) => canPlace(t, pl.i, ...at(i), false) && reach(...at(i));
+  const keep = mergeReserve(ai.reserve, { wood: 100 });
+  I.wallUn = I.wallUn.filter(b => reach(b.tx, b.ty));
+  // citoyen resté coincé dans un recoin : le mur voisin devient une porte
+  for (const v of I.vill) {
+    const cv = compAt(v.x, v.y, pl.team); if (!c || !cv || cv === c) continue;
+    const i = ai.wall.ring.find(k => !ai.wall.gates.includes(k) && Math.hypot(k % G.W * T + T / 2 - v.x, ((k / G.W) | 0) * T + T / 2 - v.y) < 3 * T && wallUnder('gate', pl.i, k));
+    if (i != null) { ai.wall.gates.push(i); break; }
+  }
+  if (ai.wall.ring.some(i => open('wall', i))) aiKeepAccess(ai, pl, city);
+  let t = 'gate', todo = ai.wall.gates.filter(i => open('gate', i));
+  if (!todo.length && !I.wallUn.some(b => b.t === 'gate')) { t = 'wall'; const g = new Set(ai.wall.gates); todo = ai.wall.ring.filter(i => !g.has(i) && open('wall', i)); }
+  for (const i of todo) {
+    if (I.wallUn.length >= 8 || !afford(pl, B[t].cost, keep)) break;
+    const b = placeBuilding(pl, t, ...at(i)); if (b) I.wallUn.push(b);
+  }
+  const job = I.wallUn[0] || G.blds.find(b => !b.dead && b.o === pl.i && B[b.t].wall && b.hp < b.mhp * 0.6 && reach(b.tx, b.ty));
+  if (!job) return;
+  const free = I.vill.filter(v => (v.st === 'idle' || (v.st === 'gather' && v.carry.amt < 5)) && !crew.includes(v)).sort((a, b) => Math.hypot(a.x - job.x, a.y - job.y) - Math.hypot(b.x - job.x, b.y - job.y));
+  for (const v of free.slice(0, A.n - crew.length)) { cmdBuild([v], job); v.cmd = false; }
 }
 function aiEconomy(ai, pl, D) {
   const I = ai.I;
@@ -54,7 +191,8 @@ function aiEconomy(ai, pl, D) {
   const margin = 3 + Math.floor(pl.popUsed / 18);
   if (pl.popCap < POP_MAX && pl.popCap - pl.popUsed <= margin && hb < (pl.popUsed > 40 ? 2 : 1) && afford(pl, B.house.cost)) aiPlace(ai, pl, 'house');
   // Fermes : quand les baies proches s'épuisent, la nourriture vient des fermes (un citoyen par ferme, le bâtisseur s'y met)
-  let berries = 0; for (const r of G.ress) if (!r.dead && r.t === 'berry' && Math.hypot(r.x - ai.hx, r.y - ai.hy) < 16 * T) berries += r.amt;
+  const ex = teamView(pl.team).ex;
+  let berries = 0; for (const r of G.ress) if (!r.dead && r.t === 'berry' && ex[idx(r.tx, r.ty)] && Math.hypot(r.x - ai.hx, r.y - ai.hy) < 16 * T) berries += r.amt;
   const wantFarms = berries > 500 ? 0 : Math.min(12, Math.ceil(I.vill.length * 0.4));
   if ((I.blds.farm || []).length < wantFarms && I.unbuilt.filter(b => b.t === 'farm').length < 2 && afford(pl, B.farm.cost)) aiPlace(ai, pl, 'farm');
   for (const v of I.idleVill) aiAssign(ai, pl, v);
@@ -85,7 +223,9 @@ function aiEconomy(ai, pl, D) {
 }
 function aiAssign(ai, pl, v) {
   const I = ai.I;
+  const cv = compAt(v.x, v.y, pl.team);
   for (const b of I.unbuilt) {
+    if (!rectReachable(b.tx, b.ty, b.size, b.size, cv, pl.team)) continue;
     const need = (b.t === 'house' || b.t === 'farm' || b.t === 'store') ? 1 : 2;
     if ((I.builders.get(b.id) || 0) < need) { cmdBuild([v], b); v.cmd = false; I.builders.set(b.id, (I.builders.get(b.id) || 0) + 1); return; }
   }
@@ -117,8 +257,8 @@ function aiFindRes(ai, pl, type, v) {
     return null;
   }
   let best = null, bd = 1e12;
-  const team = pl.team, vc = compAt(v.x, v.y, team);
-  for (const e of G.ress) { if (e.dead || e.t !== 'gold') continue; const d = Math.hypot(e.x - hx, e.y - hy); if (d < bd && rectReachable(e.tx, e.ty, e.size, e.size, vc, team)) { bd = d; best = e; } }
+  const team = pl.team, vc = compAt(v.x, v.y, team), ex = teamView(team).ex;
+  for (const e of G.ress) { if (e.dead || e.t !== 'gold' || !ex[idx(e.tx, e.ty)]) continue; const d = Math.hypot(e.x - hx, e.y - hy); if (d < bd && rectReachable(e.tx, e.ty, e.size, e.size, vc, team)) { bd = d; best = e; } }
   if (best && bd < 32 * T) { aiMaybeStore(ai, pl, best.x, best.y); return { spec: { kind: 'ent', id: best.id } }; }
   return null;
 }
@@ -133,12 +273,13 @@ function aiPlace(ai, pl, type, nx, ny, noAssign) {
   const s = B[type].size;
   const near = nx != null;
   const cx = Math.floor((near ? nx : ai.hx) / T), cy = Math.floor((near ? ny : ai.hy) / T);
+  const c = compAt(ai.hx, ai.hy + 2.5 * T, pl.team); // devant la cité : pas de chantier là où personne ne peut aller
   let minR = near ? 2 : (type === 'tower' ? 6 : 4), maxR = near ? 6 : (type === 'tower' ? 11 : 15);
   if (type === 'farm' && !near) { minR = 3; maxR = 10; }
   let aim = null;
   if (type === 'tower') {
-    let bd = 1e18;
-    for (const b of G.blds) if (!b.dead && isEnemy(pl.i, b.o) && b.t === 'city') { const d = Math.hypot(b.x - ai.hx, b.y - ai.hy); if (d < bd) { bd = d; aim = b; } }
+    let bd = 1e18; aim = { x: G.W * T / 2, y: G.H * T / 2 }; // face à la cité ennemie si elle est connue, sinon vers le centre
+    for (const b of G.blds) if (!b.dead && isEnemy(pl.i, b.o) && b.t === 'city' && aiKnows(pl, b)) { const d = Math.hypot(b.x - ai.hx, b.y - ai.hy); if (d < bd) { bd = d; aim = b; } }
   }
   for (let r = minR; r <= maxR; r++) {
     const cand = []; forRing(cx, cy, r, (x, y) => cand.push([x, y]));
@@ -146,7 +287,7 @@ function aiPlace(ai, pl, type, nx, ny, noAssign) {
     else shuffle(cand);
     for (const [x, y] of cand) {
       const tx = x - (s >> 1), ty = y - (s >> 1);
-      if (!canPlace(type, pl.i, tx, ty, true)) continue;
+      if (!canPlace(type, pl.i, tx, ty, true) || !rectReachable(tx, ty, s, s, c, pl.team) || aiOnRing(ai, tx, ty, s)) continue;
       const b = placeBuilding(pl, type, tx, ty);
       if (b) { ai.I.unbuilt.push(b); if (!noAssign) aiAssignBuilders(ai, pl, b); }
       return b;
@@ -216,11 +357,7 @@ function aiPickUnit(ai, pl, D) {
   let w;
   if (!D.counters) w = { hoplite: 1, archer: 1, peltast: 0.5, cavalier: 0.7, champion: 1 };
   else {
-    let inf = 0, arch = 0, skir = 0, cav = 0, myth = 0;
-    for (const u of G.units) {
-      if (u.dead || !isEnemy(pl.i, u.o) || G.pl[u.o].defeated) continue;
-      const c = U[u.t].cls; if (c === 'inf') inf++; else if (c === 'arch') arch++; else if (c === 'skir') skir++; else if (c === 'cav') cav++; else if (c === 'myth') myth++;
-    }
+    const { inf, arch, skir, cav, myth } = ai.army;
     const tot = inf + arch + skir + cav + myth + 2;
     w = { hoplite: 1 + 3 * cav / tot + myth / tot, archer: 1 + 3 * inf / tot, peltast: 0.4 + 2.5 * arch / tot, cavalier: 0.7 + 3 * (arch + skir) / tot, champion: 1 + 1.5 * (inf + cav) / tot };
   }
@@ -233,7 +370,7 @@ function aiPickUnit(ai, pl, D) {
 function aiPickTarget(ai, pl, x, y) {
   let best = null, bd = 1e18;
   for (const b of G.blds) {
-    if (b.dead || B[b.t].wall || !isEnemy(pl.i, b.o) || G.pl[b.o].defeated) continue;
+    if (b.dead || B[b.t].wall || !isEnemy(pl.i, b.o) || G.pl[b.o].defeated || !aiKnows(pl, b)) continue;
     let d = Math.hypot(b.x - x, b.y - y);
     if (!G.pl[b.o].ai) d *= 0.8;
     if (b.t === 'tower') d *= 1.25;
@@ -241,7 +378,7 @@ function aiPickTarget(ai, pl, x, y) {
   }
   if (best) return { x: best.x, y: best.y };
   for (const u of G.units) {
-    if (u.dead || !isEnemy(pl.i, u.o) || G.pl[u.o].defeated) continue;
+    if (u.dead || !isEnemy(pl.i, u.o) || G.pl[u.o].defeated || !aiSees(pl, u)) continue;
     const d = Math.hypot(u.x - x, u.y - y); if (d < bd) { bd = d; best = u; }
   }
   return best ? { x: best.x, y: best.y } : null;
@@ -282,19 +419,16 @@ function aiMilitary(ai, pl, D) {
       cmdMove(units, ai.hx, ai.hy + 3 * T, false); for (const u of units) u.cmd = false;
       ai.wave = []; ai.nextAttack = G.time + D.interval * 0.6;
     } else if (units.every(u => u.st === 'idle')) {
-      const c = centroid(units); const tgt = aiPickTarget(ai, pl, c.x, c.y);
-      if (tgt) { cmdMove(units, tgt.x, tgt.y, true); for (const u of units) u.cmd = false; }
-      else ai.wave = [];
+      const c = centroid(units), tgt = aiMarch(ai, pl, c.x, c.y);
+      cmdMove(units, tgt.x, tgt.y, true); for (const u of units) u.cmd = false;
     }
   } else if (G.time >= ai.nextAttack && !ai.defending) {
     const avail = I.mil.filter(u => u.st === 'idle' || (u.st === 'move' && !u.amove));
     const need = Math.min(40, D.wave + ai.waveN * D.waveGrow);
     if (avail.length >= need || (pl.popUsed >= pl.popCap - 2 && pl.popCap >= POP_MAX - 4 && avail.length >= 6)) {
-      const tgt = aiPickTarget(ai, pl, ai.hx, ai.hy);
-      if (tgt) {
-        cmdMove(avail, tgt.x, tgt.y, true); for (const u of avail) u.cmd = false;
-        ai.wave = avail.map(u => u.id); ai.waveStart = avail.length; ai.waveN++; ai.nextAttack = G.time + D.interval;
-      }
+      const tgt = aiMarch(ai, pl, ai.hx, ai.hy);
+      cmdMove(avail, tgt.x, tgt.y, true); for (const u of avail) u.cmd = false;
+      ai.wave = avail.map(u => u.id); ai.waveStart = avail.length; ai.waveN++; ai.nextAttack = G.time + D.interval;
     }
   }
 }
@@ -329,7 +463,7 @@ function aiPowers(ai, pl, D) {
     if (!canCast(pl, pid)) continue;
     const gp = GP[pid], r = gp.r * T;
     if (gp.kind === 'hostile') {
-      const c = bestCluster(pl.i, true, r);
+      const c = bestCluster(pl.i, true, r, u => aiSees(pl, u));
       if (c && c.n >= D.powerMin && nearOwn(pl.i, c.x, c.y, 12 * T)) { castPower(pl.i, pid, c.x, c.y); return; }
     } else if (gp.kind === 'friendly') {
       const c = bestCluster(pl.i, false, r, u => u.st === 'attack' && U[u.t].cls !== 'vill');

@@ -86,8 +86,9 @@ async def main():
         assert state["bad"] == 0 and state["units"] > 10 and state["barracks"] >= 1, state
         assert all(g > 1000 for g in state["gathered"]), state
         # sauvegarde puis rechargement
-        r = await pg.evaluate("(() => { const n = MYTH.G.units.length; const s = saveGame(); const ok = loadGame(); return [s, ok, n, MYTH.G.units.length]; })()")
+        r = await pg.evaluate("(() => { const known = () => teamView(1).ex.reduce((n, v) => n + v, 0), n = MYTH.G.units.length, k = known(); const s = saveGame(); const ok = loadGame(); return [s, ok, n, MYTH.G.units.length, k, known()]; })()")
         assert r[0] and r[1] and r[2] == r[3], r
+        assert r[4] > 500 and r[5] == r[4], ("ce que l'ordinateur a exploré survit au rechargement", r)
         await pg.evaluate("MYTH.fast(20)")
         # téléchargement : depuis une copie locale, la page s'enregistre elle-même
         await pg.evaluate("quitToMenu()")

@@ -351,7 +351,7 @@ function drawModeOverlay(c) {
     const fake = { t, o: G.me, tx: g.tx, ty: g.ty, size: s, x: (g.tx + s / 2) * T, y: (g.ty + s / 2) * T, built: true, prog: 1, hp: 1, mhp: 1 };
     const ok = canPlace(t, G.me, g.tx, g.ty, false);
     for (let y = g.ty; y < g.ty + s; y++) for (let x = g.tx; x < g.tx + s; x++) {
-      let good = inb(x, y) && x > 0 && y > 0 && x < G.W - 1 && y < G.H - 1;
+      let good = inb(x, y) && (B[t].wall || (x > 0 && y > 0 && x < G.W - 1 && y < G.H - 1));
       if (good) { const i = idx(x, y); good = G.ter[i] !== 1 && !G.tree[i] && (!G.occ[i] || !!wallUnder(t, G.me, i)) && G.ex[i]; }
       c.fillStyle = good ? 'rgba(120,255,140,0.28)' : 'rgba(255,80,70,0.42)'; c.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
     }

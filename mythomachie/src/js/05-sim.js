@@ -372,7 +372,6 @@ function stBuild(u, dt, d) {
 }
 function completeBuilding(b) {
   b.built = true; b.prog = 1;
-  if (B[b.t].gate) updBlk(idx(b.tx, b.ty)); // la porte s'ouvre à son équipe
   const pl = G.pl[b.o]; pl.stats.bBuilt++;
   addParts(b.x, b.y + b.size * T * 0.3, 14, '#d8ccb0', b.size * T, 40, 1, 4, -5);
   if (b.o === G.me && b.t !== 'wall') { H.toast(B[b.t].name + (B[b.t].f ? ' terminée' : ' terminé'), 'good'); H.sfx('done'); }

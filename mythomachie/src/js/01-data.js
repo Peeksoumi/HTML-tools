@@ -74,7 +74,7 @@ const B = {
     desc: 'Tire des flèches sur les ennemis à portée.' },
   market: { name: 'Marché', f: false, age: 1, size: 3, hp: 800, cost: { wood: 140 }, time: 35, sight: 6, market: true,
     desc: 'Vend nourriture et bois contre de l’or, ou en achète. Chaque échange fait bouger le cours, qui revient peu à peu.' },
-  // wall : muraille ou porte (jamais prise pour cible d'elle-même, seulement si elle barre la route) ; gate : ouverte aux unités de l'équipe une fois terminée
+  // wall : muraille ou porte (jamais prise pour cible d'elle-même, seulement si elle barre la route) ; gate : ouverte aux unités de l'équipe, fermée aux autres
   wall: { name: 'Muraille', f: true, age: 1, size: 1, hp: 600, cost: { wood: 8 }, time: 5, sight: 2, wall: true,
     desc: 'Barre le passage. Se trace d’un seul geste, case par case ; prévoyez une porte.' },
   gate: { name: 'Porte', f: true, age: 1, size: 1, hp: 900, cost: { wood: 40 }, time: 12, sight: 3, wall: true, gate: true,

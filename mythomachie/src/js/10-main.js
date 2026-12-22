@@ -81,7 +81,7 @@ function serialize() {
     v: 1, opts: G.opts, time: G.time, nextId: G.nextId, W: G.W, H: G.H, starts: G.starts,
     ter: u8ToB64(G.ter), tree: u8ToB64(Uint8Array.from(G.tree, v => Math.ceil(v))), stump: u8ToB64(G.stump), ex: u8ToB64(G.ex),
     ents, pl: G.pl, ai: G.ai.map(a => { const c = Object.assign({}, a); delete c.I; return c; }), zones: G.zones, timers: G.timers,
-    cam: G.cam, speed: G.speed, hints: G.hints, groups: G.groups,
+    cam: G.cam, speed: G.speed, hints: G.hints, groups: G.groups, tv: Object.keys(G.tv).map(t => [+t, u8ToB64(G.tv[t].ex)]),
   };
 }
 function deserialize(s) {
@@ -92,6 +92,7 @@ function deserialize(s) {
   G.ter = b64ToU8(s.ter); G.tree = Float32Array.from(b64ToU8(s.tree)); G.stump = b64ToU8(s.stump); G.ex = b64ToU8(s.ex);
   G.occ = new Int32Array(N); G.blk = new Uint8Array(N); G.vis = new Uint8Array(N);
   computeTreeVars();
+  for (const [t, ex] of s.tv || []) G.tv[t] = { vis: new Uint8Array(N), ex: b64ToU8(ex), t: -1 };
   G.pl = s.pl; G.ai = s.ai || []; G.zones = s.zones || []; G.timers = s.timers || [];
   for (const o of s.ents) { o.dead = false; G.list.push(o); G.byId.set(o.id, o); (o.k === 'u' ? G.units : o.k === 'b' ? G.blds : G.ress).push(o); }
   for (const e of G.list) if (e.k !== 'u') { for (let dy = 0; dy < e.size; dy++) for (let dx = 0; dx < e.size; dx++) if (inb(e.tx + dx, e.ty + dy)) G.occ[idx(e.tx + dx, e.ty + dy)] = e.id; }
