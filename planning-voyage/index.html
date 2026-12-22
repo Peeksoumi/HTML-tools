@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning de voyage à pied</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234d7c0f'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🥾%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --txt:#1c2330; --mut:#5d6675; --pri:#4d7c0f; --lien:#3f6a08; --bd:#dfe3ea; --ko:#b42318; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141b; --card:#1a202b; --txt:#e8ecf3; --mut:#a0a9b8; --lien:#a3d65c; --bd:#2f3847; --ko:#ff9b8f; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  h1 { font-size:1.35rem; margin:.3rem 0 .6rem; }
+  a { color:var(--lien); }
+  .liens { display:flex; flex-wrap:wrap; gap:6px 16px; margin:0 0 .8rem; font-size:.9rem; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:12px; margin:0 0 10px; }
+  input, select, textarea, button { font:inherit; padding:8px 10px; border-radius:9px; border:1px solid var(--bd); background:var(--card); color:var(--txt); min-height:42px; }
+  input, select, textarea { width:100%; min-width:0; }
+  textarea { min-height:64px; resize:vertical; }
+  button { cursor:pointer; }
+  button.pri { background:var(--pri); color:#fff; border-color:var(--pri); }
+  button.ko { color:var(--ko); }
+  :focus-visible { outline:2px solid var(--lien); outline-offset:2px; }
+  label { display:block; font-size:.82rem; color:var(--mut); }
+  .champs { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin:8px 0; }
+  .champs .large { grid-column:1/-1; }
+  .ligne { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0; }
+  .ligne > input, .ligne > select { flex:1 1 170px; width:auto; }
+  #total { margin:.6rem 0 0; font-weight:600; }
+  #msg { color:var(--mut); }
+  #msg:not(:empty) { margin:0 0 10px; }
+  #msg.err { color:var(--ko); }
+  #map { height:340px; border-radius:12px; border:1px solid var(--bd); margin:0 0 10px; display:grid; place-items:center; color:var(--mut); z-index:0; }
+  #map.leaflet-container { display:block; font:inherit; }
+  .num { background:var(--c); color:#fff; border:2px solid #fff; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font:700 12px system-ui,sans-serif; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  .jour { border-left:6px solid var(--c); padding:0; }
+  .tete { display:block; width:100%; text-align:left; border:0; background:none; padding:12px; }
+  .tete b { display:block; }
+  .tete span { display:block; color:var(--mut); font-size:.9rem; }
+  .corps { padding:0 12px 12px; }
+  .ferme .corps { display:none; }
+  ol { list-style:none; margin:0; padding:0; }
+  .etape { border-top:1px solid var(--bd); }
+  .etape > button { display:grid; grid-template-columns:4.2rem 1fr; gap:0 6px; width:100%; text-align:left; border:0; border-radius:0; background:none; padding:9px 0; }
+  .etape .h { font-weight:700; font-variant-numeric:tabular-nums; }
+  .etape .d { grid-column:2; color:var(--mut); font-size:.88rem; }
+  .etape .n { overflow-wrap:anywhere; }
+  .edit { padding:0 0 12px; }
+  .alerte { color:var(--ko); font-weight:600; margin:8px 0 0; }
+  .alerte:empty, .etape .d:empty { display:none; }
+  .fonct { margin-top:24px; padding:14px 16px; border:1px solid var(--bd); border-radius:12px; background:var(--card); font-size:.88rem; }
+  .fonct h2 { font-size:1rem; margin:0 0 4px; }
+  .fonct h3 { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:12px 0 4px; }
+  .fonct ul { margin:0; padding-left:18px; } .fonct li { margin:2px 0; }
+  .impr { display:none; }
+  @media print {
+    :root { --bg:#fff; --card:#fff; --txt:#000; --mut:#444; --bd:#ccc; --ko:#000; }
+    .liens, #reglages, #map, #cherche, #msg, .fonct, .ligne, .champs, .edit, #ajoutJour, .depot-github, #bandeau-installer { display:none !important; }
+    .impr { display:block; }
+    .ferme .corps { display:block; }
+    .jour { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>🥾 <span id="titre">Planning de voyage à pied</span></h1>
+  <p class="liens"><a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bplanning-voyage%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20planning-voyage%0A%0A**Ma%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A**%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+    <a href="index.html" download="planning-voyage.html" title="Planning utilisable hors ligne ; connexion requise pour la carte et la recherche de lieu. Tes voyages ne sont pas dans le fichier : utilise « Sauvegarder »">⬇️ Télécharger la page</a></p>
+
+  <section class="card">
+    <div id="reglages">
+      <div class="champs">
+        <label class="large">Voyage<select id="choix"></select></label>
+        <label class="large">Nom<input id="nom" autocomplete="off"></label>
+        <label>Premier jour<input type="date" id="debut"></label>
+        <label>Allure de marche<select id="allure"><option value="0.8">Tranquille</option><option value="1">Normale</option><option value="1.25">Rapide</option></select></label>
+      </div>
+      <div class="ligne">
+        <button type="button" id="imprimer">Imprimer / PDF</button>
+        <button type="button" id="sauver">Sauvegarder</button>
+        <button type="button" id="restaurer">Restaurer</button>
+        <button type="button" id="supprimer" class="ko">Supprimer ce voyage</button>
+      </div>
+    </div>
+    <p id="total"></p>
+  </section>
+
+  <p id="msg" role="status"></p>
+  <form id="cherche" class="card">
+    <label for="q">Ajouter un lieu au jour ouvert (ou touche la carte)</label>
+    <div class="ligne" style="margin-top:4px"><input type="search" id="q" placeholder="Refuge, col, village…" autocomplete="off"><button class="pri">Chercher</button></div>
+    <div id="lieux" class="ligne"></div>
+  </form>
+  <div id="map">Carte indisponible sans connexion. Le planning reste utilisable.</div>
+
+  <div id="jours"></div>
+  <button type="button" id="ajoutJour" class="pri">+ Ajouter un jour</button>
+  <input type="file" id="gpx" accept=".gpx,application/gpx+xml,application/octet-stream,text/xml" hidden>
+  <input type="file" id="json" accept=".json,application/json" hidden>
+
+  <div class="fonct" id="fonctionnement">
+    <h2>Fonctionnement et sources</h2>
+    <h3>Fonctionnement</h3><ul><li><b>Temps de marche</b>, étape par étape : 4 km/h à plat, 300 m/h en montée, 500 m/h en descente ; la plus longue des deux durées (distance, dénivelé) plus la moitié de l’autre. « Tranquille » : vitesses × 0,8 ; « Rapide » : × 1,25.</li><li><b>GPX</b> : distance et dénivelé lus dans la trace (variations de moins de 5 m ignorées). Une étape ajoutée est rattachée au point de trace le plus proche.</li><li><b>Nuit</b> : l’arrivée est comparée au coucher du soleil calculé au dernier lieu connu du jour, à l’heure de ton appareil.</li><li><b>Tes données</b> : voyages et traces restent dans ce navigateur. Seuls le texte cherché et la zone de carte affichée partent vers les services ci-dessous.</li></ul>
+    <h3>Sources de données</h3><ul><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
+    <h3>Limites</h3><ul><li>Temps indicatifs, sans les pauses non saisies, la neige, la technicité ni la météo. Sans GPX, distance et dénivelé sont à saisir.</li><li>Sur un aller-retour, une étape peut être rattachée à l’aller plutôt qu’au retour. En fond de vallée, l’ombre arrive avant le coucher du soleil.</li><li>La page du site ne s’ouvre pas sans réseau : avant de partir, fais « Imprimer / PDF ». Effacer les données du navigateur efface les voyages : pense à « Sauvegarder ».</li></ul>
+  </div>
+<p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const CLE = 'planning-voyage', COULEURS = ['#c2410c', '#1d4ed8', '#7e22ce', '#0f766e', '#be123c', '#4d7c0f', '#92400e'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const msg = (t, err) => { $('msg').textContent = t || ''; $('msg').className = err ? 'err' : ''; };
+const fr = (n, d = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
+const couleur = j => COULEURS[j % COULEURS.length];
+
+// ---------- Données ----------
+// Tout ce qui est relu (stockage, sauvegarde) passe par ces fonctions : types sûrs, champs manquants complétés.
+const nombre = (v, min = 0, max = 1e5) => { v = v === '' || v == null ? NaN : Number(v); return Number.isFinite(v) && v >= min && v <= max ? v : null; };
+const texte = v => typeof v === 'string' ? v : '';
+const heureOk = v => /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : '08:00';
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function lireEtape(e, trace) {
+  e = e || {};
+  const lat = nombre(e.lat, -90, 90), lon = nombre(e.lon, -180, 180), pos = lat !== null && lon !== null;
+  return { nom: texte(e.nom), lat: pos ? lat : null, lon: pos ? lon : null, km: nombre(e.km), dp: nombre(e.dp), dm: nombre(e.dm),
+    duree: nombre(e.duree), pause: nombre(e.pause), note: texte(e.note), i: trace ? Math.min(trace.p.length - 1, Math.round(nombre(e.i) ?? 0)) : null };
+}
+function lireJour(j) {
+  j = j || {};
+  let trace = null;
+  if (j.trace && Array.isArray(j.trace.p)) {
+    const p = j.trace.p.filter(q => Array.isArray(q) && q.length === 5 && q.every(Number.isFinite));
+    if (p.length > 1) trace = { alt: !!j.trace.alt, p };
+  }
+  return { titre: texte(j.titre), depart: heureOk(j.depart), nuit: texte(j.nuit), note: texte(j.note), trace,
+    etapes: (Array.isArray(j.etapes) ? j.etapes : []).map(e => lireEtape(e, trace)) };
+}
+function lireVoyage(v) {
+  v = v || {};
+  const jours = (Array.isArray(v.jours) ? v.jours : []).map(lireJour);
+  const debut = /^\d{4}-\d\d-\d\d$/.test(v.debut) && !isNaN(new Date(v.debut)) ? v.debut : iso(new Date());
+  return { nom: texte(v.nom) || 'Mon voyage', debut, allure: [0.8, 1, 1.25].includes(Number(v.allure)) ? Number(v.allure) : 1, jours: jours.length ? jours : [lireJour()] };
+}
+let S = { voyages: [], actif: 0, fond: '' };
+try {
+  const lu = JSON.parse(localStorage.getItem(CLE));
+  if (lu && Array.isArray(lu.voyages)) S = { voyages: lu.voyages.map(lireVoyage), actif: nombre(lu.actif) ?? 0, fond: texte(lu.fond) };
+} catch (e) { msg('Les voyages enregistrés n’ont pas pu être lus.', true); }
+if (!S.voyages.length) S.voyages.push(lireVoyage());
+if (!S.voyages[S.actif]) S.actif = 0;
+let ouvert = 0, enEdition = -1; // jour ouvert, étape en cours d'édition
+const V = () => S.voyages[S.actif];
+function enregistrer() {
+  try { localStorage.setItem(CLE, JSON.stringify(S)); }
+  catch (e) { msg('Enregistrement impossible (mémoire du navigateur pleine ou bloquée). Utilise « Sauvegarder » pour ne rien perdre.', true); }
+}
+
+// ---------- Calculs ----------
+function distKm(a, b) {
+  const p = Math.PI / 180;
+  const h = Math.sin((b[0] - a[0]) * p / 2) ** 2 + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin((b[1] - a[1]) * p / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+function minutesMarche(km, dp, dm, allure) {
+  const h = km / (4 * allure), v = dp / (300 * allure) + dm / (500 * allure);
+  return (Math.max(h, v) + Math.min(h, v) / 2) * 60;
+}
+function calculer(jour, allure) {
+  let t = Number(jour.depart.slice(0, 2)) * 60 + Number(jour.depart.slice(3));
+  const r = { etapes: [], km: 0, dp: 0, dm: 0, marche: 0 };
+  jour.etapes.forEach((e, k) => {
+    const s = { km: 0, dp: 0, dm: 0, min: 0, vide: false };
+    if (k) {
+      s.km = e.km || 0; s.dp = e.dp || 0; s.dm = e.dm || 0;
+      s.vide = e.km === null && e.duree === null;
+      if (jour.trace) {
+        const a = jour.trace.p[jour.etapes[k - 1].i], b = jour.trace.p[e.i];
+        s.km = b[2] - a[2]; s.vide = false;
+        if (jour.trace.alt) { s.dp = b[3] - a[3]; s.dm = b[4] - a[4]; }
+      }
+      s.min = e.duree ?? minutesMarche(s.km, s.dp, s.dm, allure);
+      if (e.duree === null) { r.km += s.km; r.dp += s.dp; r.dm += s.dm; r.marche += s.min; }
+    }
+    t += s.min;
+    s.t = t;
+    t += e.pause || 0;
+    r.etapes.push(s);
+  });
+  r.fin = r.etapes.length > 1 ? r.etapes.at(-1).t : null;
+  return r;
+}
+// Coucher du soleil (approximation NOAA), en minutes depuis minuit à l'heure de l'appareil ; null si le soleil ne se couche pas.
+function coucher(date, lat, lon) {
+  const rad = Math.PI / 180, n = Math.round((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), 12) - Date.UTC(2000, 0, 1, 12)) / 864e5);
+  const js = n - lon / 360, m = (357.5291 + 0.98560028 * js) % 360;
+  const l = (m + 1.9148 * Math.sin(m * rad) + 0.02 * Math.sin(2 * m * rad) + 282.9372) % 360;
+  const midi = js + 0.0053 * Math.sin(m * rad) - 0.0069 * Math.sin(2 * l * rad), decl = Math.asin(Math.sin(l * rad) * Math.sin(23.44 * rad));
+  const c = (Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(decl)) / (Math.cos(lat * rad) * Math.cos(decl));
+  if (Math.abs(c) > 1) return null;
+  const d = new Date(Date.UTC(2000, 0, 1, 12) + (midi + Math.acos(c) / rad / 360) * 864e5);
+  return Math.round((d - new Date(date.getFullYear(), date.getMonth(), date.getDate())) / 6e4);
+}
+const dateJour = j => { const [a, m, d] = V().debut.split('-').map(Number); return new Date(a, m - 1, d + j); };
+const heure = t => { t = Math.round(t); const j = Math.floor(t / 1440); t %= 1440; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}${j ? ` +${j} j` : ''}`; };
+const duree = m => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const effort = s => `${fr(s.km, 1)} km · +${fr(s.dp)} m · −${fr(s.dm)} m`;
+
+// ---------- Affichage ----------
+function rendre() {
+  const v = V();
+  ouvert = Math.min(ouvert, v.jours.length - 1);
+  $('choix').innerHTML = S.voyages.map((w, i) => `<option value="${i}">${esc(w.nom)}</option>`).join('') + '<option value="+">+ Nouveau voyage</option>';
+  $('choix').value = S.actif; $('nom').value = v.nom; $('debut').value = v.debut; $('allure').value = v.allure;
+  $('jours').innerHTML = v.jours.map((jour, j) => `
+  <section class="card jour ${j === ouvert ? '' : 'ferme'}" data-j="${j}" style="--c:${couleur(j)}">
+    <button type="button" class="tete" data-a="ouvrir" aria-expanded="${j === ouvert}"><b data-o="titre"></b><span data-o="resume"></span></button>
+    <div class="corps">
+      <div class="champs">
+        <label class="large">Titre du jour<input data-c="titre" value="${esc(jour.titre)}" placeholder="Ex. Du col au refuge"></label>
+        <label>Heure de départ<input type="time" data-c="depart" value="${jour.depart}"></label>
+        <label>Nuit<input data-c="nuit" value="${esc(jour.nuit)}" placeholder="Refuge, gîte, tente…"></label>
+      </div>
+      <ol>${jour.etapes.map((e, k) => etapeHtml(jour, j, e, k)).join('')}</ol>
+      ${jour.etapes.length ? '' : '<p style="color:var(--mut);margin:8px 0 0">Aucune étape. Importe un GPX, cherche un lieu ou touche la carte.</p>'}
+      <p class="alerte" data-o="alerte"></p>
+      <p class="impr" data-o="impr"></p>
+      <div class="ligne">
+        <button type="button" data-a="gpx">${jour.trace ? 'Remplacer le GPX' : 'Importer un GPX'}</button>
+        ${jour.trace ? '<button type="button" data-a="sansTrace">Retirer la trace</button>' : '<button type="button" data-a="etape">+ Étape</button>'}
+      </div>
+      <div class="champs"><label class="large">Notes<textarea data-c="note" placeholder="Eau, ravitaillement, variante…">${esc(jour.note)}</textarea></label></div>
+      <div class="ligne">
+        <button type="button" data-a="jourHaut" ${j ? '' : 'disabled'}>Jour plus tôt</button>
+        <button type="button" data-a="jourBas" ${j < v.jours.length - 1 ? '' : 'disabled'}>Jour plus tard</button>
+        <button type="button" data-a="jourSuppr" class="ko">Supprimer ce jour</button>
+      </div>
+    </div>
+  </section>`).join('');
+  actualiser();
+}
+function etapeHtml(jour, j, e, k) {
+  const edite = j === ouvert && k === enEdition, t = jour.trace;
+  const ch = (c, lib, pas) => `<label>${lib}<input type="number" inputmode="decimal" min="0" step="${pas}" data-e="${c}" value="${e[c] ?? ''}"></label>`;
+  return `<li class="etape" data-k="${k}"><button type="button" data-a="editer" aria-expanded="${edite}"><span class="h" data-o="h"></span><span class="n" data-o="n"></span><span class="d" data-o="d"></span></button>
+  ${!edite ? '' : `<div class="edit"><div class="champs">
+      <label class="large">Nom de l’étape<input data-e="nom" value="${esc(e.nom)}"></label>
+      ${k && !t ? ch('km', 'Distance (km)', 0.1) : ''}${k && !(t && t.alt) ? ch('dp', 'Montée (m)', 10) + ch('dm', 'Descente (m)', 10) : ''}
+      ${ch('pause', 'Pause ici (min)', 5)}${k ? ch('duree', 'Durée imposée (min)', 5) : ''}
+      <label class="large">Note<input data-e="note" value="${esc(e.note)}"></label></div>
+      ${k ? '<p style="margin:0;color:var(--mut);font-size:.82rem">Durée imposée : pour un train, un bus ou un temps connu. Le trajet n’est alors pas compté dans la marche.</p>' : ''}
+      <div class="ligne">${t ? '' : `<button type="button" data-a="haut" ${k ? '' : 'disabled'}>Monter</button><button type="button" data-a="bas" ${k < jour.etapes.length - 1 ? '' : 'disabled'}>Descendre</button>`}
+      <button type="button" data-a="etapeSuppr" class="ko">Supprimer l’étape</button></div></div>`}</li>`;
+}
+// Met à jour les valeurs calculées sans recréer les champs (le curseur reste en place pendant la saisie).
+function actualiser() {
+  const v = V(), tot = { km: 0, dp: 0, dm: 0, marche: 0 };
+  $('titre').textContent = v.nom;
+  $('choix').options[S.actif].textContent = v.nom;
+  v.jours.forEach((jour, j) => {
+    const bloc = $('jours').children[j], r = calculer(jour, v.allure), date = dateJour(j);
+    const o = (racine, n) => racine.querySelector(`[data-o="${n}"]`);
+    for (const c in tot) tot[c] += r[c];
+    o(bloc, 'titre').textContent = `J${j + 1} · ${date.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })}${jour.titre ? ' · ' + jour.titre : ''}`;
+    o(bloc, 'resume').textContent = r.fin === null ? 'À planifier' : `${jour.depart} → ${heure(r.fin)} · ${effort(r)}${r.etapes.some(s => s.vide) ? ' · à compléter' : ''}${jour.nuit ? ' · ' + jour.nuit : ''}`;
+    o(bloc, 'impr').textContent = [jour.nuit && 'Nuit : ' + jour.nuit, jour.note].filter(Boolean).join(' — ');
+    jour.etapes.forEach((e, k) => {
+      const li = bloc.querySelector(`[data-k="${k}"]`), s = r.etapes[k], avant = jour.etapes[k - 1];
+      const vol = k && s.vide && e.lat !== null && avant.lat !== null ? distKm([avant.lat, avant.lon], [e.lat, e.lon]) : null;
+      o(li, 'h').textContent = heure(s.t);
+      o(li, 'n').textContent = e.nom || `Étape ${k + 1}`;
+      o(li, 'd').textContent = [
+        k && (s.vide ? `Distance à saisir${vol === null ? '' : ` (${fr(vol, 1)} km à vol d’oiseau)`}` : e.duree !== null ? `${duree(s.min)} (durée imposée)` : `${duree(s.min)} · ${effort(s)}`),
+        e.pause && `pause ${duree(e.pause)}`, e.note].filter(Boolean).join(' · ');
+    });
+    const lieu = jour.etapes.findLast(e => e.lat !== null), c = lieu && coucher(date, lieu.lat, lieu.lon);
+    o(bloc, 'alerte').textContent = c != null && r.fin !== null && r.fin > c ? `Arrivée prévue à ${heure(r.fin)}, après le coucher du soleil (${heure(c)}).` : '';
+  });
+  $('total').textContent = `${v.jours.length} jour${v.jours.length > 1 ? 's' : ''} · ${effort(tot)} · ${duree(tot.marche)} de marche`;
+  enregistrer();
+  dessiner();
+}
+
+// ---------- Carte ----------
+let map, calque, dernierCadre = '';
+if (window.L) {
+  $('map').textContent = '';
+  map = L.map('map').setView([45.9, 6.5], 8);
+  const fonds = {
+    'Plan IGN (France)': L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&FORMAT=image/png&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 18, attribution: '© IGN' }),
+    'OpenTopoMap (monde)': L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { maxZoom: 17, attribution: '© OpenStreetMap, SRTM | © OpenTopoMap (CC-BY-SA)' }),
+    'OpenStreetMap': L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
+  };
+  (fonds[S.fond] || fonds['Plan IGN (France)']).addTo(map);
+  L.control.layers(fonds).addTo(map);
+  map.on('baselayerchange', e => { S.fond = e.name; enregistrer(); });
+  calque = L.layerGroup().addTo(map);
+  map.on('click', e => {
+    const d = document.createElement('div'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'pri'; b.textContent = `Ajouter à J${ouvert + 1}`;
+    b.onclick = () => { map.closePopup(); ajouterLieu('', e.latlng.lat, e.latlng.wrap().lng, true); };
+    d.append(b);
+    L.popup().setLatLng(e.latlng).setContent(d).openOn(map);
+  });
+}
+function dessiner() {
+  if (!map) return;
+  calque.clearLayers();
+  const tout = [], duJour = [];
+  V().jours.forEach((jour, j) => {
+    const actif = j === ouvert, places = jour.etapes.filter(e => e.lat !== null);
+    const ligne = jour.trace ? jour.trace.p.map(p => [p[0], p[1]]) : places.map(e => [e.lat, e.lon]);
+    if (ligne.length > 1) L.polyline(ligne, { color: couleur(j), weight: actif ? 5 : 3, opacity: actif ? 1 : .6, dashArray: jour.trace ? null : '6 8', interactive: false }).addTo(calque);
+    for (const p of ligne) { tout.push(p); if (actif) duJour.push(p); }
+    if (actif) jour.etapes.forEach((e, k) => {
+      if (e.lat === null) return;
+      L.marker([e.lat, e.lon], { title: e.nom, icon: L.divIcon({ className: '', iconSize: [26, 26], html: `<div class="num" style="--c:${couleur(j)}">${k + 1}</div>` }) })
+        .bindPopup(esc(e.nom || `Étape ${k + 1}`)).addTo(calque);
+    });
+  });
+  // Recadrer seulement quand le jour ouvert ou son nombre de points change.
+  const vue = duJour.length ? duJour : tout, cadre = [S.actif, ouvert, vue.length].join();
+  if (vue.length && cadre !== dernierCadre) map.fitBounds(vue, { padding: [30, 30], maxZoom: 14 });
+  dernierCadre = cadre;
+}
+
+// ---------- Étapes et GPX ----------
+function indiceProche(p, lat, lon) {
+  let i = 0, d = Infinity;
+  p.forEach((q, k) => { const x = distKm(q, [lat, lon]); if (x < d) { d = x; i = k; } });
+  return { i, d };
+}
+function ajouterLieu(nom, lat, lon, editer) {
+  const jour = V().jours[ouvert], e = lireEtape({ nom, lat, lon });
+  jour.etapes.push(e);
+  if (jour.trace) {
+    const { i, d } = indiceProche(jour.trace.p, lat, lon);
+    e.i = i;
+    jour.etapes.sort((a, b) => a.i - b.i);
+    msg(d > 0.2 ? `« ${nom || 'Étape'} » est à ${fr(d, 1)} km de la trace : le détour n’est pas compté.` : '');
+  } else msg('');
+  enEdition = editer ? jour.etapes.indexOf(e) : -1;
+  rendre();
+  if (editer) document.querySelector('.edit [data-e="nom"]').focus();
+}
+function lireGpx(source) {
+  const doc = new DOMParser().parseFromString(source, 'application/xml');
+  if (doc.getElementsByTagName('parsererror').length) throw new Error('Ce fichier n’est pas un GPX lisible.');
+  const tags = (n, t) => [...n.getElementsByTagNameNS('*', t)];
+  const fils = (n, t) => [...n.children].find(c => c.localName === t)?.textContent.trim() || '';
+  const point = n => ({ lat: nombre(n.getAttribute('lat'), -90, 90), lon: nombre(n.getAttribute('lon'), -180, 180), ele: nombre(fils(n, 'ele'), -500, 9000), nom: fils(n, 'name') });
+  const lire = (parent, t) => tags(parent, t).map(point).filter(p => p.lat !== null && p.lon !== null);
+  let traces = tags(doc, 'trk').map(t => ({ nom: fils(t, 'name'), pts: lire(t, 'trkpt') })).filter(t => t.pts.length > 1);
+  if (!traces.length) traces = tags(doc, 'rte').map(t => ({ nom: fils(t, 'name'), pts: lire(t, 'rtept') })).filter(t => t.pts.length > 1);
+  if (!traces.length) throw new Error('Aucune trace trouvée dans ce GPX.');
+  return { traces, reperes: lire(doc, 'wpt') };
+}
+function tracer(pts) {
+  const alt = pts.every(p => p.ele !== null);
+  let km = 0, dp = 0, dm = 0, ref = pts[0].ele;
+  const p = pts.map((q, k) => {
+    if (k) km += distKm([pts[k - 1].lat, pts[k - 1].lon], [q.lat, q.lon]);
+    if (alt && (Math.abs(q.ele - ref) >= 5 || k === pts.length - 1)) { if (q.ele > ref) dp += q.ele - ref; else dm += ref - q.ele; ref = q.ele; }
+    return [+q.lat.toFixed(5), +q.lon.toFixed(5), +km.toFixed(3), Math.round(dp), Math.round(dm)];
+  });
+  const pas = Math.ceil(p.length / 1500); // allège le stockage ; les cumuls sont déjà calculés sur la trace complète
+  return { alt, p: p.filter((_, k) => k % pas === 0 || k === p.length - 1) };
+}
+function poserTrace(jour, t, reperes) {
+  const trace = jour.trace = tracer(t.pts), fin = trace.p.length - 1;
+  const etape = (nom, i) => lireEtape({ nom, lat: trace.p[i][0], lon: trace.p[i][1], i }, trace);
+  jour.etapes = [etape('Départ', 0), etape('Arrivée', fin)];
+  for (const r of reperes) {
+    const { i, d } = indiceProche(trace.p, r.lat, r.lon);
+    if (d > 0.15) continue;
+    // Un repère posé à une extrémité donne son nom au départ ou à l'arrivée.
+    const bout = [0, fin].filter(b => distKm(trace.p[b], [r.lat, r.lon]) < 0.05);
+    if (bout.length) bout.forEach(b => { if (r.nom) jour.etapes.find(e => e.i === b).nom = r.nom; });
+    else jour.etapes.push(etape(r.nom, i));
+  }
+  jour.etapes.sort((a, b) => a.i - b.i);
+  if (!jour.titre) jour.titre = t.nom;
+}
+async function importerGpx(fichier) {
+  try {
+    let { traces, reperes } = lireGpx(await fichier.text());
+    const v = V(), jour = v.jours[ouvert];
+    if (jour.etapes.length && !confirm(`Remplacer les étapes de J${ouvert + 1} par celles du GPX ?`)) return;
+    if (traces.length > 1 && !confirm(`Ce GPX contient ${traces.length} tracés.\n\nOK : un jour par tracé.\nAnnuler : tout réunir dans J${ouvert + 1}.`))
+      traces = [{ nom: traces[0].nom, pts: traces.flatMap(t => t.pts) }];
+    traces.forEach((t, n) => {
+      if (n) v.jours.splice(ouvert + n, 0, lireJour());
+      poserTrace(v.jours[ouvert + n], t, reperes);
+    });
+    enEdition = -1;
+    msg(jour.trace.alt ? '' : 'Ce GPX ne contient pas toutes les altitudes : saisis la montée et la descente de chaque étape.');
+    rendre();
+  } catch (e) { msg(e.message, true); }
+}
+
+// ---------- Événements ----------
+$('jours').addEventListener('input', ev => {
+  const c = ev.target, jour = V().jours[c.closest('[data-j]')?.dataset.j];
+  if (c.dataset.c) jour[c.dataset.c] = c.dataset.c === 'depart' ? heureOk(c.value) : c.value;
+  else if (c.dataset.e) { const e = jour.etapes[c.closest('[data-k]').dataset.k], n = c.dataset.e; e[n] = n === 'nom' || n === 'note' ? c.value : nombre(c.value); }
+  else return;
+  actualiser();
+});
+const echanger = (t, a, b) => { [t[a], t[b]] = [t[b], t[a]]; };
+$('jours').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-a]');
+  if (!b) return;
+  const jours = V().jours, j = +b.closest('[data-j]').dataset.j, jour = jours[j], k = +(b.closest('[data-k]')?.dataset.k ?? -1);
+  const actions = {
+    ouvrir() { if (j === ouvert) { b.parentNode.classList.toggle('ferme'); b.setAttribute('aria-expanded', !b.parentNode.classList.contains('ferme')); return true; } ouvert = j; enEdition = -1; },
+    gpx() { $('gpx').value = ''; $('gpx').click(); return true; },
+    sansTrace() {
+      if (!confirm('Retirer la trace ? Les distances et dénivelés calculés sont gardés dans les étapes.')) return true;
+      calculer(jour, 1).etapes.forEach((s, n) => { if (n) Object.assign(jour.etapes[n], { km: +s.km.toFixed(2), dp: Math.round(s.dp), dm: Math.round(s.dm) }); });
+      jour.trace = null; jour.etapes.forEach(e => { e.i = null; });
+    },
+    etape() { jour.etapes.push(lireEtape()); enEdition = jour.etapes.length - 1; },
+    editer() { enEdition = k === enEdition ? -1 : k; },
+    haut() { echanger(jour.etapes, k, k - 1); enEdition = k - 1; },
+    bas() { echanger(jour.etapes, k, k + 1); enEdition = k + 1; },
+    etapeSuppr() { if (!confirm('Supprimer cette étape ?')) return true; jour.etapes.splice(k, 1); enEdition = -1; },
+    jourHaut() { echanger(jours, j, j - 1); ouvert = j - 1; },
+    jourBas() { echanger(jours, j, j + 1); ouvert = j + 1; },
+    jourSuppr() { if (!confirm(`Supprimer J${j + 1} et ses étapes ?`)) return true; jours.splice(j, 1); if (!jours.length) jours.push(lireJour()); enEdition = -1; },
+  };
+  if (actions[b.dataset.a]()) return;
+  rendre();
+  if (b.dataset.a === 'ouvrir') document.querySelector(`[data-j="${j}"]`).scrollIntoView({ block: 'nearest' });
+  if (b.dataset.a === 'etape') document.querySelector('.edit [data-e="nom"]').focus();
+});
+$('ajoutJour').onclick = () => {
+  const jours = V().jours, fin = jours.at(-1).etapes.at(-1);
+  // Le nouveau jour part de l'arrivée de la veille.
+  jours.push(lireJour(fin && { etapes: [{ nom: fin.nom, lat: fin.lat, lon: fin.lon }] }));
+  ouvert = jours.length - 1; enEdition = -1;
+  rendre();
+  document.querySelector(`[data-j="${ouvert}"]`).scrollIntoView({ block: 'nearest' });
+};
+$('gpx').onchange = e => { if (e.target.files[0]) importerGpx(e.target.files[0]); };
+const changerVoyage = i => { S.actif = i; ouvert = 0; enEdition = -1; rendre(); };
+$('choix').onchange = e => {
+  if (e.target.value !== '+') return changerVoyage(+e.target.value);
+  changerVoyage(S.voyages.push(lireVoyage({ nom: 'Nouveau voyage' })) - 1);
+  $('nom').select();
+};
+$('nom').oninput = e => { V().nom = e.target.value || 'Mon voyage'; actualiser(); };
+$('debut').onchange = e => { if (e.target.value) { V().debut = e.target.value; actualiser(); } };
+$('allure').onchange = e => { V().allure = +e.target.value; actualiser(); };
+$('imprimer').onclick = () => print();
+$('supprimer').onclick = () => {
+  if (!confirm(`Supprimer définitivement « ${V().nom} » ?`)) return;
+  S.voyages.splice(S.actif, 1);
+  if (!S.voyages.length) S.voyages.push(lireVoyage());
+  changerVoyage(0);
+};
+$('sauver').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ outil: CLE, voyage: V() })], { type: 'application/json' }));
+  a.download = (V().nom.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '') || 'voyage') + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('restaurer').onclick = () => { $('json').value = ''; $('json').click(); };
+$('json').onchange = async e => {
+  if (!e.target.files[0]) return;
+  try {
+    const d = JSON.parse(await e.target.files[0].text());
+    if (d?.outil !== CLE) throw 0;
+    changerVoyage(S.voyages.push(lireVoyage(d.voyage)) - 1);
+    msg('Voyage restauré, ajouté à la liste.');
+  } catch (x) { msg('Ce fichier n’est pas une sauvegarde de cette page.', true); }
+};
+$('cherche').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (!q) return;
+  $('lieux').textContent = '';
+  msg('Recherche…');
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 5, 'accept-language': 'fr' }), { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) throw 0;
+    const lieux = await r.json();
+    msg(lieux.length ? '' : 'Aucun lieu trouvé. Essaie avec la commune ou le massif.');
+    for (const l of lieux) {
+      const b = document.createElement('button'), nom = l.name || l.display_name.split(',')[0];
+      b.type = 'button'; b.style.textAlign = 'left';
+      b.textContent = l.display_name;
+      b.onclick = () => { $('lieux').textContent = ''; $('q').value = ''; ajouterLieu(nom, +l.lat, +l.lon); };
+      $('lieux').append(b);
+    }
+  } catch (x) { msg('Recherche impossible. Vérifie la connexion, ou ajoute l’étape à la main.', true); }
+};
+rendre();
+</script>
+</body>
+</html>
