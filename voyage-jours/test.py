@@ -11,7 +11,8 @@ def pos(i):
 
 def entity(i):
     lat, lon = pos(i)
-    claims = {'P625': [{'mainsnak': {'datavalue': {'value': {'latitude': lat, 'longitude': lon}}}}]}
+    claims = {'P625': [{'mainsnak': {'datavalue': {'value': {'latitude': lat, 'longitude': lon}}}}],
+              'P856': [{'mainsnak': {'datavalue': {'value': f'https://exemple.test/{i}'}}}]}
     if i == 30:
         claims['P576'] = [{}]  # lieu disparu : à écarter
     return {'labels': {'fr': {'value': f'Lieu {i}'}}, 'sitelinks': dict.fromkeys(map(str, range(100 - i))), 'claims': claims}
@@ -66,6 +67,13 @@ with sync_playwright() as p:
     assert name in page.locator('.day').nth(1).inner_text()
     assert page.evaluate('document.body.scrollWidth') <= 390
     page.screenshot(path='/tmp/v.png')
+    # Liens : destination, visite (site officiel), restaurant
+    assert page.locator('#prep a').count() >= 20
+    assert page.locator('.step').first.locator('a', has_text='Site officiel').count() == 1
+    assert page.locator('.step', has_text='🍽️').first.locator('a', has_text='Guide Michelin').count() == 1
+    page.locator('.step summary').first.click()
+    assert page.evaluate('document.body.scrollWidth') <= 390
+    page.locator('.day').first.screenshot(path='/tmp/v.png')
     # Restaurants indisponibles : la ligne « Repas » reste
     page.route('**/*overpass*/**', lambda r: r.abort())
     page.fill('#dest', 'Sintra'); page.fill('#nb', '4'); page.click('#auto')
