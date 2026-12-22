@@ -119,6 +119,18 @@ ok(run('shut > 0'), 'son enceinte est close après ' + Math.round(run('shut')) +
 run('var cut = 0; go(120, () => { const h = compAt(ai.hx, ai.hy + 2.5 * T, 1); for (const u of G.units) if (!u.dead && u.o === 1 && u.t === "villager") { const c = compAt(u.x, u.y, 1); if (c && h && c !== h) cut++; } });');
 ok(run('compAt(foe.x, (foe.ty + 4.5) * T, 1) === compAt(ai.hx, ai.hy + 2.5 * T, 1)') && run('cut') < 400, 'ses propres unités entrent et sortent par les portes');
 
+// Envoi entre alliés : deux joueurs contre un ordinateur, puis ce que reçoit le navigateur du destinataire
+run(`H.onTreeGone = () => {}; netSetup({ map: 'small', ais: 1, diff: 'normal', patron: 'zeus', seed: 7, players: [{ name: 'Alice', patron: 'zeus', team: 0 }, { name: 'Bob', patron: 'odin', team: 0 }, { name: 'IA', patron: 'ra', ai: true, team: 1 }] });
+  for (const p of G.pl) p.res = { food: 250, wood: 250, gold: 250, foi: 200 }; tick(0.05);`);
+ok(run('applyCmd(0, ["give", 1, "wood"])') === false, 'pas d’envoi sans marché');
+run('(() => { const c = G.blds.find(b => b.o === 0 && b.t === "city"); makeBuilding("market", 0, c.tx + 5, c.ty, true); })(); var vb = netView(), va = netView(), first = netSnapshot(1, vb); netSnapshot(0, va);');
+ok(run('applyCmd(0, ["give", 1, "wood"]) && applyCmd(0, ["give", 1, "wood"]) && applyCmd(0, ["give", 1, "gold"]) && G.pl[0].res.wood === 50 && G.pl[1].res.wood === 450 && G.pl[0].res.gold === 150 && G.pl[1].res.gold === 350'), 'envoi à un allié : tout arrive, sans perte');
+ok(run('![["give", 1, "wood"], ["give", 2, "food"], ["give", 0, "food"], ["give", 1, "foi"], ["give", 9, "food"], ["give", "1", "food"], ["give", 1, "__proto__"], ["give"]].some(c => applyCmd(0, c)) && G.pl[2].res.food === 250'), 'refusé : lot trop cher, ennemi, soi-même, Foi, ordre mal formé');
+const gift = run('JSON.stringify([netSnapshot(1, vb).gf, netSnapshot(0, va).gf, netSnapshot(1, vb).gf, netSnapshot(1, netView()).gf])');
+ok(gift === '[[[0,"wood",100],[0,"wood",100],[0,"gold",100]],null,null,null]', 'le destinataire est prévenu une seule fois, l’expéditeur et une page rechargée ne le sont pas');
+cli.init = JSON.parse(run('JSON.stringify(netInit(1))')); cli.a = JSON.parse(run('JSON.stringify(first)')); cli.b = Object.assign({}, cli.a, { time: cli.a.time + 0.1, u: [], b: [], r: [], rm: [], tg: [], fx: [], pj: [], gf: JSON.parse(gift)[0] });
+ok(vm.runInContext('var says = []; H.toast = m => says.push(m); netClientStart(init); netClientSnap(a); netClientSnap(b); G.netRecv = nowMs(); for (let i = 0; i < 30; i++) { G.netTime += 0.05; netClientFrame(0.05); } JSON.stringify(says)', cli) === '["Alice vous envoie 200 bois.","Alice vous envoie 100 or."]', 'le message cumule les envois rapprochés');
+
 // Charge : 4 camps au plafond de 150
 run(`setupGame({ map: 'large', ais: 3, diff: 'hard', patron: 'zeus', seed: 3 }); G.headless = true; G.ai.unshift(aiCreate(G.pl[0]));
   G.starts.forEach(([x, y], o) => { for (let i = 0; i < 140; i++) { const f = nearestFree(clamp(x + (i % 12) - 6, 1, G.W - 2), clamp(y + ((i / 12) | 0) - 6, 1, G.H - 2), 12); const u = makeUnit(['hoplite', 'archer', 'peltast', 'cavalier', 'champion', 'priest', 'catapult'][i % 7], o, f[0] * T + 16, f[1] * T + 16); cmdMove([u], 40 * T, 40 * T, true); } });`);

@@ -102,6 +102,7 @@ button.toast { cursor: pointer; text-decoration: underline dotted rgba(255,255,2
 .ab { position: absolute; top: 2px; right: 3px; min-width: 16px; padding: 0 3px; border-radius: 6px; background: rgba(10,14,36,.9); border: 1px solid rgba(217,181,82,.7); color: var(--gold-hi); font: 700 9.5px/14px var(--f-body); text-align: center; }
 .pw .ab { display: none; z-index: 3; top: 3px; left: 50%; right: auto; transform: translateX(-50%); } .pw.locked .ab { display: block; } .cmd.on { border-color: #fff; background: rgba(217,181,82,.32); } .cmd.danger { border-color: var(--bad); background: rgba(160,40,30,.55); }
 .cmd:active, .chip:active, .qb:active, .pw:active, .qi:active { transform: translateY(1px); }
+.ally { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
 .qn { position: absolute; top: 2px; right: 3px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--gold); color: #1c1405; font: 700 10px/16px var(--f-body); }
 @media (hover: hover) { .cmd:hover, .chip:hover, .qb:hover, .qi:hover, .desel:hover { border-color: var(--gold-hi); } }
 

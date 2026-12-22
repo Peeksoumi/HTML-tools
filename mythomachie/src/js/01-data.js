@@ -6,6 +6,7 @@ const CARRY = 10;
 const TEAM = ['#3f7fe8', '#e0443a', '#a35ee0', '#f2901e'];
 const SKINS = ['#f0c9a4', '#d9a77c', '#b98257', '#8d5b3b'];
 const RES_KEYS = ['food', 'wood', 'gold', 'foi'];
+const RES_SHORT = { food: 'nourriture', wood: 'bois', gold: 'or', foi: 'Foi' };
 const RES_NAME = { food: 'Nourriture', wood: 'Bois', gold: 'Or', foi: 'Foi' };
 /* Âges : on passe au suivant par une recherche à la Cité (age1, age2) ; un champ age sur une unité, un bâtiment,
    une recherche ou un pouvoir donne l'âge minimal pour y accéder. */
@@ -73,7 +74,7 @@ const B = {
   tower: { name: 'Tour', f: true, age: 1, size: 2, hp: 750, cost: { wood: 100, gold: 50 }, time: 35, shoot: { atk: 8, rate: 1.6, range: 7 }, sight: 9,
     desc: 'Tire des flèches sur les ennemis à portée.' },
   market: { name: 'Marché', f: false, age: 1, size: 3, hp: 800, cost: { wood: 140 }, time: 35, sight: 6, market: true,
-    desc: 'Vend nourriture et bois contre de l’or, ou en achète. Chaque échange fait bouger le cours, qui revient peu à peu.' },
+    desc: 'Vend nourriture et bois contre de l’or, ou en achète. Chaque échange fait bouger le cours, qui revient peu à peu. Envoie aussi des ressources à vos alliés.' },
   // wall : muraille ou porte (jamais prise pour cible d'elle-même, seulement si elle barre la route) ; gate : ouverte aux unités de l'équipe, fermée aux autres
   wall: { name: 'Muraille', f: true, age: 1, size: 1, hp: 600, cost: { wood: 8 }, time: 5, sight: 2, wall: true,
     desc: 'Barre le passage. Se trace d’un seul geste, case par case ; prévoyez une porte.' },
@@ -83,7 +84,7 @@ const B = {
 const BUILD_LIST = ['house', 'farm', 'store', 'barracks', 'temple', 'tower', 'market', 'wall', 'gate', 'city'];
 const LINE_MAX = 60; // longueur maximale d'un tracé de muraille, en cases
 /* Marché : échanges par lots contre de l'or ; le cours (1 = normal) bouge à chaque échange puis revient d'un cran toutes les 12 s. */
-const TRADE = { lot: 100, sell: 0.75, buy: 1.25, step: 0.05, min: 0.4, max: 2, back: 12, res: ['food', 'wood'] };
+const TRADE = { lot: 100, sell: 0.75, buy: 1.25, step: 0.05, min: 0.4, max: 2, back: 12, res: ['food', 'wood'], gift: ['food', 'wood', 'gold'] }; // gift : ce qu'on peut envoyer à un allié, par lots, sans perte
 /* Hauteur visuelle des bâtiments (pour les clics et les barres de vie) */
 const BLD_H = { city: 74, house: 40, farm: 6, store: 34, barracks: 56, temple: 64, tower: 84, market: 28, wall: 24, gate: 38 };
 

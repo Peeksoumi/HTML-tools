@@ -8,7 +8,7 @@ Seul, le jeu fonctionne hors ligne ; en ligne, jusqu'à 4 camps (joueurs et ordi
 - Unités : citoyen, hoplite, archer, peltaste (contre les archers), cavalier, champion, prêtre (soins), bélier, catapulte, créature du dieu. Cycle : hoplite › cavalier › archer › hoplite. Population : 150 au maximum.
 - Murailles (tracées d'un geste) et portes, ouvertes au camp et à ses alliés seulement ; une armée perce les murs qui enferment sa cible.
 - Ordinateur : il ne connaît que ce que son camp a exploré (un éclaireur part dès le début) et entoure sa cité d'une enceinte avec portes à partir de l'âge II, qu'il entretient.
-- Marché : échange nourriture et bois contre de l'or, à un cours qui bouge à chaque échange.
+- Marché : échange nourriture et bois contre de l'or, à un cours qui bouge à chaque échange ; en ligne, envoie aussi nourriture, bois et or aux alliés (par lots de 100, sans perte).
 - Trois âges (Fondations, Cités, Prodiges) : le passage se recherche à la Cité et débloque Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre (âge II), Champion, Bélier, Catapulte, second pouvoir divin (âge III) et recherches.
 - Réglages : 1 à 3 adversaires, 3 difficultés, 3 tailles de carte. Sauvegarde automatique dans le navigateur.
 - En ligne : salon à code de 4 lettres ou lien d'invitation (`…/mythomachie/#CODE`, partagé par la feuille de partage du téléphone), mode « chacun pour soi » ou « ensemble contre l'IA », discussion, reprise après rechargement ou coupure (l'ordinateur prend le relais au-delà de 45 s). Un salon garde 30 min la place d'un joueur déconnecté (le temps d'envoyer le lien) ; l'hôte absent plus de 5 min cède sa place.

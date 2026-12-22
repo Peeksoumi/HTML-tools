@@ -57,6 +57,7 @@ function applyCmd(o, c) {
       return placeLine(pl, 'wall', tiles, own(c[2])).length > 0;
     }
     case 'trade': return trade(pl, c[1], !!c[2]) === 'ok';
+    case 'give': return sendRes(pl, c[1], c[2]) === 'ok';
     case 'train': { const b = ownB(c[1]); if (b && b.built && trainList(b).includes(c[2])) enqueue(b, 'u', c[2]); return true; }
     case 'research': { const b = ownB(c[1]); if (b && b.built && (B[b.t].research || []).includes(c[2])) enqueue(b, 'r', c[2]); return true; }
     case 'unq': { const b = ownB(c[1]); if (b) dequeue(b, c[2] | 0); return true; }
@@ -84,7 +85,7 @@ function teamView(team) {
   for (let i = 0; i < N; i++) if (vis[i]) ex[i] = 1;
   return tv;
 }
-function netView() { return { sent: new Map(), lastT: -1 }; }
+function netView() { return { sent: new Map(), lastT: -1, gift: G.giftN }; } // gift : dernier envoi entre alliés déjà annoncé
 function netInit(slot) {
   const pl = G.pl[slot], tv = teamView(pl.team);
   return {
@@ -137,6 +138,8 @@ function netSnapshot(slot, view) {
   out.z = G.zones.map(z => [Math.round(z.x), Math.round(z.y), Math.round(z.r), +z.until.toFixed(1)]);
   out.p = [Math.floor(pl.res.food), Math.floor(pl.res.wood), Math.floor(pl.res.gold), Math.floor(pl.res.foi), pl.popUsed, pl.popCap];
   out.tech = Object.keys(pl.tech); out.cd = pl.cd; out.mk = TRADE.res.map(k => pl.mkt[k]);
+  const gf = G.gifts.filter(g => g.to === slot && g.i > view.gift); if (gf.length) out.gf = gf.map(g => [g.from, g.k, g.n]);
+  view.gift = G.giftN;
   out.d = G.pl.map(p => p.defeated ? 1 : 0);
   out.ag = G.pl.map(p => ageOf(p));
   if (G.over) { out.over = 1; out.win = G.winTeam; }
@@ -229,6 +232,10 @@ function netClientSnap(s) {
     const t = {}; for (const k of s.tech) t[k] = true; me.tech = t;
   }
   if (s.cd) me.cd = s.cd;
+  for (const [from, k, n] of s.gf || []) { // dons reçus : cumulés, puis annoncés en une fois (netClientFrame)
+    let g = G.gifts.find(x => x.from === from && x.k === k); if (!g) G.gifts.push(g = { from, k, n: 0 });
+    g.n += n; g.t = G.time;
+  }
   if (s.mk) TRADE.res.forEach((k, i) => { me.mkt[k] = s.mk[i]; });
   if (s.d) s.d.forEach((v, i) => { if (G.pl[i]) G.pl[i].defeated = !!v; });
   if (s.ag) s.ag.forEach((v, i) => { const p = G.pl[i]; if (!p) return; if (!G.netFirst && i !== G.me && v > (p.netAge || 0)) H.toast(p.name + ' entre dans l’' + AGES[v].name + '.', 'info'); p.netAge = v; });
@@ -270,6 +277,8 @@ function netClientFrame(dt) {
   }
   if (G.proj.length) G.proj = G.proj.filter(p => !p.dead);
   updateFx(dt);
+  for (const g of G.gifts) if (G.time - g.t > 0.8) { g.done = true; H.toast(G.pl[g.from].name + ' vous envoie ' + g.n + ' ' + RES_SHORT[g.k] + '.', 'good'); H.sfx('coin'); }
+  if (G.gifts.length) G.gifts = G.gifts.filter(g => !g.done);
   G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); }
   cleanup();
 }
