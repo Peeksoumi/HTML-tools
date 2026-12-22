@@ -80,20 +80,29 @@ with sync_playwright() as pw:
             assert classe(deg, o * 45) == classe(deg, o * 45, 256, 0) == [1 + i * 8 + o], (deg, o)
     assert classe(3, 0) == [0]
     assert page.evaluate("classer(new Float32Array(258*258).fill(-99999), 258, 1, 7)[0]") == 255
-    # Tuile complète avec un serveur d'altitudes simulé : versant de 37° descendant vers le sud-est, grille calée
+    # Tuile à cheval sur la frontière, serveurs simulés. IGN : versant de 37° vers le sud-est (faux relief à l'étranger) ;
+    # monde : plat, donc 0. La France est à l'ouest du milieu de la tuile. Sans contours, seul le monde est utilisé.
     r = page.evaluate('''async () => {
-      const vrai = window.fetch, m = 111319.49, g = Math.tan(37*Math.PI/180)*Math.SQRT1_2; let cale;
+      const vrai = window.fetch, m = 111319.49, g = Math.tan(37*Math.PI/180)*Math.SQRT1_2, n = 2**14, lat = 45.9*Math.PI/180; let cale, panne = false;
+      const c = { z: 14, x: Math.floor((6.5+180)/360*n), y: Math.floor((1-Math.asinh(Math.tan(lat))/Math.PI)/2*n) }, milieu = (c.x+.5)/n*360-180;
+      const cv = Object.assign(document.createElement('canvas'), {width:256, height:256}), x2 = cv.getContext('2d');
+      x2.fillStyle = 'rgb(131,232,0)'; x2.fillRect(0,0,256,256); // 1000 m
+      const png = await new Promise(f => cv.toBlob(f));
       window.fetch = async u => {
+        if (u.includes('terrarium')) return new Response(png);
+        if (u.includes('/wfs/')) return panne ? new Response('', {status: 500}) : Response.json({features: [{geometry: {type: 'MultiPolygon', coordinates: [[[[0,40],[milieu,40],[milieu,50],[0,50],[0,40]]]]}}]});
         const q = new URL(u).searchParams, [s, o, n, e] = q.get('BBOX').split(',').map(Number), W = +q.get('WIDTH'), H = +q.get('HEIGHT');
         const d = (e-o)/W, dy = (n-s)/H, a = new Float32Array(W*H), k = (90-n)/d;
         cale = Math.abs(d-dy) < 1e-12 && Math.abs(k-Math.round(k)) < 1e-3;
         for (let y=0;y<H;y++) for (let x=0;x<W;x++) a[y*W+x] = 3000 + g*m*((n-(y+.5)*d-45.9) - (o+(x+.5)*d-6.5)*Math.cos(45.9*Math.PI/180));
         return new Response(a.buffer);
       };
-      const n = 2**14, lat = 45.9*Math.PI/180;
-      const c = { z: 14, x: Math.floor((6.5+180)/360*n), y: Math.floor((1-Math.asinh(Math.tan(lat))/Math.PI)/2*n) };
-      const r = [...new Set(await classesTuile(c))]; window.fetch = vrai; return [cale, r] }''')
-    assert r == [True, [1 + 2 * 8 + 3]], r
+      const cotes = r => [0, 1].map(k => [...new Set(r.filter((_, i) => (i % 256 >= 128) == k))]);
+      const avec = cotes(await classesTuile(c));
+      contours.clear(); panne = true;
+      const sans = cotes(await classesTuile(c));
+      window.fetch = vrai; contours.clear(); return [cale, avec, sans] }''')
+    assert r == [True, [[1 + 2 * 8 + 3], [0]], [[0], [0]]], r
     assert page.evaluate("lirePentes({mode:'x',incl:[1]})") == page.evaluate("lirePentes()")
 
     # Retirer la trace garde les valeurs

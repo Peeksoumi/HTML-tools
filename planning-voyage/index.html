@@ -122,7 +122,7 @@
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
     <h3>Fonctionnement</h3><ul><li><b>Temps de marche</b>, étape par étape : 4 km/h à plat, 300 m/h en montée, 500 m/h en descente ; la plus longue des deux durées (distance, dénivelé) plus la moitié de l’autre. « Tranquille » : vitesses × 0,8 ; « Rapide » : × 1,25.</li><li><b>GPX</b> : distance et dénivelé lus dans la trace (variations de moins de 5 m ignorées). Une étape ajoutée est rattachée au point de trace le plus proche.</li><li><b>Nuit</b> : l’arrivée est comparée au coucher du soleil calculé au dernier lieu connu du jour, à l’heure de ton appareil.</li><li><b>Pentes</b> : inclinaison et orientation calculées dans la page à partir des altitudes, entre points voisins. Un secteur n’est coloré que s’il passe les deux filtres ; sous 5°, rien n’est affiché.</li><li><b>Tes données</b> : voyages et traces restent dans ce navigateur. Seuls le texte cherché et la zone de carte affichée partent vers les services ci-dessous.</li></ul>
-    <h3>Sources de données</h3><ul><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Altitudes des pentes</b> : IGN (Géoplateforme) en France ; ailleurs, Terrain Tiles (Mapzen, AWS : EU-DEM/Copernicus, SRTM…), moins précises.</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
+    <h3>Sources de données</h3><ul><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Altitudes des pentes</b> : IGN (Géoplateforme) en France, d’après les contours Admin Express ; ailleurs, Terrain Tiles (Mapzen, AWS : EU-DEM/Copernicus, SRTM…), moins précises.</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
     <h3>Limites</h3><ul><li>Temps indicatifs, sans les pauses non saisies, la neige, la technicité ni la météo. Sans GPX, distance et dénivelé sont à saisir.</li><li>Pentes : ordre de grandeur, qui change avec le zoom ; un ressaut court ou une barre peut ne pas apparaître, surtout hors de France. En neige, cela ne remplace pas le bulletin d’avalanche ni l’observation sur place.</li><li>Sur un aller-retour, une étape peut être rattachée à l’aller plutôt qu’au retour. En fond de vallée, l’ombre arrive avant le coucher du soleil.</li><li>La page du site ne s’ouvre pas sans réseau : avant de partir, fais « Imprimer / PDF ». Effacer les données du navigateur efface les voyages : pense à « Sauvegarder ».</li></ul>
   </div>
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
@@ -371,6 +371,26 @@ async function altitudesIgn(c, signal) {
   }
   return r;
 }
+// Derrière la frontière, l'IGN renvoie un relief fictif (plans réguliers) : ses altitudes ne servent que dans les départements français.
+// Contours chargés une fois par grande tuile de zoom 8. Renvoie les pixels RGBA du masque, ou null si la tuile est hors de France.
+const contours = new Map();
+async function masqueFrance(c) {
+  const e = c.z - 8, X = c.x >> e, Y = c.y >> e, cle = X + '/' + Y, lat = y => Math.atan(Math.sinh(Math.PI * (1 - y / 128))) * 180 / Math.PI;
+  if (!contours.has(cle)) contours.set(cle, fetch('https://data.geopf.fr/wfs/ows?' + new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: 'ADMINEXPRESS-COG-CARTO.LATEST:departement',
+    OUTPUTFORMAT: 'application/json', SRSNAME: 'EPSG:4326', PROPERTYNAME: 'geometrie', BBOX: [X * 360 / 256 - 180, lat(Y + 1), (X + 1) * 360 / 256 - 180, lat(Y), 'EPSG:4326'].join() }))
+    .then(rep => { if (!rep.ok) throw new Error('Contours indisponibles'); return rep.json(); })
+    .then(d => d.features.flatMap(f => f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates).flat())
+    .catch(err => { contours.delete(cle); throw err; }));
+  const anneaux = await contours.get(cle), t = 256 * 2 ** c.z;
+  if (!anneaux.length) return null;
+  const g = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }).getContext('2d', { willReadFrequently: true });
+  for (const a of anneaux) {
+    a.forEach(([lon, la], i) => g[i ? 'lineTo' : 'moveTo']((lon + 180) / 360 * t - c.x * 256, (1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * t - c.y * 256));
+    g.closePath();
+  }
+  g.fill('evenodd');
+  return g.getImageData(0, 0, 256, 256).data;
+}
 async function altitudesMonde(c, signal) {
   const rep = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`, { signal });
   if (!rep.ok) throw new Error('Altitudes indisponibles');
@@ -383,9 +403,10 @@ async function altitudesMonde(c, signal) {
 async function classesTuile(c, signal) {
   const n = 2 ** c.z, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (c.y + .5) / n))), pas = 40075016.686 * Math.cos(lat) / (256 * n);
   c = { x: (c.x % n + n) % n, y: c.y, z: c.z };
-  const ign = await altitudesIgn(c, signal).then(a => classer(a, 258, 1, pas), () => null);
+  const france = await masqueFrance(c).catch(() => null);
+  const ign = france && await altitudesIgn(c, signal).then(a => classer(a, 258, 1, pas).map((v, i) => france[4 * i + 3] > 127 ? v : 255), () => null);
   if (ign && !ign.includes(255)) return ign;
-  // Hors de France, ou à la frontière : les pixels manquants viennent du modèle mondial.
+  // Hors de France, ou à la frontière : le reste vient du modèle mondial.
   const monde = await altitudesMonde(c, signal).then(a => classer(a, 256, 0, pas), e => { if (!ign) throw e; return null; });
   return !ign ? monde : monde ? ign.map((v, i) => v === 255 ? monde[i] : v) : ign;
 }
