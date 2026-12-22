@@ -67,9 +67,11 @@
         <h3>Fonctionnement</h3>
         <ul>
           <li><b>Simulation</b> : pas fixes de 50 ms pour la récolte, la construction, les combats, les projectiles et les pouvoirs.</li>
-          <li><b>Déplacements</b> : recherche de chemin A* sur une grille de cases, avec évitement entre unités.</li>
+          <li><b>Déplacements</b> : recherche de chemin A* sur une grille de cases, avec évitement entre unités ; chaque camp a sa grille, où seules ses portes et celles de ses alliés sont ouvertes.</li>
+          <li><b>Murailles</b> : une armée dont la cible est enfermée cherche le passage le moins coûteux et n’abat que les murs qui le barrent.</li>
+          <li><b>Marché</b> : lots de 100 échangés contre de l’or ; le cours bouge de 5 % par échange et revient de 5 % toutes les 12 s.</li>
           <li><b>Âges</b> : trois âges ; chaque passage se recherche à la Cité et débloque bâtiments, unités, recherches et pouvoirs.</li>
-          <li><b>Adversaires</b> : IA à règles (économie, fermes, passages d’âge, bâtiments, recherches, armée qui contre la vôtre, vagues d’attaque, défense, pouvoirs).</li>
+          <li><b>Adversaires</b> : IA à règles (éclaireur, économie, fermes, marché, passages d’âge, bâtiments, recherches, armée qui contre la vôtre, enceinte avec portes, vagues d’attaque, défense, pouvoirs). Elle ne connaît que ce que son camp a exploré.</li>
           <li><b>Brouillard de guerre</b> : vous ne voyez que ce que vos unités et bâtiments voient.</li>
           <li><b>Seul</b> : tout tourne sur l’appareil ; la sauvegarde reste dans le stockage local du navigateur.</li>
           <li><b>En ligne</b> : le serveur de jeu du site fait tourner la partie ; chaque navigateur envoie ses ordres et reçoit 10 fois par seconde ce que voit son équipe. Un salon garde la place d’un joueur parti envoyer le lien.</li>
@@ -84,7 +86,8 @@
         <ul>
           <li>Pas de campagne ; 4 camps au maximum, seul ou en ligne.</li>
           <li>En ligne, une connexion lente fait sauter les unités ; un salon vide ferme après 30 min, une partie quittée par tous après 3 min.</li>
-          <li>L’IA voit toute la carte ; elle récolte 20 % plus vite en Difficile et 15 % moins vite en Facile.</li>
+          <li>En ligne, une page téléchargée avant une mise à jour du jeu doit être téléchargée de nouveau.</li>
+          <li>L’IA suit les mêmes règles de vision que vous, mais récolte 20 % plus vite en Difficile et 15 % moins vite en Facile.</li>
           <li>La sauvegarde est liée à ce navigateur : effacer ses données l’efface.</li>
           <li>Sur petit téléphone, la grande carte à 4 camps peut ralentir.</li>
         </ul>
@@ -155,7 +158,7 @@
             <li>Touchez le sol pour déplacer, un ennemi pour attaquer, un arbre, un buisson ou une mine pour récolter, un chantier pour construire.</li>
             <li>Glissez un doigt pour déplacer la vue, pincez pour zoomer.</li>
             <li>Appui long puis glissement, ou bouton de zone : sélection par rectangle.</li>
-            <li>Pour bâtir : choisissez le bâtiment, touchez l’emplacement, puis Construire.</li>
+            <li>Pour bâtir : choisissez le bâtiment, touchez l’emplacement, puis Construire. Muraille : glissez le doigt le long du tracé, ou touchez ses deux bouts (deux doigts déplacent la vue).</li>
           </ul>
         </div>
         <div>
@@ -163,6 +166,7 @@
           <ul>
             <li>Clic gauche : choisir (glisser pour un rectangle, double-clic pour le même type, Maj pour ajouter).</li>
             <li>Clic droit : déplacer, attaquer, récolter, construire.</li>
+            <li>Muraille : glissez en maintenant le clic gauche ; Maj pour enchaîner les tracés.</li>
             <li>Flèches ou ZQSD : déplacer la vue. Molette : zoom.</li>
             <li>Ctrl + 1 à 5 : créer un groupe ; 1 à 5 : le rappeler.</li>
             <li>Échap : annuler · Espace : centrer · H : cité · point : citoyen inactif · P : pause.</li>
@@ -172,15 +176,18 @@
           <h3>Économie</h3>
           <ul>
             <li>Les citoyens récoltent nourriture (baies, fermes), bois et or, puis les rapportent à la cité ou à un entrepôt.</li>
-            <li>Chaque maison loge 6 habitants de plus (100 au maximum).</li>
+            <li>Chaque maison loge 6 habitants de plus (150 au maximum).</li>
+            <li>Le marché échange nourriture et bois contre de l’or, par lots de 100 : vendre fait baisser le cours, acheter le fait monter.</li>
             <li>Les recherches de la cité, de la caserne et du temple renforcent tout votre peuple.</li>
-            <li>Âges : à la Cité, passez à l’Âge des Cités (Temple, Tour, Cavalier, nouvelles recherches), puis à l’Âge des Prodiges (Bélier, second pouvoir divin, améliorations les plus fortes). Ce qui est grisé avec un chiffre attend cet âge.</li>
+            <li>Âges : à la Cité, passez à l’Âge des Cités (Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre, nouvelles recherches), puis à l’Âge des Prodiges (Champion, Bélier, Catapulte, second pouvoir divin, améliorations les plus fortes). Ce qui est grisé avec un chiffre attend cet âge.</li>
           </ul>
         </div>
         <div>
           <h3>Guerre et dieux</h3>
           <ul>
-            <li>Béliers et créatures abattent vite les bâtiments ; les archers y sont peu efficaces.</li>
+            <li>Le peltaste domine les archers mais craint les cavaliers ; le champion est un fantassin lourd ; le prêtre soigne le plus blessé autour de lui.</li>
+            <li>Béliers, catapultes et créatures abattent vite les bâtiments ; les archers y sont peu efficaces. La catapulte tire de plus loin que les tours.</li>
+            <li>Une muraille arrête tout le monde, vous compris : posez-y une porte, qui ne s’ouvre qu’à votre camp et à vos alliés. Phénix et projectiles passent au-dessus.</li>
             <li>Le temple produit la Foi : dépensez-la en pouvoirs (boutons ronds) et en créatures.</li>
             <li>Un camp est vaincu quand il n’a plus ni cité, caserne, temple, ni citoyen.</li>
           </ul>

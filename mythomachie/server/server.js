@@ -13,9 +13,9 @@ const PORT = +(process.env.PORT || 8093), HOST = process.env.HOST || '127.0.0.1'
 const JS = path.join(__dirname, '..', 'src', 'js');
 const simFiles = () => fs.readdirSync(JS).filter(f => /^0[0-6]-.*\.js$/.test(f)).sort().map(f => path.join(JS, f));
 const SIM = new vm.Script(simFiles().map(f => fs.readFileSync(f, 'utf8')).join('\n') +
-  '\n;globalThis.__api = { setup: netSetup, tick, cmd: applyCmd, view: netView, init: netInit, snap: netSnapshot, setAI: netSetAI, state: netState };',
+  '\n;globalThis.__api = { setup: netSetup, tick, cmd: applyCmd, view: netView, init: netInit, snap: netSnapshot, setAI: netSetAI, state: netState, version: NET_VERSION };',
   { filename: 'mythomachie-moteur.js' });
-const VERSION = 1;
+const VERSION = (() => { const x = vm.createContext({ console, performance, Date, btoa, atob }); SIM.runInContext(x); return x.__api.version; })();
 const MAX_ROOMS = 30, MAX_CLIENTS = 160, MAX_PLAYERS = 4;
 // Salon : un joueur parti envoyer le lien (appli en arrière-plan) garde sa place ; l'hôte absent ne cède sa place qu'au bout de 5 min.
 const LOBBY_KEEP = 30 * 60000, HOST_WAIT = 5 * 60000;
@@ -191,9 +191,11 @@ function onMessage(c, raw) {
   if (!m || typeof m.t !== 'string') return;
   if (m.t !== 'hi' && !c.token) return;
   const r = c.room, me = member(c);
+  // page téléchargée avant une mise à jour du jeu : elle ne connaît pas toutes les unités
+  if ((m.t === 'create' || m.t === 'join') && c.v !== VERSION) { c.send({ t: 'err', msg: 'Votre copie du jeu est trop ancienne : rechargez la page ou téléchargez-la de nouveau.' }); return; }
   switch (m.t) {
     case 'hi':
-      c.name = clean(m.name) || 'Joueur';
+      c.name = clean(m.name) || 'Joueur'; c.v = m.v | 0;
       c.token = typeof m.token === 'string' && /^[a-f0-9]{24}$/.test(m.token) ? m.token : crypto.randomBytes(12).toString('hex');
       c.send({ t: 'welcome', token: c.token, v: VERSION });
       resume(c);

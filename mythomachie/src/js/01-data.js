@@ -1,6 +1,6 @@
 /* ===== Données du jeu (Mythomachie) ===== */
 const T = 32;            // taille d'une case en pixels du monde
-const POP_MAX = 100;
+const POP_MAX = 150;
 const FOI_MAX = 300;
 const CARRY = 10;
 const TEAM = ['#3f7fe8', '#e0443a', '#a35ee0', '#f2901e'];
@@ -35,18 +35,28 @@ const U = {
     desc: 'Oiseau de feu de Râ : vole au-dessus de tout et crache des flammes.' },
   einherjar: { name: 'Einherjar', plural: 'Einherjar', cls: 'inf', hp: 120, atk: 11, rate: 1.3, range: 0.25, speed: 2, sight: 6, armor: 2, pop: 0, cost: {}, time: 1, r: 8, h: 24, summon: true,
     desc: 'Guerrier spectral du Valhalla, invoqué pour un temps.' },
+  // Le jeu en ligne désigne unités et bâtiments par leur rang : ajouter les nouveaux à la fin.
+  peltast: { name: 'Peltaste', plural: 'Peltastes', cls: 'skir', age: 1, hp: 70, atk: 5, rate: 1.4, range: 4.5, speed: 1.95, sight: 7, armor: 0, pop: 1, cost: { food: 40, wood: 35 }, time: 11, r: 7, h: 22, proj: 'jav',
+    desc: 'Lanceur de javelots léger. Redoutable contre les archers, fragile face à la cavalerie.' },
+  priest: { name: 'Prêtre', plural: 'Prêtres', cls: 'arch', age: 1, hp: 65, atk: 4, rate: 1.8, range: 5, speed: 1.7, sight: 7, armor: 0, pop: 1, cost: { food: 40, gold: 70 }, time: 18, r: 7, h: 24, proj: 'holy', heal: { r: 5, hps: 8, one: true },
+    desc: 'Soigne l’allié le plus blessé autour de lui (8 PV par seconde). Se bat peu.' },
+  champion: { name: 'Champion', plural: 'Champions', cls: 'inf', age: 2, hp: 190, atk: 13, rate: 1.3, range: 0.25, speed: 1.6, sight: 6, armor: 4, pop: 2, cost: { food: 90, gold: 60 }, time: 20, r: 9, h: 28,
+    desc: 'Fantassin d’élite en armure lourde : lent à former, très solide.' },
+  catapult: { name: 'Catapulte', plural: 'Catapultes', cls: 'siege', age: 2, hp: 150, atk: 50, rate: 4, range: 8.5, speed: 0.95, sight: 9, armor: 1, pop: 3, cost: { wood: 180, gold: 100 }, time: 28, r: 12, h: 26, onlyB: true, proj: 'stone',
+    desc: 'Engin de siège à longue portée : n’attaque que les bâtiments, de plus loin que les tours.' },
 };
 
 /* Multiplicateurs de dégâts : attaquant -> cible */
 const MULT = {
-  vill:  { vill: 1, inf: 0.5, arch: 1, cav: 0.5, siege: 1, myth: 0.5, bld: 0.4 },
-  inf:   { vill: 1.2, inf: 1, arch: 1.2, cav: 2.5, siege: 1.5, myth: 1, bld: 0.6 },
-  arch:  { vill: 1.2, inf: 1.6, arch: 1, cav: 0.7, siege: 0.3, myth: 0.8, bld: 0.15 },
-  cav:   { vill: 1.6, inf: 0.8, arch: 2, cav: 1, siege: 1.5, myth: 0.8, bld: 0.5 },
-  siege: { vill: 0, inf: 0, arch: 0, cav: 0, siege: 0, myth: 0, bld: 1 },
-  myth:  { vill: 1.2, inf: 1.1, arch: 1.1, cav: 1, siege: 1.5, myth: 1, bld: 1.2 },
-  tower: { vill: 1, inf: 0.8, arch: 1, cav: 0.8, siege: 0.3, myth: 0.7, bld: 0 },
-  god:   { vill: 1, inf: 1, arch: 1, cav: 1, siege: 1, myth: 1, bld: 0.5 },
+  vill:  { vill: 1, inf: 0.5, arch: 1, skir: 1, cav: 0.5, siege: 1, myth: 0.5, bld: 0.4 },
+  inf:   { vill: 1.2, inf: 1, arch: 1.2, skir: 1.2, cav: 2.5, siege: 1.5, myth: 1, bld: 0.6 },
+  arch:  { vill: 1.2, inf: 1.6, arch: 1, skir: 0.7, cav: 0.7, siege: 0.3, myth: 0.8, bld: 0.15 },
+  skir:  { vill: 1, inf: 0.8, arch: 2.2, skir: 1, cav: 0.6, siege: 0.3, myth: 0.8, bld: 0.15 },
+  cav:   { vill: 1.6, inf: 0.8, arch: 2, skir: 2, cav: 1, siege: 1.5, myth: 0.8, bld: 0.5 },
+  siege: { vill: 0, inf: 0, arch: 0, skir: 0, cav: 0, siege: 0, myth: 0, bld: 1 },
+  myth:  { vill: 1.2, inf: 1.1, arch: 1.1, skir: 1.1, cav: 1, siege: 1.5, myth: 1, bld: 1.2 },
+  tower: { vill: 1, inf: 0.8, arch: 1, skir: 1, cav: 0.8, siege: 0.3, myth: 0.7, bld: 0 },
+  god:   { vill: 1, inf: 1, arch: 1, skir: 1, cav: 1, siege: 1, myth: 1, bld: 0.5 },
 };
 
 /* Bâtiments. size en cases */
@@ -56,20 +66,30 @@ const B = {
   house: { name: 'Maison', f: true, size: 2, hp: 350, cost: { wood: 40 }, time: 18, pop: 6, sight: 4, desc: '+6 de population.' },
   farm: { name: 'Ferme', f: true, size: 3, hp: 200, cost: { wood: 60 }, time: 15, walk: true, sight: 3, desc: 'Nourriture inépuisable, pour un citoyen à la fois.' },
   store: { name: 'Entrepôt', f: false, size: 2, hp: 450, cost: { wood: 80 }, time: 22, drop: true, sight: 5, desc: 'Dépôt de ressources à bâtir près des forêts et des mines.' },
-  barracks: { name: 'Caserne', f: true, size: 3, hp: 900, cost: { wood: 150 }, time: 40, trains: ['hoplite', 'archer', 'cavalier', 'ram'], research: ['iron', 'shields', 'forge'], sight: 6,
-    desc: 'Forme les soldats et les béliers.' },
-  temple: { name: 'Temple', f: false, age: 1, size: 3, hp: 1000, cost: { wood: 120, gold: 100 }, time: 45, trains: ['$myth'], research: ['rites', 'blood'], foi: 0.45, sight: 6, max: 3,
-    desc: 'Produit la Foi des pouvoirs divins et invoque la créature de votre dieu.' },
+  barracks: { name: 'Caserne', f: true, size: 3, hp: 900, cost: { wood: 150 }, time: 40, trains: ['hoplite', 'archer', 'peltast', 'cavalier', 'champion', 'ram', 'catapult'], research: ['iron', 'shields', 'forge'], sight: 6,
+    desc: 'Forme les soldats et les engins de siège.' },
+  temple: { name: 'Temple', f: false, age: 1, size: 3, hp: 1000, cost: { wood: 120, gold: 100 }, time: 45, trains: ['$myth', 'priest'], research: ['rites', 'blood'], foi: 0.45, sight: 6, max: 3,
+    desc: 'Produit la Foi des pouvoirs divins, invoque la créature de votre dieu et forme les prêtres.' },
   tower: { name: 'Tour', f: true, age: 1, size: 2, hp: 750, cost: { wood: 100, gold: 50 }, time: 35, shoot: { atk: 8, rate: 1.6, range: 7 }, sight: 9,
     desc: 'Tire des flèches sur les ennemis à portée.' },
+  market: { name: 'Marché', f: false, age: 1, size: 3, hp: 800, cost: { wood: 140 }, time: 35, sight: 6, market: true,
+    desc: 'Vend nourriture et bois contre de l’or, ou en achète. Chaque échange fait bouger le cours, qui revient peu à peu.' },
+  // wall : muraille ou porte (jamais prise pour cible d'elle-même, seulement si elle barre la route) ; gate : ouverte aux unités de l'équipe, fermée aux autres
+  wall: { name: 'Muraille', f: true, age: 1, size: 1, hp: 600, cost: { wood: 8 }, time: 5, sight: 2, wall: true,
+    desc: 'Barre le passage. Se trace d’un seul geste, case par case ; prévoyez une porte.' },
+  gate: { name: 'Porte', f: true, age: 1, size: 1, hp: 900, cost: { wood: 40 }, time: 12, sight: 3, wall: true, gate: true,
+    desc: 'S’ouvre pour votre camp et ses alliés, reste fermée aux ennemis. Se pose seule ou sur une muraille.' },
 };
-const BUILD_LIST = ['house', 'farm', 'store', 'barracks', 'temple', 'tower', 'city'];
+const BUILD_LIST = ['house', 'farm', 'store', 'barracks', 'temple', 'tower', 'market', 'wall', 'gate', 'city'];
+const LINE_MAX = 60; // longueur maximale d'un tracé de muraille, en cases
+/* Marché : échanges par lots contre de l'or ; le cours (1 = normal) bouge à chaque échange puis revient d'un cran toutes les 12 s. */
+const TRADE = { lot: 100, sell: 0.75, buy: 1.25, step: 0.05, min: 0.4, max: 2, back: 12, res: ['food', 'wood'] };
 /* Hauteur visuelle des bâtiments (pour les clics et les barres de vie) */
-const BLD_H = { city: 74, house: 40, farm: 6, store: 34, barracks: 56, temple: 64, tower: 84 };
+const BLD_H = { city: 74, house: 40, farm: 6, store: 34, barracks: 56, temple: 64, tower: 84, market: 28, wall: 24, gate: 38 };
 
 const R = {
-  age1: { name: 'Âge des Cités', desc: 'Passer à l’âge II : Temple (Foi, créature, pouvoirs divins), Tour, Cavalier et quatre recherches.', cost: { food: 400, gold: 150 }, time: 45, icon: 'age1', ageUp: 1 },
-  age2: { name: 'Âge des Prodiges', desc: 'Passer à l’âge III : Bélier, second pouvoir divin, Outils de fer, Forge divine et Sang divin.', cost: { food: 750, gold: 550 }, time: 60, icon: 'age2', ageUp: 2, age: 1 },
+  age1: { name: 'Âge des Cités', desc: 'Passer à l’âge II : Temple (Foi, créature, prêtre, pouvoirs divins), Tour, Marché, Muraille et Porte, Cavalier, Peltaste et quatre recherches.', cost: { food: 400, gold: 150 }, time: 45, icon: 'age1', ageUp: 1 },
+  age2: { name: 'Âge des Prodiges', desc: 'Passer à l’âge III : Champion, Bélier, Catapulte, second pouvoir divin, Outils de fer, Forge divine et Sang divin.', cost: { food: 750, gold: 550 }, time: 60, icon: 'age2', ageUp: 2, age: 1 },
   tools: { name: 'Outils de bronze', desc: '+20 % de vitesse de récolte.', cost: { food: 150, wood: 100 }, time: 30, icon: 'tools' },
   tools2: { name: 'Outils de fer', desc: '+15 % de vitesse de récolte, en plus des outils de bronze.', cost: { food: 250, wood: 250 }, time: 40, icon: 'tools2', age: 2 },
   walls: { name: 'Remparts', desc: '+40 % de PV pour les bâtiments, +3 dégâts pour tours et cités.', cost: { wood: 150, gold: 150 }, time: 40, icon: 'walls', age: 1 },

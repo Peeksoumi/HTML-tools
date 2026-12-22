@@ -25,8 +25,9 @@ function hPop() {
   }
   return top;
 }
-function astar(sx, sy, goal, hx, hy, maxExp) {
-  const W = G.W, H = G.H, blk = G.blk; const sid = ++PF.sid; PF.hLen = 0;
+/* blk : grille de l'équipe ; soft(case) : surcoût pour traverser une case bloquée (0 = infranchissable), pour chercher où ouvrir une brèche */
+function astar(blk, sx, sy, goal, hx, hy, maxExp, soft) {
+  const W = G.W, H = G.H; const sid = ++PF.sid; PF.hLen = 0;
   const start = sy * W + sx;
   const hf = (x, y) => { const dx = Math.abs(x - hx), dy = Math.abs(y - hy); return dx + dy + (SQ2 - 2) * Math.min(dx, dy); };
   PF.seen[start] = sid; PF.g[start] = 0; PF.came[start] = -1; hPush(start, hf(sx, sy));
@@ -44,9 +45,10 @@ function astar(sx, sy, goal, hx, hy, maxExp) {
       const D = DIRS[k]; const nx = cx + D[0], ny = cy + D[1];
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const ni = ny * W + nx;
-      if (blk[ni] || PF.closed[ni] === sid) continue;
+      if (PF.closed[ni] === sid) continue;
+      let ex = 0; if (blk[ni] && (!soft || k >= 4 || !(ex = soft(ni)))) continue;
       if (k >= 4 && (blk[cy * W + nx] || blk[ny * W + cx])) continue;
-      const ng = gc + D[2];
+      const ng = gc + D[2] + ex;
       if (PF.seen[ni] !== sid || ng < PF.g[ni]) { PF.seen[ni] = sid; PF.g[ni] = ng; PF.came[ni] = cur; hPush(ni, ng + hf(nx, ny) * 1.001); }
     }
   }
@@ -56,24 +58,24 @@ function astar(sx, sy, goal, hx, hy, maxExp) {
   out.reverse();
   return { tiles: out, found: found >= 0 };
 }
-function walkableAt(x, y) {
+function walkableAt(blk, x, y) {
   const tx = Math.floor(x / T), ty = Math.floor(y / T);
   if (tx < 0 || ty < 0 || tx >= G.W || ty >= G.H) return false;
-  return !G.blk[ty * G.W + tx];
+  return !blk[ty * G.W + tx];
 }
-function los(x0, y0, x1, y1, r) {
+function los(blk, x0, y0, x1, y1, r) {
   const dx = x1 - x0, dy = y1 - y0, d = Math.sqrt(dx * dx + dy * dy); const n = Math.ceil(d / 8);
   for (let i = 1; i <= n; i++) {
     const t = i / n, x = x0 + dx * t, y = y0 + dy * t;
-    if (!walkableAt(x - r, y - r) || !walkableAt(x + r, y - r) || !walkableAt(x - r, y + r) || !walkableAt(x + r, y + r)) return false;
+    if (!walkableAt(blk, x - r, y - r) || !walkableAt(blk, x + r, y - r) || !walkableAt(blk, x - r, y + r) || !walkableAt(blk, x + r, y + r)) return false;
   }
   return true;
 }
-function smoothPath(x0, y0, pts) {
+function smoothPath(blk, x0, y0, pts) {
   const out = []; let cx = x0, cy = y0, i = 0; const n = pts.length;
   while (i < n) {
     let j = i; const lim = Math.min(n - 1, i + 10);
-    for (let k = lim; k > i; k--) { if (los(cx, cy, pts[k][0], pts[k][1], 6)) { j = k; break; } }
+    for (let k = lim; k > i; k--) { if (los(blk, cx, cy, pts[k][0], pts[k][1], 6)) { j = k; break; } }
     out.push(pts[j]); cx = pts[j][0]; cy = pts[j][1]; i = j + 1;
   }
   return out;
@@ -91,8 +93,19 @@ function processPaths() {
     u.needPath = false; computePath(u); budget--;
   }
 }
+/* Muraille ou porte ennemie : seule chose qu'une armée sait abattre pour se frayer un chemin */
+function enemyWall(o, i) { const e = G.occ[i] ? G.byId.get(G.occ[i]) : null; return e && e.k === 'b' && B[e.t].wall && isEnemy(o, e.o) ? e : null; }
+/* But enfermé derrière des murs ennemis : chemin jusqu'au mur le plus commode à percer (u.breach), les murs entamés étant préférés. */
+function breachPath(u, blk, sx, sy, goalFn, hx, hy) {
+  if (U[u.t].cls === 'vill' || !G.blds.some(b => !b.dead && B[b.t].wall && isEnemy(u.o, b.o))) return null;
+  const res = astar(blk, sx, sy, goalFn, hx, hy, 9000, i => { const w = enemyWall(u.o, i); return w ? 2 + w.hp / 60 : 0; });
+  if (!res.found) return null;
+  const n = res.tiles.findIndex(i => blk[i]);
+  if (n >= 0) { u.breach = G.occ[res.tiles[n]]; res.tiles.length = n; }
+  return res.tiles;
+}
 function computePath(u) {
-  const g = u.goal; u.pi = 0;
+  const g = u.goal; u.pi = 0; u.breach = 0;
   if (!g) { u.path = null; return; }
   const W = G.W;
   const sx = clamp(Math.floor(u.x / T), 0, G.W - 1), sy = clamp(Math.floor(u.y / T), 0, G.H - 1);
@@ -128,18 +141,21 @@ function computePath(u) {
     finalPt = [(tx + w / 2) * T + (g.fx || 0), (ty + h / 2) * T + (g.fy || 0)];
   }
   // cible inaccessible depuis cette composante : inutile de chercher
-  ensureComp();
-  const sc = G.comp[sy * W + sx];
+  const team = teamOf(u), blk = blkOf(team), comp = ensureComp(team), sc = comp[sy * W + sx];
+  const toPts = tiles => tiles.map(i => [(i % W) * T + T / 2, ((i / W) | 0) * T + T / 2]);
+  const breach = () => { const tl = breachPath(u, blk, sx, sy, goalFn, hx, hy); if (tl) u.path = tl.length ? smoothPath(blk, u.x, u.y, toPts(tl)) : []; return !!tl; };
   u.noPath = false;
+  if (sc && k === 'pt' && u.amove && comp[hy * W + hx] !== sc && breach()) return;
   if (sc && (k === 'rect' || k === 'in' || k === 'near')) {
     let ok = false;
-    if (k === 'near') { const gx = clamp(Math.floor(g.x / T), 0, G.W - 1), gy = clamp(Math.floor(g.y / T), 0, G.H - 1); for (let dy = -1; dy <= 1 && !ok; dy++) for (let dx = -1; dx <= 1; dx++) { const x = gx + dx, y = gy + dy; if (inb(x, y) && G.comp[idx(x, y)] === sc) { ok = true; break; } } }
-    else if (k === 'in') { for (let y = rect[1]; y < rect[1] + rect[3] && !ok; y++) for (let x = rect[0]; x < rect[0] + rect[2]; x++) if (G.comp[idx(x, y)] === sc) { ok = true; break; } }
-    else ok = rectReachable(rect[0], rect[1], rect[2], rect[3], sc);
+    if (k === 'near') { const gx = clamp(Math.floor(g.x / T), 0, G.W - 1), gy = clamp(Math.floor(g.y / T), 0, G.H - 1); for (let dy = -1; dy <= 1 && !ok; dy++) for (let dx = -1; dx <= 1; dx++) { const x = gx + dx, y = gy + dy; if (inb(x, y) && comp[idx(x, y)] === sc) { ok = true; break; } } }
+    else if (k === 'in') { for (let y = rect[1]; y < rect[1] + rect[3] && !ok; y++) for (let x = rect[0]; x < rect[0] + rect[2]; x++) if (comp[idx(x, y)] === sc) { ok = true; break; } }
+    else ok = rectReachable(rect[0], rect[1], rect[2], rect[3], sc, team);
+    if (!ok && u.st === 'attack' && breach()) return;
     if (!ok) { u.path = []; u.noPath = true; return; }
   }
-  const res = astar(sx, sy, goalFn, hx, hy, 9000);
-  const pts = res.tiles.map(i => [(i % W) * T + T / 2, ((i / W) | 0) * T + T / 2]);
+  const res = astar(blk, sx, sy, goalFn, hx, hy, 9000);
+  const pts = toPts(res.tiles);
   if (finalPt && res.found) { if (pts.length) pts[pts.length - 1] = finalPt; else pts.push(finalPt); }
-  u.path = pts.length ? smoothPath(u.x, u.y, pts) : [];
+  u.path = pts.length ? smoothPath(blk, u.x, u.y, pts) : [];
 }

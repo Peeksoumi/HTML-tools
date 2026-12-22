@@ -111,9 +111,24 @@ function hpBar(c, x, y, w, f) {
   c.fillStyle = 'rgba(0,0,0,0.65)'; c.fillRect(x - w / 2 - 1, y - 1, w + 2, 5);
   c.fillStyle = f > 0.6 ? '#62d66a' : f > 0.3 ? '#f2c94c' : '#ef5350'; c.fillRect(x - w / 2, y, w * clamp(f, 0, 1), 3);
 }
+/* Portes ouvertes à l'image : celles dont une unité du camp ou d'un allié est toute proche */
+const OPEN_GATES = new Set();
+function findOpenGates() {
+  OPEN_GATES.clear();
+  if (!G.blds.some(b => b.t === 'gate')) return;
+  for (const u of G.units) {
+    if (u.dead || U[u.t].fly) continue;
+    const tx = Math.floor(u.x / T), ty = Math.floor(u.y / T);
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      if (!inb(tx + dx, ty + dy)) continue;
+      const e = G.byId.get(G.occ[idx(tx + dx, ty + dy)]);
+      if (e && e.k === 'b' && e.t === 'gate' && e.built && G.pl[e.o].team === G.pl[u.o].team) OPEN_GATES.add(e.id);
+    }
+  }
+}
 function drawBuilding(c, b, ghostAlpha) {
   const pl = G.pl[b.o], style = P[pl.patron].style;
-  const spr = bldSprite(b.t, style, pl.color), an = bldAnchor(b.t);
+  const spr = B[b.t].wall ? wallSprite(b.t, style, pl.color, wallMask(b.tx, b.ty, b.o, b.ghosts), OPEN_GATES.has(b.id)) : bldSprite(b.t, style, pl.color), an = bldAnchor(b.t);
   const x0 = b.tx * T - an.ox, y0 = b.ty * T - an.oy;
   if (ghostAlpha) { c.globalAlpha = ghostAlpha; c.drawImage(spr.cv, x0, y0, spr.w, spr.h); c.globalAlpha = 1; return; }
   if (b.built) c.drawImage(spr.cv, x0, y0, spr.w, spr.h);
@@ -205,7 +220,9 @@ function drawProj(c) {
       const g = c.createRadialGradient(x, y, 1, x, y, 9); g.addColorStop(0, '#fff3c0'); g.addColorStop(0.5, 'rgba(255,150,40,0.9)'); g.addColorStop(1, 'rgba(255,60,0,0)');
       c.fillStyle = g; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill();
       if (Math.random() < 0.5) addParts(x, y, 1, '#ff9a2a', 4, 10, 0.4, 2.5, 0);
-    } else {
+    } else if (p.kind === 'holy') { C_(c, x, y, 5.5, 'rgba(255,236,150,0.35)'); C_(c, x, y, 2.4, '#fff6cf'); }
+    else if (p.kind === 'stone') { C_(c, x, y - arc, 4.6, '#6d655a'); C_(c, x - 1.2, y - arc - 1.3, 2.4, '#a39a8c'); }
+    else {
       const vx = p.tx - p.x, vy = (p.ty - p.y) - Math.cos(prog * Math.PI) * Math.min(42, p.d0 * 0.22) * 2.2, l = Math.hypot(vx, vy) || 1;
       L_(c, x - vx / l * 9, y - vy / l * 9, x, y, '#3b2a1a', 1.5); L_(c, x - vx / l * 9, y - vy / l * 9, x - vx / l * 6, y - vy / l * 6, '#e8e2d0', 1.8);
     }
@@ -252,6 +269,7 @@ function render() {
     else { const s = e.size * T; c.beginPath(); c.ellipse(e.x, e.y + 4, s * 0.62, s * 0.5, 0, 0, TAU); c.strokeStyle = col; c.lineWidth = 2; c.setLineDash([7, 5]); c.stroke(); c.setLineDash([]); }
   }
   // liste triée par profondeur
+  findOpenGates();
   DLN = 0;
   for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) {
     const i = ty * W + tx; if (G.tree[i] > 0 && (G.ex[i] || rv)) dlPush(ty * T + T, 0, null, i);
@@ -320,13 +338,21 @@ function render() {
   }
 }
 function drawModeOverlay(c) {
-  if (UI.mode === 'place' && UI.ghost) {
+  if (UI.mode === 'place' && UI.placeType === 'wall') {
+    // tracé : vert = posé, rouge = case occupée ou bois insuffisant
+    const tiles = lineTiles(), ghosts = new Set(tiles.map(([x, y]) => idx(x, y))); let left = lineAfford();
+    for (const [x, y] of tiles) {
+      const ok = canPlace('wall', G.me, x, y, false) && left-- > 0;
+      c.fillStyle = ok ? 'rgba(120,255,140,0.28)' : 'rgba(255,80,70,0.42)'; c.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
+      if (ok) drawBuilding(c, { t: 'wall', o: G.me, tx: x, ty: y, size: 1, ghosts }, 0.75);
+    }
+  } else if (UI.mode === 'place' && UI.ghost) {
     const t = UI.placeType, s = B[t].size, g = UI.ghost;
     const fake = { t, o: G.me, tx: g.tx, ty: g.ty, size: s, x: (g.tx + s / 2) * T, y: (g.ty + s / 2) * T, built: true, prog: 1, hp: 1, mhp: 1 };
     const ok = canPlace(t, G.me, g.tx, g.ty, false);
     for (let y = g.ty; y < g.ty + s; y++) for (let x = g.tx; x < g.tx + s; x++) {
-      let good = inb(x, y) && x > 0 && y > 0 && x < G.W - 1 && y < G.H - 1;
-      if (good) { const i = idx(x, y); good = G.ter[i] !== 1 && !G.tree[i] && !G.occ[i] && G.ex[i]; }
+      let good = inb(x, y) && (B[t].wall || (x > 0 && y > 0 && x < G.W - 1 && y < G.H - 1));
+      if (good) { const i = idx(x, y); good = G.ter[i] !== 1 && !G.tree[i] && (!G.occ[i] || !!wallUnder(t, G.me, i)) && G.ex[i]; }
       c.fillStyle = good ? 'rgba(120,255,140,0.28)' : 'rgba(255,80,70,0.42)'; c.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
     }
     drawBuilding(c, fake, ok ? 0.75 : 0.4);

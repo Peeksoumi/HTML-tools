@@ -4,6 +4,7 @@ function tick(dt) {
   rebuildSpatial();
   processPaths();
   recountPop();
+  updateMarkets();
   for (let i = 0; i < G.blds.length; i++) { const b = G.blds[i]; if (!b.dead) updateBuilding(b, dt); }
   for (let i = 0; i < G.units.length; i++) { const u = G.units[i]; if (!u.dead) updateUnit(u, dt); }
   separation();
@@ -80,6 +81,11 @@ function stIdle(u, dt, d) {
   if (t) setAttack(u, t, false);
 }
 function stMove(u, dt, d) {
+  if (u.breach && !u.needPath) { // un mur ennemi barre la route : on l'attaque une fois en vue
+    const w = G.byId.get(u.breach);
+    if (!w) { u.breach = 0; requestPath(u, u.goal); }
+    else if (edgeDist(u, w) < d.sight * T) { setAttack(u, w, false); u.brk = true; return; }
+  }
   if (u.amove) {
     u.scanT -= dt;
     if (u.scanT <= 0) { u.scanT = 0.35 + Math.random() * 0.2; const t = findTarget(u, d.sight * T); if (t) { setAttack(u, t, false); return; } }
@@ -96,17 +102,19 @@ function stMove(u, dt, d) {
 function findTarget(u, rad) {
   const d = U[u.t]; let best = null, bs = 1e18;
   if (!d.onlyB) {
+    // au corps à corps, un ennemi hors d'atteinte (derrière un mur) passe après les autres
+    const team = teamOf(u), c = d.proj || d.fly ? 0 : compAt(u.x, u.y, team);
     unitsNear(u.x, u.y, rad, v => {
       if (!isEnemy(u.o, v.o) || G.pl[v.o].defeated) return;
       const dd = (v.x - u.x) ** 2 + (v.y - u.y) ** 2;
-      const s = dd * (U[v.t].cls === 'vill' ? 1.8 : 1);
+      const s = dd * (U[v.t].cls === 'vill' ? 1.8 : 1) * (c && !U[v.t].fly && compAt(v.x, v.y, team) !== c ? 6 : 1);
       if (s < bs) { bs = s; best = v; }
     });
     if (best) return best;
   }
   let bd = rad;
   for (const b of G.blds) {
-    if (b.dead || !isEnemy(u.o, b.o)) continue;
+    if (b.dead || B[b.t].wall || !isEnemy(u.o, b.o)) continue;
     const dd = distToRect(u.x, u.y, b.tx, b.ty, b.size);
     if (dd < bd) { bd = dd; best = b; }
   }
@@ -117,13 +125,21 @@ function stAttack(u, dt, d) {
   if (!t || t.dead || !canTarget(u, t) || G.pl[t.o].defeated) { endAttack(u); return; }
   const ed = edgeDist(u, t);
   const range = d.range * T + (d.proj ? 0 : 6);
+  if (u.breach && !u.needPath && ed > range) { // la cible est derrière un mur ennemi : on perce, puis on y revient si c'était un ordre
+    const w = G.byId.get(u.breach), cmd = u.cmd; u.breach = 0;
+    if (w && w !== t) { setAttack(u, w, cmd); u.brk = true; u.then = cmd ? t.id : 0; return; }
+  }
+  if (u.brk && d.proj && !d.onlyB) { // en perçant, un tireur vise d'abord les ennemis à portée
+    u.scanT -= dt;
+    if (u.scanT <= 0) { u.scanT = 0.8; const v = findTarget(u, d.range * T); if (v && v.k === 'u') { const then = u.then; setAttack(u, v, false); u.then = then; return; } }
+  }
   if (ed <= range) {
     u.path = null; u.stuckT = 0; u.lastX = u.x; u.lastY = u.y;
     if (Math.abs(t.x - u.x) > 2) u.face = t.x < u.x ? -1 : 1;
     if (u.cd <= 0) { doAttack(u, t, d); u.cd = d.rate; u.atkAnim = 0.3; }
     return;
   }
-  if (!u.cmd && ed > (d.sight + 4) * T) { endAttack(u); return; }
+  if (!u.cmd && !u.brk && ed > (d.sight + 4) * T) { endAttack(u); return; }
   u.repT -= dt;
   if (!u.needPath && (u.repT <= 0 || !u.path)) {
     u.repT = t.k === 'u' ? 0.6 : 5;
@@ -138,6 +154,8 @@ function stAttack(u, dt, d) {
   stuckCheck(u, dt, n => { if ((n > 4 && !u.cmd) || n > 8) endAttack(u); else requestPath(u, u.goal); });
 }
 function endAttack(u) {
+  const n = u.then ? G.byId.get(u.then) : null; u.then = 0; u.brk = false; u.breach = 0;
+  if (n && canTarget(u, n)) { setAttack(u, n, true); return; }
   u.tgt = 0; u.cmd = false;
   if (u.amove && u.dest) { u.st = 'move'; requestPath(u, { k: 'pt', x: u.dest.x, y: u.dest.y }); }
   else { u.st = 'idle'; u.scanT = 0; u.amove = false; }
@@ -145,7 +163,7 @@ function endAttack(u) {
 function doAttack(u, t, d) {
   if (d.proj) {
     spawnProj(u.x + u.face * 6, u.y - (d.fly ? 34 : 14), t, u.o, d.cls, atkOf(u), d.proj, d.splash || 0, u.id);
-    H.sfxAt(d.proj === 'fire' ? 'fire' : 'arrow', u.x, u.y, 0.7);
+    H.sfxAt(PROJ[d.proj].sfx, u.x, u.y, 0.7);
   } else {
     hit(t, u.o, d.cls, atkOf(u), u, d.splash || 0, d.bBonus || 1);
     H.sfxAt(t.k === 'b' || d.cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8);
@@ -181,7 +199,7 @@ function retaliate(u, src) {
   const d = U[u.t];
   if (d.cls !== 'vill' && !(d.onlyB && src.k !== 'b')) {
     const cur = u.tgt ? G.byId.get(u.tgt) : null;
-    if (u.st === 'idle' || (u.st === 'move' && u.amove) || (u.st === 'attack' && !u.cmd && cur && cur.k === 'b' && src.k === 'u')) setAttack(u, src, false);
+    if (u.st === 'idle' || (u.st === 'move' && u.amove) || (u.st === 'attack' && !u.cmd && cur && cur.k === 'b' && src.k === 'u' && !(u.brk && !withinReach(u, src)))) setAttack(u, src, false);
   }
   if (G.time > u.helpT) {
     u.helpT = G.time + 1.5;
@@ -191,6 +209,11 @@ function retaliate(u, src) {
       setAttack(v, src, false);
     });
   }
+}
+/* L'ennemi est-il à portée, ou accessible à pied sans percer de mur ? */
+function withinReach(u, v) {
+  const d = U[u.t], team = teamOf(u);
+  return !!d.fly || edgeDist(u, v) <= d.range * T + 6 || compAt(u.x, u.y, team) === compAt(v.x, v.y, team);
 }
 function alertAttacked(t) {
   const pl = G.pl[G.me];
@@ -212,6 +235,10 @@ function kill(e, ko, silent) {
     if (e.gt && e.gt.kind === 'ent') { const f = G.byId.get(e.gt.id); if (f && f.farmer === e.id) f.farmer = 0; }
   } else if (e.k === 'b') {
     setFootprint(e, false);
+    if (B[e.t].wall) { // brèche ouverte : ceux qui perçaient encore ailleurs reprennent leur route par là
+      for (const S of G.compT) if (S) S.t = -99;
+      for (const u of G.units) if (!u.dead && u.brk && u.st === 'attack') endAttack(u);
+    }
     if (!silent) { if (pl) pl.stats.bLost++; if (ko != null && ko >= 0 && G.pl[ko]) G.pl[ko].stats.bKilled++; }
     G.fx.push({ k: 'rubble', x: e.x, y: e.y, size: e.size, t0: G.time, life: 8 });
     addParts(e.x, e.y, 26, '#a89a86', e.size * T, 50, 1.4, 5, -10);
@@ -221,6 +248,12 @@ function kill(e, ko, silent) {
 }
 function healAura(u, dt) {
   const h = U[u.t].heal;
+  if (h.one) { // prêtre : un seul patient à la fois, le plus blessé
+    let p = null, pf = 1;
+    unitsNear(u.x, u.y, h.r * T, v => { const f = v.hp / v.mhp; if (v.o === u.o && f < pf && U[v.t].cls !== 'siege') { pf = f; p = v; } });
+    if (p) { p.hp = Math.min(p.mhp, p.hp + h.hps * dt); addParts(p.x, p.y - U[p.t].h * 0.5, 1, '#c8ffb0', U[p.t].r * 2, 26, 0.7, 2.2, -8); }
+    return;
+  }
   unitsNear(u.x, u.y, h.r * T, v => { if (v !== u && v.o === u.o && v.hp < v.mhp && U[v.t].cls !== 'siege') v.hp = Math.min(v.mhp, v.hp + h.hps * dt); });
 }
 
@@ -274,7 +307,7 @@ function stGather(u, dt, d) {
   if (u.carry.amt >= CARRY - 1e-6 || depleted) startDrop(u);
 }
 function startDrop(u) {
-  const b = nearestDrop(u.o, u.x, u.y);
+  const b = nearestDrop(u.o, u.x, u.y, u);
   if (!b) {
     u.st = 'idle'; u.sub = null;
     if (u.o === G.me) H.toast('Aucun dépôt : construisez une cité ou un entrepôt.', 'warn');
@@ -286,7 +319,7 @@ function startDrop(u) {
 function doDrop(u, dt, d) {
   let b = G.byId.get(u.dropId);
   if (!b || b.dead || !b.built) {
-    b = nearestDrop(u.o, u.x, u.y);
+    b = nearestDrop(u.o, u.x, u.y, u);
     if (!b) { u.st = 'idle'; u.sub = null; return; }
     u.dropId = b.id; requestPath(u, { k: 'rect', tx: b.tx, ty: b.ty, w: b.size, h: b.size });
   }
@@ -341,7 +374,7 @@ function completeBuilding(b) {
   b.built = true; b.prog = 1;
   const pl = G.pl[b.o]; pl.stats.bBuilt++;
   addParts(b.x, b.y + b.size * T * 0.3, 14, '#d8ccb0', b.size * T, 40, 1, 4, -5);
-  if (b.o === G.me) { H.toast(B[b.t].name + (B[b.t].f ? ' terminée' : ' terminé'), 'good'); H.sfx('done'); }
+  if (b.o === G.me && b.t !== 'wall') { H.toast(B[b.t].name + (B[b.t].f ? ' terminée' : ' terminé'), 'good'); H.sfx('done'); }
 }
 function afterBuild(u, b) {
   u.st = 'idle';
@@ -446,16 +479,19 @@ function separation() {
   }
 }
 function collideTiles(u) {
-  const r = U[u.t].r * 0.8;
+  const r = U[u.t].r * 0.8, blk = blkOf(teamOf(u));
   let tx = Math.floor(u.x / T), ty = Math.floor(u.y / T);
-  if (inb(tx, ty) && G.blk[idx(tx, ty)]) {
-    const f = nearestFree(tx, ty, 6);
+  if (inb(tx, ty) && blk[idx(tx, ty)]) {
+    // ressort par la case voisine la plus proche de sa position : la foule ne pousse personne à travers un mur
+    let f = null, bd = 1e9;
+    forRing(tx, ty, 1, (x, y) => { if (inb(x, y) && !blk[idx(x, y)]) { const d = distToRect(u.x, u.y, x, y, 1); if (d < bd) { bd = d; f = [x, y]; } } });
+    f = f || nearestFree(tx, ty, 6);
     if (f) { u.x = f[0] * T + T / 2; u.y = f[1] * T + T / 2; tx = f[0]; ty = f[1]; u.path = null; if (u.goal && u.st !== 'idle') requestPath(u, u.goal); }
     return;
   }
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
     if (!dx && !dy) continue;
-    const x = tx + dx, y = ty + dy; if (!inb(x, y) || !G.blk[idx(x, y)]) continue;
+    const x = tx + dx, y = ty + dy; if (!inb(x, y) || !blk[idx(x, y)]) continue;
     const x0 = x * T, y0 = y * T;
     const cx = clamp(u.x, x0, x0 + T), cy = clamp(u.y, y0, y0 + T);
     const ddx = u.x - cx, ddy = u.y - cy, d2 = ddx * ddx + ddy * ddy;
@@ -464,10 +500,11 @@ function collideTiles(u) {
 }
 
 /* ----- Projectiles ----- */
+const PROJ = { arrow: { sp: 420, sfx: 'arrow' }, fire: { sp: 280, sfx: 'fire' }, jav: { sp: 380, sfx: 'arrow' }, holy: { sp: 300, sfx: 'arrow' }, stone: { sp: 260, sfx: 'thud' } };
 function projAim(t) { return t.k === 'u' ? t.y - U[t.t].h * 0.4 - (U[t.t].fly ? 22 : 0) : t.y; }
 function spawnProj(x, y, t, o, acls, atk, kind, splash, srcId) {
   const tx = t.x, ty = projAim(t);
-  G.proj.push({ t0: G.time, x, y, sx: x, sy: y, tid: t.id, tx, ty, o, acls, atk, kind, splash, src: srcId, sp: kind === 'fire' ? 280 : 420, d0: Math.max(1, Math.hypot(tx - x, ty - y)), dead: false });
+  G.proj.push({ t0: G.time, x, y, sx: x, sy: y, tid: t.id, tx, ty, o, acls, atk, kind, splash, src: srcId, sp: PROJ[kind].sp, d0: Math.max(1, Math.hypot(tx - x, ty - y)), dead: false });
 }
 function updateProjectiles(dt) {
   if (!G.proj.length) return;
@@ -481,6 +518,7 @@ function updateProjectiles(dt) {
       if (t && !t.dead) hit(t, p.o, p.acls, p.atk, src, p.splash, 1);
       else if (p.splash) splashAt(p.tx, p.ty, p.o, p.acls, p.atk * 0.5, p.splash, src, null);
       if (p.kind === 'fire') { G.fx.push({ k: 'boom', x: p.tx, y: p.ty, t0: G.time, life: 0.5 }); addParts(p.tx, p.ty, 6, '#ffb347', 14, 40, 0.5, 3, 0); }
+      if (p.kind === 'stone') { addParts(p.tx, p.ty, 10, '#9a9184', 18, 45, 0.8, 3.5, 60); H.sfxAt('thud', p.tx, p.ty, 0.9); }
     } else { p.x += dx / dd * step; p.y += dy / dd * step; }
   }
   G.proj = G.proj.filter(p => !p.dead);

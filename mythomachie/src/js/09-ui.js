@@ -1,7 +1,8 @@
 /* ===== Interface : HUD, panneaux, gestes, menus ===== */
 const $ = id => document.getElementById(id);
 const UI = {
-  mode: null, placeType: null, powerId: null, ghost: null, ptarget: null, box: null, boxMode: false,
+  mode: null, placeType: null, powerId: null, ghost: null, lineA: null, // lineA : départ d'un tracé de muraille
+  ptarget: null, box: null, boxMode: false,
   topH: 0, botH: 0, mini: null, pings: [], selKey: '', cmdKey: '', hudT: 0, miniT: 0,
   lastTap: { t: 0, id: 0 }, keys: new Set(), touch: false, demolishArm: 0, idleIdx: 0, mouse: null, mouseW: null, armyT: 0,
 };
@@ -112,7 +113,7 @@ function contextAt(wx, wy, touch, hit) {
       if (hit.t === 'farm') { ACT.gather(vills, { kind: 'ent', id: hit.id }); sfx('order'); return; }
       if (B[hit.t].drop && vills.some(v => v.carry.amt > 0)) { ACT.deposit(vills, hit); sfx('order'); return; }
     }
-    if (touch) { setSel([hit.id]); sfx('click'); return; }
+    if (touch && !B[hit.t].wall) { setSel([hit.id]); sfx('click'); return; } // muraille ou porte : on y va, on franchit
     ACT.move(units, wx, wy); mark(wx, wy); return;
   }
   const tree = treeAt(wx, wy);
@@ -141,7 +142,7 @@ function modeClick(w) {
 
 /* ----- Modes (placement, pouvoir, attaque, ralliement) ----- */
 function cancelMode() {
-  UI.mode = null; UI.ghost = null; UI.ptarget = null; UI.placeType = null; UI.powerId = null;
+  UI.mode = null; UI.ghost = null; UI.lineA = null; UI.ptarget = null; UI.placeType = null; UI.powerId = null;
   $('confirm').hidden = true; refreshPanels(true);
 }
 function showConfirm(msg, okLabel) {
@@ -152,11 +153,30 @@ function showConfirm(msg, okLabel) {
 function updateConfirm() {
   if ($('confirm').hidden) return;
   const ok = $('confirm-ok');
-  if (UI.mode === 'place' && UI.ghost) ok.disabled = !canPlace(UI.placeType, G.me, UI.ghost.tx, UI.ghost.ty, false) || !afford(G.pl[G.me], B[UI.placeType].cost);
+  if (UI.mode === 'place' && UI.placeType === 'wall') {
+    const n = Math.min(lineAfford(), lineTiles().filter(([x, y]) => canPlace('wall', G.me, x, y, false)).length);
+    ok.disabled = !n;
+    $('confirm-msg').textContent = UI.lineA && n ? 'Muraille : ' + n + (n > 1 ? ' cases' : ' case') + ', ' + n * B.wall.cost.wood + ' bois' : UI.touch ? 'Muraille : glissez le doigt, ou touchez les deux bouts' : 'Muraille : glissez pour tracer (Maj pour continuer)';
+  } else if (UI.mode === 'place' && UI.ghost) ok.disabled = !canPlace(UI.placeType, G.me, UI.ghost.tx, UI.ghost.ty, false) || !afford(G.pl[G.me], B[UI.placeType].cost);
   else if (UI.mode === 'power') ok.disabled = !UI.ptarget || !canCast(G.pl[G.me], UI.powerId);
   else ok.disabled = false;
 }
 function viewCenterW() { return s2w(VW / 2, (VH - UI.botH + UI.topH) / 2); }
+/* ----- Tracé de muraille ----- */
+/* Cases de UI.lineA à UI.ghost (ligne droite ou en escalier, étanche même en diagonale) */
+function lineTiles() {
+  const b = UI.ghost, a = UI.lineA || b; if (!b) return [];
+  const n = Math.min(LINE_MAX - 1, Math.max(Math.abs(b.tx - a.tx), Math.abs(b.ty - a.ty))), m = Math.max(1, Math.abs(b.tx - a.tx), Math.abs(b.ty - a.ty)), out = [];
+  for (let k = 0; k <= n; k++) { const x = Math.round(a.tx + (b.tx - a.tx) * k / m), y = Math.round(a.ty + (b.ty - a.ty) * k / m); if (inb(x, y)) out.push([x, y]); }
+  return out;
+}
+function lineAfford() { return Math.floor(G.pl[G.me].res.wood / B.wall.cost.wood); }
+/* Au doigt : premier toucher = départ, deuxième = arrivée, troisième = nouveau tracé */
+function lineTap(wx, wy) {
+  const fresh = !UI.lineA || (UI.ghost.tx !== UI.lineA.tx || UI.ghost.ty !== UI.lineA.ty);
+  setGhost(wx, wy); if (fresh) UI.lineA = UI.ghost;
+  updateConfirm();
+}
 function startPlace(t) {
   const pl = G.pl[G.me];
   if (!unlocked(pl, B[t])) { ageToast(B[t]); return; }
@@ -164,6 +184,7 @@ function startPlace(t) {
   if (!afford(pl, B[t].cost)) { toast(missingText(B[t].cost), 'warn'); sfx('err'); return; }
   UI.mode = 'place'; UI.placeType = t;
   const p = (!UI.touch && UI.mouseW) ? UI.mouseW : viewCenterW();
+  if (t === 'wall') { if (!UI.touch) setGhost(p.x, p.y); showConfirm('', UI.touch ? 'Construire' : null); refreshPanels(true); return; }
   setGhost(p.x, p.y);
   if (UI.touch && !canPlace(t, G.me, UI.ghost.tx, UI.ghost.ty, false)) {
     // premier emplacement libre autour du centre de l'écran
@@ -179,6 +200,13 @@ function setTarget(wx, wy) { if (UI.mode === 'place') setGhost(wx, wy); else if 
 function confirmPlace(keep) {
   const t = UI.placeType, g = UI.ghost; if (!t || !g) return;
   const pl = G.pl[G.me];
+  if (t === 'wall') {
+    const tiles = lineTiles().filter(([x, y]) => canPlace('wall', G.me, x, y, false)).slice(0, lineAfford());
+    if (tiles.length) { ACT.wall(tiles, selUnits().filter(u => u.t === 'villager')); sfx('place'); }
+    else { toast(lineAfford() ? 'Emplacement impossible : terrain occupé, eau ou zone inexplorée.' : missingText(B.wall.cost), 'warn'); sfx('err'); }
+    UI.lineA = null; if (keep) updateConfirm(); else cancelMode();
+    return;
+  }
   if (!canPlace(t, G.me, g.tx, g.ty, false)) { toast('Emplacement impossible : terrain occupé, eau ou zone inexplorée.', 'warn'); sfx('err'); return; }
   if (!afford(pl, B[t].cost)) { toast(missingText(B[t].cost), 'warn'); sfx('err'); return; }
   const b = ACT.place(t, g.tx, g.ty, selUnits().filter(u => u.t === 'villager'));
@@ -221,6 +249,12 @@ function doAction(a) {
       else if (r === 'ok') sfx('click');
       refreshPanels(true); break;
     }
+    case 'trade': {
+      const [way, res] = v.split(':'), buy = way === 'buy', r = ACT.trade(res, buy);
+      if (r === 'cost') { toast(missingText(buy ? { gold: tradePrice(pl, res, true) } : { [res]: TRADE.lot }), 'warn'); sfx('err'); }
+      else if (r === 'ok') sfx('coin');
+      refreshPanels(true); break;
+    }
     case 'unq': { const b = selBld(); if (b) { ACT.unq(b, +v); sfx('click'); refreshPanels(true); } break; }
     case 'stop': ACT.stop(selUnits()); sfx('click'); break;
     case 'amove': UI.mode = 'amove'; showConfirm(UI.touch ? 'Attaque : touchez la destination ou l’ennemi' : 'Attaque : cliquez sur la destination', null); break;
@@ -252,7 +286,7 @@ function selKeyNow() {
 }
 function cmdKeyNow() {
   const kind = selKind(), b = selBld(), pl = G.pl[G.me];
-  return kind + '|' + (b ? b.t + b.built + b.q.length + b.id : '') + '|' + Object.keys(pl.tech).join() + '|' + countB(G.me, 'temple') + '|' + UI.demolishArm + '|' + (UI.mode || '') + '|' + (b ? b.q.filter(i => i.k === 'r').map(i => i.id).join() : '');
+  return kind + '|' + (b ? b.t + b.built + b.q.length + b.id + (B[b.t].market ? TRADE.res.map(k => pl.mkt && pl.mkt[k]).join() : '') : '') + '|' + Object.keys(pl.tech).join() + '|' + countB(G.me, 'temple') + '|' + UI.demolishArm + '|' + (UI.mode || '') + '|' + (b ? b.q.filter(i => i.k === 'r').map(i => i.id).join() : '');
 }
 function refreshPanels(force) {
   if (!G) return;
@@ -321,6 +355,8 @@ function updateSelPanel() {
         if (d.pop) parts.push('+' + d.pop + ' population');
         if (d.foi && e.o >= 0) parts.push('+' + (d.foi * foiMult(G.pl[e.o]) * 60).toFixed(0) + ' Foi par minute');
         if (d.shoot) parts.push('Tir ' + (d.shoot.atk + (G.pl[e.o].tech.walls ? 3 : 0)) + ', portée ' + d.shoot.range);
+        if (d.market && e.o === G.me) parts.push('Cours : ' + TRADE.res.map(k => RES_SHORT[k] + ' ' + tradePrice(G.pl[G.me], k, false) + '/' + tradePrice(G.pl[G.me], k, true) + ' or').join(', '));
+        if (d.gate) parts.push('Ouverte à votre camp, fermée aux ennemis');
         if (e.t === 'farm') parts.push(e.farmer && (G.mp || G.byId.get(e.farmer)) ? 'Cultivée' : 'Libre');
         const it = e.q[0];
         if (it && e.o === G.me) parts.unshift((it.blocked ? 'Population maximale : bâtissez des maisons' : (it.k === 'u' ? U[it.id].name : R[it.id].name) + ' ' + Math.floor(it.p * 100) + ' %'));
@@ -331,8 +367,8 @@ function updateSelPanel() {
   }
   const qp = $('sp-qp'); if (qp && e.k === 'b' && e.q[0]) qp.style.setProperty('--p', e.q[0].p.toFixed(3));
 }
-function cmdBtn(a, img, label, cost, tip, extraCls, badge) {
-  return '<button class="cmd ' + (extraCls || '') + '" data-a="' + a + '" data-tip="' + esc(tip || '') + '"' + (cost ? ' data-cost="' + esc(JSON.stringify(cost)) + '"' : '') + '><img src="' + img + '" alt=""><span class="cn">' + esc(label) + '</span>' + (cost ? '<span class="cc">' + costHTML(cost) + '</span>' : '') + (badge || '') + '</button>';
+function cmdBtn(a, img, label, cost, tip, extraCls, badge, cc) {
+  return '<button class="cmd ' + (extraCls || '') + '" data-a="' + a + '" data-tip="' + esc(tip || '') + '"' + (cost ? ' data-cost="' + esc(JSON.stringify(cost)) + '"' : '') + '><img src="' + img + '" alt=""><span class="cn">' + esc(label) + '</span>' + (cost ? '<span class="cc">' + (cc || costHTML(cost)) + '</span>' : '') + (badge || '') + '</button>';
 }
 /* Âges : contenu verrouillé grisé, avec le numéro de l'âge requis */
 const lockTip = d => ' Nécessite l’' + AGES[d.age].name + '.';
@@ -358,6 +394,10 @@ function buildCmdPanel() {
           if (R[r].ageUp && R[r].ageUp !== ageOf(pl) + 1) continue; // seul le prochain âge est proposé
           const lk = !unlocked(pl, R[r]);
           h += cmdBtn('res:' + r, glyphIcon(R[r].icon), R[r].ageUp ? 'Âge ' + AGES[R[r].ageUp].short : R[r].name, R[r].cost, R[r].name + ' — ' + R[r].desc + ' (' + R[r].time + ' s)' + (lk ? lockTip(R[r]) : ''), (lk ? 'lock' : '') + (R[r].ageUp ? ' ageup' : ''), lk ? ageBadge(R[r]) : '');
+        }
+        if (B[b.t].market) for (const buy of [false, true]) for (const k of TRADE.res) {
+          const gold = tradePrice(pl, k, buy), lot = TRADE.lot + ' ' + RES_SHORT[k];
+          h += cmdBtn('trade:' + (buy ? 'buy:' : 'sell:') + k, glyphIcon(k), buy ? 'Acheter' : 'Vendre', buy ? { gold } : { [k]: TRADE.lot }, buy ? 'Acheter ' + lot + ' pour ' + gold + ' or.' : 'Vendre ' + lot + ' contre ' + gold + ' or.', '', '', (buy ? '−' : '+') + costHTML({ gold }));
         }
         if (B[b.t].trains) h += cmdBtn('rally', glyphIcon('rally'), 'Ralliement', null, 'Point où se rendent les unités formées. Touchez une ressource pour y envoyer les citoyens.', UI.mode === 'rally' ? 'on' : '');
       }
@@ -490,6 +530,8 @@ function onPtrDown(e) {
   if (e.pointerType === 'mouse') { onMouseDown(e, x, y); return; }
   UI.touch = true;
   if (PTR.size >= 2) { clearTimeout(longT); startPinch(); return; }
+  // tracé de muraille : il suit un doigt ; deux doigts déplacent toujours la vue
+  if (UI.mode === 'place' && UI.placeType === 'wall') { GEST = { k: 'line', id: e.pointerId, moved: false }; return; }
   if (UI.mode === 'place' || UI.mode === 'power') {
     const ts = targetScreen();
     if (ts && Math.hypot(ts.x - x, ts.y - y) < 70 * Math.max(1, G.cam.z)) { GEST = { k: 'ghost', id: e.pointerId, moved: false }; return; }
@@ -519,6 +561,10 @@ function onPtrMove(e) {
     if (UI.boxMode && !UI.mode) { GEST = { k: 'box', id: e.pointerId }; UI.box = { x0: p.sx, y0: p.sy, x1: x, y1: y }; }
     else GEST = { k: 'pan', id: e.pointerId };
   }
+  if (GEST.k === 'line' && (moved || GEST.moved)) {
+    if (!GEST.moved) { GEST.moved = true; const a = s2w(p.sx, p.sy); setGhost(a.x, a.y); UI.lineA = UI.ghost; }
+    const w = s2w(x, y); setGhost(w.x, w.y);
+  }
   if (GEST.k === 'pan') { G.cam.x -= dx / G.cam.z; G.cam.y -= dy / G.cam.z; clampCam(); }
   else if (GEST.k === 'box') { UI.box.x1 = x; UI.box.y1 = y; }
   else if (GEST.k === 'ghost') { if (moved) GEST.moved = true; if (GEST.moved) { const w = s2w(x, y - (UI.mode === 'place' ? 30 : 0)); setTarget(w.x, w.y); } }
@@ -537,7 +583,8 @@ function onPtrUp(e, cancel) {
   if (GEST.id !== e.pointerId) return;
   const g = GEST; GEST = null;
   if (cancel) { UI.box = null; return; }
-  if (g.k === 'tap') onTap(p.x, p.y);
+  if (g.k === 'line') { if (!g.moved) { const w = s2w(p.x, p.y); lineTap(w.x, w.y); } }
+  else if (g.k === 'tap') onTap(p.x, p.y);
   else if (g.k === 'box') { const b = UI.box; UI.box = null; if (b && Math.hypot(b.x1 - b.x0, b.y1 - b.y0) > 14) { boxSelect(b, false); if (UI.boxMode) setBoxMode(false); } else onTap(p.x, p.y); }
   else if (g.k === 'ghost' && !g.moved) { const w = s2w(p.x, p.y); setTarget(w.x, w.y); }
 }
@@ -556,7 +603,11 @@ function onMouseDown(e, x, y) {
   if (e.button === 2) { if (UI.mode) { cancelMode(); return; } contextAt(w.x, w.y, false); return; }
   if (e.button === 1) { GEST = { k: 'mpan', lx: x, ly: y }; e.preventDefault(); return; }
   if (e.button !== 0) return;
-  if (UI.mode === 'place') { setGhost(w.x, w.y); confirmPlace(e.shiftKey); return; }
+  if (UI.mode === 'place') {
+    setGhost(w.x, w.y);
+    if (UI.placeType === 'wall') { UI.lineA = UI.ghost; GEST = { k: 'mline', shift: e.shiftKey }; updateConfirm(); } else confirmPlace(e.shiftKey);
+    return;
+  }
   if (UI.mode === 'power') { UI.ptarget = w; confirmPower(); return; }
   if (UI.mode === 'amove' || UI.mode === 'rally') { modeClick(w); return; }
   GEST = { k: 'mdown', sx: x, sy: y, shift: e.shiftKey };
@@ -572,6 +623,7 @@ function onMouseMove(e, x, y) {
 }
 function onMouseUp() {
   const g = GEST; GEST = null; if (!g) return;
+  if (g.k === 'mline') { if (UI.mode === 'place' && UI.lineA) confirmPlace(g.shift); return; }
   if (g.k === 'mbox') { const b = UI.box; UI.box = null; boxSelect(b, g.shift); return; }
   if (g.k === 'mdown') {
     const w = s2w(g.sx, g.sy), hit = pick(w.x, w.y), now = performance.now();
