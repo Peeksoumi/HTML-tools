@@ -7,7 +7,8 @@ const fail = m => { console.error('ÉCHEC :', m); process.exitCode = 1; };
 const ok = (c, m) => { console.log((c ? '✔ ' : '✘ ') + m); if (!c) process.exitCode = 1; };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-function client(name, token) {
+const V = +/NET_VERSION = (\d+)/.exec(require('fs').readFileSync(path.join(__dirname, '..', 'src', 'js', '06-net.js'), 'utf8'))[1];
+function client(name, token, v = V) {
   return new Promise((resolve, reject) => {
     const sock = net.connect(PORT, '127.0.0.1');
     const key = crypto.randomBytes(16).toString('base64');
@@ -26,7 +27,7 @@ function client(name, token) {
     sock.on('connect', () => sock.write('GET /mythomachie/ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ' + key + '\r\nSec-WebSocket-Version: 13\r\n\r\n'));
     sock.on('data', d => {
       buf = Buffer.concat([buf, d]);
-      if (!up) { const i = buf.indexOf('\r\n\r\n'); if (i < 0) return; if (!/101/.test(buf.subarray(0, i).toString())) return reject(new Error('poignée de main refusée')); buf = buf.subarray(i + 4); up = true; c.send({ t: 'hi', name, token }); resolve(c); }
+      if (!up) { const i = buf.indexOf('\r\n\r\n'); if (i < 0) return; if (!/101/.test(buf.subarray(0, i).toString())) return reject(new Error('poignée de main refusée')); buf = buf.subarray(i + 4); up = true; c.send({ t: 'hi', name, token, v }); resolve(c); }
       for (;;) {
         if (buf.length < 2) break;
         let len = buf[1] & 0x7f, off = 2;
@@ -57,6 +58,9 @@ function client(name, token) {
     ok(list.rooms.some(r => r.code === ra.room.code), 'le salon apparaît dans la liste');
     b.send({ t: 'join', code: ra.room.code, patron: 'odin' }); const rb = await b.wait('room');
     ok(rb.room.members.length === 2 && !rb.host, 'Bob a rejoint (2 joueurs + 1 IA)');
+    const old = await client('Ancien', undefined, null); await old.wait('welcome');
+    old.send({ t: 'join', code: ra.room.code, patron: 'ra' }); const eo = await old.wait('err');
+    ok(/trop ancienne/.test(eo.msg), 'page d’une version précédente refusée avec un message'); old.sock.destroy();
     b.send({ t: 'go' }); const err = await b.wait('err'); ok(/./.test(err.msg), 'seul l’hôte peut lancer');
     a.send({ t: 'go' });
     const sa = await a.wait('start'), sb = await b.wait('start');

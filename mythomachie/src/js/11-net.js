@@ -29,7 +29,7 @@ function netConnect() {
   let ws;
   try { ws = new WebSocket(netUrl()); } catch (_) { setNetState('error'); return; }
   NET.ws = ws;
-  ws.onopen = () => { NET.retry = 0; setNetState('on'); ws.send(JSON.stringify({ t: 'hi', name: myName(), token: NET.token })); };
+  ws.onopen = () => { NET.retry = 0; setNetState('on'); ws.send(JSON.stringify({ t: 'hi', name: myName(), token: NET.token, v: NET_VERSION })); };
   ws.onmessage = ev => { NET.lastMsg = performance.now(); let m; try { m = JSON.parse(ev.data); } catch (_) { return; } netOnMessage(m); };
   ws.onclose = () => {
     if (NET.ws === ws) NET.ws = null;
@@ -152,6 +152,12 @@ const ACT = {
     if (!G.mp) { const b = placeBuilding(G.pl[G.me], t, tx, ty); if (b && units.length) cmdBuild(units, b); return b; }
     netCmd(['place', t, tx, ty, ids(units)]);
     return { x: (tx + B[t].size / 2) * T, y: (ty + B[t].size / 2) * T };
+  },
+  wall(tiles, units) { if (!G.mp) return placeLine(G.pl[G.me], 'wall', tiles, units); netCmd(['wall', tiles, ids(units)]); },
+  trade(k, buy) {
+    if (!G.mp) return trade(G.pl[G.me], k, buy);
+    if (!afford(G.pl[G.me], buy ? { gold: tradePrice(G.pl[G.me], k, true) } : { [k]: TRADE.lot })) return 'cost';
+    netCmd(['trade', k, buy ? 1 : 0]); return 'ok';
   },
   queue(b, k, id) {
     if (!G.mp) return enqueue(b, k, id);

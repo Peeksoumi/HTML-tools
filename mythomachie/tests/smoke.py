@@ -58,6 +58,24 @@ async def main():
             const t = document.querySelector('#cmdp [data-a="build:temple"]'); const c = G.blds.find(b => b.o === 0 && b.t === 'city'); setSel([c.id]);
             return [ageOf(G.pl[0]), document.querySelector('#age-badge b').textContent, t.classList.contains('lock'), !!document.querySelector('#cmdp [data-a="res:age2"]'), !!document.querySelector('#cmdp [data-a="res:walls"]:not(.lock)')]; })()""")
         assert aged == [1, "II", False, True, True], ("passage à l'Âge des Cités", aged)
+        # muraille tracée à la souris, puis porte posée dessus
+        await pg.evaluate("setSel(MYTH.G.units.filter(u => u.o === 0 && u.t === 'villager').map(u => u.id))")
+        await pg.click('#cmdp [data-a="build:wall"]')
+        line = await pg.evaluate("""(() => { const c = MYTH.G.blds.find(b => b.o === 0 && b.t === 'city'), free = (x, y) => canPlace('wall', 0, x, y, false); let r = null;
+            for (let d = 1; d < 6 && !r; d++) for (const y of [c.ty + 3 + d, c.ty - d]) for (let x = c.tx - 3; x < c.tx + 4 && !r; x++) if ([0, 1, 2, 3].every(k => free(x + k, y))) r = [x, y];
+            const a = w2s((r[0] + .5) * T, (r[1] + .5) * T), b = w2s((r[0] + 3.5) * T, (r[1] + .5) * T); return [a.x, a.y, b.x, b.y, r[0], r[1]]; })()""")
+        await pg.mouse.move(line[0], line[1]); await pg.mouse.down(); await pg.mouse.move(line[2], line[3], steps=4)
+        assert await pg.inner_text("#confirm-msg") == "Muraille : 4 cases, 32 bois", "coût du tracé"
+        await pg.mouse.up()
+        assert await pg.evaluate("[MYTH.G.blds.filter(b => b.t === 'wall').length, UI.mode]") == [4, None], "muraille de 4 cases"
+        gate = await pg.evaluate("([x, y]) => { MYTH.fast(40); doAction('build:gate'); setTarget((x + 1.5) * T, (y + .5) * T); confirmPlace(false); MYTH.fast(30); return MYTH.G.blds.filter(b => B[b.t].wall && b.built).map(b => b.t).sort(); }", line[4:])
+        assert gate == ["gate", "wall", "wall", "wall"], ("porte sur la muraille", gate)
+        # marché : vente et cours affiché
+        await pg.evaluate("(() => { const G = MYTH.G, c = G.blds.find(b => b.o === 0 && b.t === 'city'); let s = null; for (let r = 5; r < 14 && !s; r++) forRing(c.tx, c.ty, r, (x, y) => { if (!s && canPlace('market', 0, x, y, false)) s = [x, y]; }); setSel([makeBuilding('market', 0, s[0], s[1], true).id]); window.__m = [G.pl[0].res.food, G.pl[0].res.gold]; })()")
+        await pg.click('#cmdp [data-a="trade:sell:food"]')
+        sold = await pg.evaluate("[window.__m[0] - MYTH.G.pl[0].res.food, MYTH.G.pl[0].res.gold - window.__m[1], document.querySelector('#cmdp [data-a=\"trade:sell:food\"] .cc').textContent]")
+        assert sold == [100, 75, "+71"], ("vente au marché", sold)
+        await pg.evaluate("(() => { for (const b of MYTH.G.blds.slice()) if (B[b.t].wall || b.t === 'market') kill(b, null, true); setSel([]); })()")
         await pg.evaluate("Object.assign(MYTH.G.pl[0].res, window.__res)")  # la suite du test repart avec des ressources normales
         await pg.screenshot(path=str(here / "captures" / "ages-cite.png"))
         # partie accélérée : l'IA joue aussi pour le joueur

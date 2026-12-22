@@ -54,6 +54,7 @@ function sfx(name, vol) {
       case 'horn': tone('sawtooth', 147, 140, 0.6, 0.06 * vol); tone('triangle', 220, 210, 0.6, 0.05 * vol); break;
       case 'train': tone('sine', 660, 880, 0.12, 0.07 * vol); break;
       case 'done': [523, 659, 784].forEach((f, i) => tone('sine', f, f, 0.16, 0.08 * vol, i * 0.09)); break;
+      case 'coin': tone('sine', 1250, 1250, 0.09, 0.07 * vol); tone('sine', 1700, 1700, 0.14, 0.06 * vol, 0.06); break;
       case 'place': tone('triangle', 260, 180, 0.12, 0.12 * vol); break;
       case 'start': [392, 523, 659, 784].forEach((f, i) => tone('triangle', f, f, 0.3, 0.07, i * 0.12)); break;
       case 'win': [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.42, 0.09, i * 0.15)); break;

@@ -9,12 +9,13 @@ function newState(opts) {
     pl: [], ai: [], proj: [], fx: [], parts: [], zones: [], timers: [], pathQ: [],
     sel: [], speed: 1, paused: false, over: false, fogT: 0, vicT: 1, dirty: false, autoT: 45,
     hints: 0, groups: {}, cam: { x: 0, y: 0, z: 1 }, revealAll: false, fogDirty: true,
+    blkT: [], compT: [], compVer: 1, // grilles et composantes par équipe (blkOf, ensureComp)
     me: 0, mp: false, // me : joueur local (-1 sur le serveur) ; mp : partie en ligne
   };
 }
 function makePlayer(i, patron, ai, diff, name, team) {
   return {
-    i, patron, ai, diff, name, team: team == null ? i : team, color: TEAM[i], res: { food: 300, wood: 250, gold: 150, foi: 0 }, tech: {}, cd: {},
+    i, patron, ai, diff, name, team: team == null ? i : team, color: TEAM[i], res: { food: 300, wood: 250, gold: 150, foi: 0 }, tech: {}, cd: {}, mkt: { food: 1, wood: 1 }, mktT: 0,
     defeated: false, popUsed: 0, popCap: 0, alertT: -99,
     stats: { gathered: 0, trained: 0, lost: 0, kills: 0, bBuilt: 0, bLost: 0, bKilled: 0 },
   };
@@ -64,19 +65,32 @@ function setFootprint(e, on) {
     updBlk(i);
   }
 }
+function teamOf(e) { return G.pl[e.o].team; }
+/* G.blk : grille neutre, portes fermées. blkOf(équipe) : la même, où les portes terminées de l'équipe sont ouvertes. */
 function updBlk(i) {
-  let b = G.ter[i] === 1 || G.tree[i] > 0;
-  if (!b && G.occ[i]) { const e = G.byId.get(G.occ[i]); if (e && !(e.k === 'b' && B[e.t].walk)) b = true; }
+  let b = G.ter[i] === 1 || G.tree[i] > 0, open = -1;
+  if (!b && G.occ[i]) {
+    const e = G.byId.get(G.occ[i]);
+    if (e && !(e.k === 'b' && B[e.t].walk)) { b = true; if (e.k === 'b' && B[e.t].gate && e.built) open = teamOf(e); }
+  }
   const nb = b ? 1 : 0;
-  if (G.blk[i] !== nb) { G.blk[i] = nb; G.compDirty = true; }
+  if (G.blk[i] !== nb) { G.blk[i] = nb; G.compVer++; }
+  for (let t = 0; t < G.blkT.length; t++) { const a = G.blkT[t], v = t === open ? 0 : nb; if (a && a[i] !== v) { a[i] = v; G.compVer++; } }
 }
-/* Composantes connexes des cases praticables (évite les recherches impossibles) */
-function ensureComp(force) {
+function blkOf(team) {
+  let a = G.blkT[team];
+  if (!a) {
+    a = G.blkT[team] = G.blk.slice();
+    for (const b of G.blds) if (!b.dead && b.built && B[b.t].gate && teamOf(b) === team) a[idx(b.tx, b.ty)] = 0;
+  }
+  return a;
+}
+/* Composantes connexes des cases praticables par une équipe (évite les recherches impossibles) */
+function ensureComp(team) {
   const W = G.W, H = G.H, N = W * H;
-  if (!G.comp || G.comp.length !== N) { G.comp = new Int32Array(N); G.compQ = new Int32Array(N); G.compDirty = true; G.compT = -99; }
-  if (!G.compDirty) return;
-  if (!force && G.time - G.compT < 1) return;
-  const blk = G.blk, comp = G.comp, q = G.compQ; comp.fill(0); let label = 0;
+  const S = G.compT[team] || (G.compT[team] = { a: new Int32Array(N), ver: 0, t: -99 });
+  if (S.ver === G.compVer || G.time - S.t < 1) return S.a;
+  const blk = blkOf(team), comp = S.a, q = G.compQ || (G.compQ = new Int32Array(N)); comp.fill(0); let label = 0;
   for (let s = 0; s < N; s++) {
     if (blk[s] || comp[s]) continue;
     label++; let qh = 0, qt = 0; q[qt++] = s; comp[s] = label;
@@ -91,14 +105,16 @@ function ensureComp(force) {
       }
     }
   }
-  G.compDirty = false; G.compT = G.time;
+  S.ver = G.compVer; S.t = G.time;
+  return comp;
 }
-function compAt(x, y) { const tx = clamp(Math.floor(x / T), 0, G.W - 1), ty = clamp(Math.floor(y / T), 0, G.H - 1); return G.comp ? G.comp[idx(tx, ty)] : 0; }
-function rectReachable(tx, ty, w, h, c) {
-  if (!c || !G.comp) return true;
+function compAt(x, y, team) { const tx = clamp(Math.floor(x / T), 0, G.W - 1), ty = clamp(Math.floor(y / T), 0, G.H - 1); return ensureComp(team)[idx(tx, ty)]; }
+function rectReachable(tx, ty, w, h, c, team) {
+  if (!c) return true;
+  const comp = ensureComp(team);
   for (let y = ty - 1; y <= ty + h; y++) for (let x = tx - 1; x <= tx + w; x++) {
     if (x >= tx && x < tx + w && y >= ty && y < ty + h) continue;
-    if (inb(x, y) && G.comp[idx(x, y)] === c) return true;
+    if (inb(x, y) && comp[idx(x, y)] === c) return true;
   }
   return false;
 }
@@ -213,13 +229,35 @@ function dequeue(b, i) {
 function hasTemple(pl) { for (const b of G.blds) if (!b.dead && b.o === pl.i && b.t === 'temple' && b.built) return true; return false; }
 function countB(o, t) { let n = 0; for (const b of G.blds) if (!b.dead && b.o === o && b.t === t) n++; return n; }
 
+/* ----- Marché ----- */
+function tradePrice(pl, k, buy) { return Math.round(TRADE.lot * ((pl.mkt && pl.mkt[k]) || 1) * (buy ? TRADE.buy : TRADE.sell)); }
+function trade(pl, k, buy) {
+  if (!TRADE.res.includes(k) || !G.blds.some(b => !b.dead && b.built && b.o === pl.i && B[b.t].market)) return 'market';
+  const gold = tradePrice(pl, k, buy);
+  if (!afford(pl, buy ? { gold } : { [k]: TRADE.lot })) return 'cost';
+  pl.res.gold += buy ? -gold : gold; pl.res[k] += buy ? TRADE.lot : -TRADE.lot;
+  if (!pl.mkt) pl.mkt = { food: 1, wood: 1 }; // partie sauvegardée avant l'arrivée du marché
+  pl.mkt[k] = clamp(Math.round((pl.mkt[k] + (buy ? TRADE.step : -TRADE.step)) * 100) / 100, TRADE.min, TRADE.max);
+  if (!(pl.mktT > G.time)) pl.mktT = G.time + TRADE.back;
+  return 'ok';
+}
+function updateMarkets() {
+  for (const pl of G.pl) {
+    if (!pl.mkt || G.time < pl.mktT) continue;
+    pl.mktT = G.time + TRADE.back;
+    for (const k of TRADE.res) pl.mkt[k] = Math.round((pl.mkt[k] + Math.sign(1 - pl.mkt[k]) * TRADE.step) * 100) / 100;
+  }
+}
+
 /* ----- Placement ----- */
+/* Une porte peut remplacer une muraille du même camp. */
+function wallUnder(t, o, i) { const e = B[t].gate && G.occ[i] ? G.byId.get(G.occ[i]) : null; return e && e.k === 'b' && e.t === 'wall' && e.o === o ? e : null; }
 function canPlace(t, o, tx, ty, strict) {
   const s = B[t].size;
   if (tx < 1 || ty < 1 || tx + s > G.W - 1 || ty + s > G.H - 1) return false;
   for (let y = ty; y < ty + s; y++) for (let x = tx; x < tx + s; x++) {
     const i = idx(x, y);
-    if (G.ter[i] === 1 || G.tree[i] > 0 || G.occ[i]) return false;
+    if (G.ter[i] === 1 || G.tree[i] > 0 || (G.occ[i] && !wallUnder(t, o, i))) return false;
     if (o === G.me && !G.ex[i]) return false;
   }
   if (strict) { // l'IA laisse un couloir libre autour de ses bâtiments
@@ -236,25 +274,55 @@ function canPlace(t, o, tx, ty, strict) {
 function placeBuilding(pl, t, tx, ty) {
   if (!unlocked(pl, B[t]) || !afford(pl, B[t].cost)) return null;
   pay(pl, B[t].cost);
+  const w = wallUnder(t, pl.i, idx(tx, ty));
+  if (w) { w.dead = true; G.dirty = true; G.byId.delete(w.id); setFootprint(w, false); }
   return makeBuilding(t, pl.i, tx, ty, false);
+}
+/* Tracé de muraille : pose les cases libres tant que le bois suffit et répartit les citoyens le long du chantier. */
+function placeLine(pl, t, tiles, units) {
+  const out = [];
+  for (const [tx, ty] of tiles) {
+    if (!canPlace(t, pl.i, tx, ty, false)) continue;
+    const b = placeBuilding(pl, t, tx, ty); if (!b) break;
+    out.push(b);
+  }
+  const vills = units.filter(u => u.t === 'villager');
+  if (out.length) vills.forEach((u, k) => cmdBuild([u], out[Math.floor(k * out.length / vills.length)]));
+  return out;
 }
 
 /* ----- Commandes ----- */
 function clearTask(u) {
   if (u.gt && u.gt.kind === 'ent') { const f = G.byId.get(u.gt.id); if (f && f.farmer === u.id) f.farmer = 0; }
   u.gt = null; u.sub = null; u.tgt = 0; u.path = null; u.stuck = 0; u.stuckT = 0; u.lastX = u.x; u.lastY = u.y;
-  u.amove = false; u.dest = null; u.cmd = false; u.resume = null;
+  u.amove = false; u.dest = null; u.cmd = false; u.resume = null; u.breach = 0; u.brk = false; u.then = 0;
+}
+/* Cases libres autour d'un point, sans traverser d'obstacle (portes comprises) */
+function floodTiles(x, y, n) {
+  const s = nearestFree(clamp((x / T) | 0, 0, G.W - 1), clamp((y / T) | 0, 0, G.H - 1), 10); if (!s) return [];
+  const q = [s], seen = new Set([idx(s[0], s[1])]);
+  for (let h = 0; h < q.length && q.length < n; h++) for (let k = 0; k < 4; k++) {
+    const nx = q[h][0] + DIRS[k][0], ny = q[h][1] + DIRS[k][1]; if (!inb(nx, ny)) continue;
+    const i = idx(nx, ny); if (G.blk[i] || seen.has(i)) continue;
+    seen.add(i); q.push([nx, ny]);
+  }
+  return q;
 }
 function formation(units, x, y) {
   const n = units.length; if (n === 1) return [[x, y]];
   let maxR = 7; for (const u of units) maxR = Math.max(maxR, U[u.t].r);
   const sp = Math.max(18, maxR * 2.3); const cols = Math.ceil(Math.sqrt(n)); const rows = Math.ceil(n / cols);
   const slots = [];
+  // près d'une muraille, le groupe reste du côté visé au lieu de déborder de l'autre
+  const walled = G.blds.some(b => !b.dead && B[b.t].wall); let fill = null, fi = 0;
   for (let i = 0; i < n; i++) {
     const r = Math.floor(i / cols), c = i % cols;
     let sx = x + (c - (cols - 1) / 2) * sp, sy = y + (r - (rows - 1) / 2) * sp;
     const tx = clamp((sx / T) | 0, 0, G.W - 1), ty = clamp((sy / T) | 0, 0, G.H - 1);
-    if (G.blk[idx(tx, ty)]) { const f = nearestFree(tx, ty, 4); if (f) { sx = f[0] * T + T / 2; sy = f[1] * T + T / 2; } }
+    if (walled && (G.blk[idx(tx, ty)] || !los(G.blk, x, y, sx, sy, 2))) {
+      fill = fill || floodTiles(x, y, n);
+      if (fill.length) { const f = fill[fi++ % fill.length]; sx = f[0] * T + T / 2; sy = f[1] * T + T / 2; }
+    } else if (G.blk[idx(tx, ty)]) { const f = nearestFree(tx, ty, 4); if (f) { sx = f[0] * T + T / 2; sy = f[1] * T + T / 2; } }
     slots.push([sx, sy]);
   }
   // attribution gloutonne : chaque unité prend la case libre la plus proche
@@ -284,6 +352,7 @@ function canTarget(u, t) {
   return true;
 }
 function setAttack(u, t, cmd) {
+  u.breach = 0; u.brk = false; u.then = 0;
   u.st = 'attack'; u.tgt = t.id; u.cmd = !!cmd; u.path = null; u.repT = 0; u.stuck = 0; u.stuckT = 0; u.lastX = u.x; u.lastY = u.y;
 }
 function cmdAttack(units, t) {
@@ -379,14 +448,13 @@ function cmdStop(units) { for (const u of units) { if (!u || u.dead) continue; c
 /* Recherche de ressources */
 function findResource(o, type, x, y, maxR, avoid, from) {
   const cx = clamp((x / T) | 0, 0, G.W - 1), cy = clamp((y / T) | 0, 0, G.H - 1);
-  ensureComp();
-  const c = from ? compAt(from.x, from.y) : compAt(x, y);
+  const team = G.pl[o].team, c = from ? compAt(from.x, from.y, team) : compAt(x, y, team);
   if (type === 'wood') {
     let best = null, bd = 1e9;
     for (let r = 0; r <= maxR; r++) {
       forRing(cx, cy, r, (tx, ty) => {
         if (!inb(tx, ty)) return; const i = idx(tx, ty);
-        if (G.tree[i] <= 0 || !treeReachable(tx, ty) || !rectReachable(tx, ty, 1, 1, c)) return;
+        if (G.tree[i] <= 0 || !treeReachable(tx, ty) || !rectReachable(tx, ty, 1, 1, c, team)) return;
         if (avoid && avoid.kind === 'tree' && avoid.tx === tx && avoid.ty === ty) return;
         const d = Math.hypot(tx * T + 16 - x, ty * T + 16 - y);
         if (d < bd) { bd = d; best = { kind: 'tree', tx, ty }; }
@@ -401,7 +469,7 @@ function findResource(o, type, x, y, maxR, avoid, from) {
     if (type === 'gold' ? e.t !== 'gold' : e.t !== 'berry') continue;
     if (avoid && avoid.kind === 'ent' && avoid.id === e.id) continue;
     const d = distToRect(x, y, e.tx, e.ty, e.size);
-    if (d < bd && rectReachable(e.tx, e.ty, e.size, e.size, c)) { bd = d; best = { kind: 'ent', id: e.id }; }
+    if (d < bd && rectReachable(e.tx, e.ty, e.size, e.size, c, team)) { bd = d; best = { kind: 'ent', id: e.id }; }
   }
   if (type === 'food') for (const b of G.blds) {
     if (b.dead || b.o !== o || b.t !== 'farm' || !b.built) continue;
@@ -412,11 +480,13 @@ function findResource(o, type, x, y, maxR, avoid, from) {
   }
   return best;
 }
-function nearestDrop(o, x, y) {
+/* from : citoyen qui rapporte ; les dépôts qu'il ne peut pas atteindre (derrière un mur) passent en dernier */
+function nearestDrop(o, x, y, from) {
+  const team = G.pl[o].team, c = from ? compAt(from.x, from.y, team) : 0;
   let best = null, bd = 1e12;
   for (const b of G.blds) {
     if (b.dead || b.o !== o || !b.built || !B[b.t].drop) continue;
-    const d = distToRect(x, y, b.tx, b.ty, b.size);
+    const d = distToRect(x, y, b.tx, b.ty, b.size) + (rectReachable(b.tx, b.ty, b.size, b.size, c, team) ? 0 : 1e6);
     if (d < bd) { bd = d; best = b; }
   }
   return best;

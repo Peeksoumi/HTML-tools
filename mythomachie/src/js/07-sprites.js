@@ -150,6 +150,8 @@ function drawBuildingArt(c, t, style, col, fx, fy) {
     R_(c, x - 4, y - 14, 8, 7, col); C_(c, x, y - 18, 3, '#d9b46a');
     return;
   }
+  if (t === 'wall' || t === 'gate') { drawWallArt(c, t, style, col, fx, fy, 6, false); return; }
+  if (t === 'market') { drawMarketArt(c, style, col, fx, fy); return; }
   if (style === 'greek') {
     if (t === 'house') {
       shadowBox(c, fx + 8, fy + 16, 48, 40, 24);
@@ -306,6 +308,89 @@ function drawBuildingArt(c, t, style, col, fx, fy) {
     }
   }
 }
+/* Marché : place dallée, deux étals à auvent rayé aux couleurs du camp, jarres, sacs et caisses */
+function drawMarketArt(c, style, col, fx, fy) {
+  const S = STY[style], e = S.edge;
+  shadowBox(c, fx + 6, fy + 18, 82, 68, 20);
+  flatBox(c, fx + 4, fy + 12, 88, 80, 3, S.stone, S.stoneTop, e);
+  for (let k = 1; k < 5; k++) { L_(c, fx + 4 + k * 17.6, fy + 10, fx + 4 + k * 17.6, fy + 88, 'rgba(70,50,30,0.16)', 1); L_(c, fx + 5, fy + 9 + k * 16, fx + 91, fy + 9 + k * 16, 'rgba(70,50,30,0.16)', 1); }
+  const stall = (x, y, w, goods) => {
+    for (const px of [x + 2, x + w - 2]) L_(c, px, y - 4, px, y - 28, '#5b4128', 2.2);
+    for (const px of [x + 2, x + w - 2]) L_(c, px, y + 10, px, y - 16, '#5b4128', 2.2);
+    R_(c, x + 1, y - 2, w - 2, 11, S.wallD, e); R_(c, x + 1, y - 5, w - 2, 4, '#b88d55', e);
+    goods.forEach((g, i) => { for (let k = 0; k < 3; k++) C_(c, x + 7 + i * 11 + k * 3, y - 6 - (k % 2) * 1.5, 2.3, g, 'rgba(0,0,0,0.3)', 0.5); });
+    const n = 6, sw = (w + 6) / n;
+    for (let k = 0; k < n; k++) {
+      const a = x - 3 + k * sw, f = k % 2 ? '#f3ead6' : col;
+      P_(c, [a, y - 17, a + sw, y - 17, x + 2 + (k + 1) * (w - 4) / n, y - 31, x + 2 + k * (w - 4) / n, y - 31], f, 'rgba(40,25,15,0.35)', 0.6);
+      c.beginPath(); c.arc(a + sw / 2, y - 17, sw / 2, 0, Math.PI); c.fillStyle = f; c.fill();
+    }
+  };
+  stall(fx + 9, fy + 40, 36, ['#c0392b', '#e0a93a', '#7fa63a']);
+  stall(fx + 52, fy + 40, 34, ['#d98a3a', '#8e3dbf', '#e8dcc0']);
+  stall(fx + 28, fy + 78, 42, ['#e3b23c', '#c0392b', '#7fa63a']);
+  for (const [x, y] of [[fx + 13, fy + 84], [fx + 21, fy + 87]]) { E_(c, x, y - 5, 3.8, 5.6, '#c0703a'); R_(c, x - 1.5, y - 12, 3, 3, '#a45d2f'); }
+  R_(c, fx + 77, fy + 74, 11, 10, '#9b7a4a', e); L_(c, fx + 77, fy + 79, fx + 88, fy + 79, 'rgba(50,30,10,0.5)', 1);
+  E_(c, fx + 82, fy + 71, 5, 4, '#d8c79a');
+  banner(c, fx + 48, fy + 16, 40, col);
+}
+/* Murailles et portes : le dessin dépend des cases voisines. Bits de m : 1 N, 2 E, 4 O, 8 S, 16 NE, 32 SE, 64 SO, 128 NO */
+const WALL_NB = [[0, -1, 1], [1, 0, 2], [-1, 0, 4], [0, 1, 8], [1, -1, 16], [1, 1, 32], [-1, 1, 64], [-1, -1, 128]];
+function wallMask(tx, ty, o, extra) {
+  const at = (x, y) => { if (!inb(x, y)) return false; const i = idx(x, y); if (extra && extra.has(i)) return true; const e = G.occ[i] ? G.byId.get(G.occ[i]) : null; return !!e && e.k === 'b' && B[e.t].wall && e.o === o; };
+  let m = 0; for (const [dx, dy, b] of WALL_NB) if (at(tx + dx, ty + dy)) m |= b;
+  // une diagonale déjà reliée par une case droite ne se dessine pas
+  if (m & 3) m &= ~16; if (m & 10) m &= ~32; if (m & 12) m &= ~64; if (m & 5) m &= ~128;
+  return m;
+}
+function drawWallArt(c, t, style, col, fx, fy, m, open) {
+  const S = STY[style], e = S.edge, h = 20, cx = fx + 16, cy = fy + 18, wood = style === 'norse';
+  const face = wood ? S.wall : style === 'greek' ? S.stone : S.wall, top = wood ? '#a07a50' : S.stoneTop;
+  // pan de mur du centre vers le bord (dx, dy) ; face visible au sud, dessus clair, créneaux ou pieux
+  const arm = (dx, dy, x0, y0) => {
+    const x1 = fx + 16 + dx * 16, y1 = cy + dy * 16, l = Math.hypot(x1 - x0, y1 - y0); if (l < 1) return;
+    let nx = -(y1 - y0) / l * 5.5, ny = (x1 - x0) / l * 5.5; if (ny < 0) { nx = -nx; ny = -ny; }
+    if (ny > 0.5) {
+      P_(c, [x0 + nx, y0 + ny - h, x1 + nx, y1 + ny - h, x1 + nx, y1 + ny, x0 + nx, y0 + ny], shade(face, -0.1), e, 0.8);
+      const n = 3; for (let k = 1; k < n; k++) { const x = x0 + (x1 - x0) * k / n + nx, y = y0 + (y1 - y0) * k / n + ny; L_(c, x, y - h + 1, x, y - 1, 'rgba(40,25,12,0.28)', 0.9); }
+      if (!wood) L_(c, x0 + nx, y0 + ny - h * 0.5, x1 + nx, y1 + ny - h * 0.5, 'rgba(40,25,12,0.22)', 0.8);
+    } else P_(c, [x0 - nx, y1 - h, x0 + nx, y1 - h, x0 + nx, y1, x0 - nx, y1], shade(face, -0.14), null);
+    P_(c, [x0 + nx, y0 + ny - h, x1 + nx, y1 + ny - h, x1 - nx, y1 - ny - h, x0 - nx, y0 - ny - h], top, e, 0.8);
+    for (const f of [0.35, 0.8]) {
+      const x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f - h;
+      if (wood) P_(c, [x - 2.4, y + 2, x + 2.4, y + 2, x + 2.4, y - 3, x, y - 7, x - 2.4, y - 3], S.wall, e, 0.7);
+      else { R_(c, x - 2.6, y - 4, 5.2, 5, face, e, 0.7); if (style === 'egypt') R_(c, x - 2.6, y - 1, 5.2, 1.4, S.trim); }
+    }
+  };
+  const pillar = (x, y, w, ph) => {
+    R_(c, x - w / 2, y - ph - 5, w, 11, top, e, 0.9); R_(c, x - w / 2, y + 6 - ph, w, ph, face, e, 0.9);
+    if (wood) { for (let k = 0; k < 3; k++) { const a = x - w / 2 + k * w / 3; P_(c, [a, y + 8 - ph, a + w / 3, y + 8 - ph, a + w / 3, y + 2 - ph, a + w / 6, y - 3 - ph, a, y + 2 - ph], '#8d6641', e, 0.7); } }
+    else { for (const k of [-1, 1]) R_(c, x + k * w * 0.3 - 2.2, y + 2 - ph, 4.4, 5, face, e, 0.7); L_(c, x - w / 2 + 1, y + 6 - ph * 0.45, x + w / 2 - 1, y + 6 - ph * 0.45, 'rgba(40,25,12,0.25)', 0.8); }
+    if (style === 'egypt') R_(c, x - w / 2, y + 8 - ph, w, 2, S.trim);
+  };
+  const gate = t === 'gate', side = gate && (m & 9) && !(m & 6); // porte dans un mur nord-sud : on la franchit d'est en ouest
+  E_(c, cx + 3, cy + 7, 15, 4, 'rgba(0,0,0,0.18)');
+  const arms = bits => { for (const [dx, dy, b] of WALL_NB) if ((m & b) && bits & b) arm(dx, dy, side ? cx : cx + Math.sign(dx) * (gate ? 12 : 0), side ? cy + Math.sign(dy) * 10 : cy); };
+  arms(1 | 16 | 128); arms(2 | 4);
+  if (!gate) pillar(cx, cy, 13, h + 3);
+  else if (side) {
+    pillar(cx, cy - 10, 13, h + 8);
+    if (!open) { R_(c, cx - 2.5, cy - 9, 5, 18, '#5a3a20', e, 0.8); R_(c, cx - 2.5, cy - 9 - 12, 5, 18, '#7a5330', e, 0.8); }
+    P_(c, [cx - 5, cy - 8 - h - 5, cx + 5, cy - 8 - h - 5, cx + 5, cy + 6 - h - 5, cx - 5, cy + 6 - h - 5], col, e, 0.9);
+    pillar(cx, cy + 9, 13, h + 8);
+  } else {
+    R_(c, cx - 9, cy + 6 - 22, 18, 22, open ? 'rgba(25,16,8,0.72)' : '#6b4526', e, 0.9);
+    if (!open) { L_(c, cx, cy - 15, cx, cy + 5, 'rgba(20,10,4,0.7)', 1.2); for (const y of [cy - 10, cy]) L_(c, cx - 8, y, cx + 8, y, '#2f2a26', 1.6); C_(c, cx - 2.6, cy - 4, 1, '#e0b23e'); C_(c, cx + 2.6, cy - 4, 1, '#e0b23e'); }
+    else for (const k of [-1, 1]) P_(c, [cx + k * 9, cy - 16, cx + k * 5.5, cy - 13, cx + k * 5.5, cy + 9, cx + k * 9, cy + 6], '#7a5330', e, 0.7);
+    pillar(cx - 12, cy, 8, h + 10); pillar(cx + 12, cy, 8, h + 10);
+    R_(c, cx - 13, cy - h - 5, 26, 6, face, e, 0.9); R_(c, cx - 8, cy - h - 4, 16, 4, col);
+  }
+  arms(64 | 32 | 8);
+}
+function wallSprite(t, style, col, m, open) {
+  const top = BLD_H[t] + 14;
+  return sprite('w:' + t + ':' + style + ':' + col + ':' + m + (open ? 'o' : ''), T + 20, T + top + 8, c => drawWallArt(c, t, style, col, 10, top, m, open));
+}
 function bldSprite(t, style, col) {
   const s = B[t].size * T, top = BLD_H[t] + 14;
   return sprite('b:' + t + ':' + style + ':' + col, s + 20, s + top + 8, c => drawBuildingArt(c, t, style, col, 10, top));
@@ -375,6 +460,53 @@ function drawUnitBody(c, u, col, style, ghost) {
     const pull = atk * 3;
     c.beginPath(); c.arc(4, -13, 8, -1.2, 1.2); c.strokeStyle = '#7a4f28'; c.lineWidth = 1.8; c.stroke();
     L_(c, 4 + Math.cos(-1.2) * 8, -13 + Math.sin(-1.2) * 8, 4 - pull, -13, '#ede4cc', 0.7); L_(c, 4 - pull, -13, 4 + Math.cos(1.2) * 8, -13 + Math.sin(1.2) * 8, '#ede4cc', 0.7);
+  } else if (t === 'peltast') {
+    legs(c, 1, walk, '#4a3a2a');
+    for (const k of [0, 1]) L_(c, -7 - k * 1.6, -5, -3 - k * 1.6, -25, '#8a6238', 1.1); // javelots de réserve
+    torso(c, 1, shade(col, 0.05), 'rgba(40,30,20,0.5)'); P_(c, [-4, -14, 4, -8, 4, -6, -4, -12], '#6b4a2b');
+    headC(c, 1, skin); c.beginPath(); c.arc(0.4, -17.6, 3.5, Math.PI * 1.05, Math.PI * 1.98); c.fillStyle = HAIR[style]; c.fill();
+    L_(c, -3, -18.6, 3.9, -18.6, col, 1.5);
+    const th = atk * 6; L_(c, -5 + th, -19 - atk * 2, 11 + th, -22 + atk * 3, '#7a5530', 1.4); P_(c, [11 + th, -23 + atk * 3, 15 + th, -22 + atk * 3.6, 11 + th, -20.6 + atk * 3], '#c9ccd0');
+    c.beginPath(); c.arc(4.4, -9.5, 5, 0.45, Math.PI * 2 - 0.45 - 1.2); c.closePath(); c.fillStyle = style === 'egypt' ? '#d9c7a1' : '#a9793f'; c.fill(); c.strokeStyle = 'rgba(40,25,10,0.6)'; c.lineWidth = 0.8; c.stroke(); // pelta en croissant
+    C_(c, 4, -9.6, 1.9, col);
+  } else if (t === 'priest') {
+    const robe = { greek: '#f3ede0', norse: '#dfe6ea', egypt: '#fbf6e8' }[style], sw = walk * 0.8;
+    P_(c, [-4, -13.5, 4, -13.5, 6 + sw, -0.5, -6 + sw, -0.5], robe, 'rgba(60,45,30,0.55)', 0.8);
+    L_(c, -1.5, -12, -2.4 + sw, -1.5, 'rgba(90,70,50,0.3)', 0.9); L_(c, 2, -12, 2.6 + sw, -1.5, 'rgba(90,70,50,0.3)', 0.9);
+    P_(c, [-4, -13.5, -1, -13.5, 3.4, -5, 1, -5], col); L_(c, -4.6, -7.6, 4.8, -7.6, '#e0b23e', 1.2);
+    headC(c, 1, skin);
+    if (style === 'greek') { c.beginPath(); c.arc(0.4, -17.4, 3.6, Math.PI * 1.02, Math.PI * 1.98); c.fillStyle = '#d8d2c6'; c.fill(); for (let k = 0; k < 5; k++) E_(c, -2.8 + k * 1.6, -19.6 - (k === 2 ? 0.5 : 0), 1.1, 0.8, '#6f9a45'); }
+    else if (style === 'norse') { P_(c, [-3.6, -17, 0.4, -23.5, 4.4, -17, 3.2, -16.6, 0.4, -18.4, -2.6, -16.6], shade(col, -0.2)); P_(c, [0, -14.6, 4, -14.6, 2.4, -9.5], '#e7e2d8'); }
+    else L_(c, -2.6, -17.6, 3.6, -17.6, '#e0b23e', 1.2);
+    const lift = atk * 3; L_(c, 7, 0 - lift, 7, -25 - lift, '#8a6a3a', 1.5);
+    if (style === 'greek') { C_(c, 7, -27 - lift, 2.6, null, '#e8c45a', 1.3); } else if (style === 'norse') { P_(c, [7, -31 - lift, 9.4, -26 - lift, 7, -23 - lift, 4.6, -26 - lift], '#8ff0e0', '#4a8a86', 0.7); }
+    else { C_(c, 7, -28 - lift, 2.1, null, '#e8c45a', 1.3); L_(c, 4.4, -25 - lift, 9.6, -25 - lift, '#e8c45a', 1.4); }
+    if (atk > 0.2) C_(c, 7, -27 - lift, 5, 'rgba(255,240,170,' + (atk * 0.45).toFixed(2) + ')');
+  } else if (t === 'champion') {
+    const s = 1.18, metal = { greek: '#c99a3f', norse: '#a3abb3', egypt: '#d8b45a' }[style], th = atk * 1.7;
+    P_(c, [-3 * s, -14 * s, 1 * s, -14 * s, -3.5 * s - walk, -1.5, -8.5 * s - walk, -2.5], shade(col, -0.18), 'rgba(0,0,0,0.35)', 0.7); // cape
+    legs(c, s, walk, '#6d5640'); for (const k of [-1, 1]) R_(c, k * 1.9 * s - 1.4, -4.4 * s, 2.8, 3.6, metal);
+    torso(c, s, metal, 'rgba(40,30,20,0.6)'); L_(c, 0, -13.4 * s, 0, -8.4 * s, 'rgba(60,40,15,0.45)', 0.9); R_(c, -4 * s, -8.4 * s, 8 * s, 3 * s, col);
+    C_(c, -4.2 * s, -12.4 * s, 2.6, shade(metal, 0.2), 'rgba(40,30,20,0.5)', 0.7);
+    headC(c, s, skin); helmet(c, s, style, col, 'hoplite');
+    if (style === 'norse') for (const k of [-1, 1]) P_(c, [0.4 * s + k * 3.4 * s, -17.4 * s, 0.4 * s + k * 7.4 * s, -23.5 * s, 0.4 * s + k * 2.8 * s, -20 * s], '#f1f4f8', 'rgba(40,40,50,0.6)', 0.6); // casque ailé
+    else if (style === 'egypt') for (const k of [0, 1]) E_(c, -0.6 * s + k * 2.2 * s, -24 * s, 1.1 * s, 3.6 * s, k ? shade(col, 0.25) : col); // double plume
+    c.save(); c.translate(4.6 * s, -11 * s); c.rotate(-0.5 + th);
+    if (style === 'norse') { L_(c, 0, 4, 0, -15, '#6b4a2b', 2); P_(c, [0, -15, 7, -17, 8.5, -11, 6.5, -6, 0, -9], '#c3cad3', 'rgba(40,40,50,0.6)', 0.7); }
+    else if (style === 'egypt') { L_(c, 0, 4, 0, -7, '#8a6a3a', 2.4); c.beginPath(); c.moveTo(0, -6); c.quadraticCurveTo(8, -9, 3, -18); c.strokeStyle = '#d5dbe0'; c.lineWidth = 2.6; c.stroke(); }
+    else { P_(c, [-1.7, -1, 1.7, -1, 1.4, -15, 0, -18, -1.4, -15], '#d5dbe0', 'rgba(40,40,50,0.6)', 0.7); L_(c, -3.4, -1, 3.4, -1, '#8a6a3a', 1.8); L_(c, 0, 0, 0, 3.6, '#5a3d22', 1.8); }
+    c.restore();
+    shieldDisc(c, -2.6 * s, -8.6 * s, 5, col, metal);
+  } else if (t === 'catapult') {
+    // le bras se détend au tir (atkAnim), puis revient au repos
+    const a = 1.74 + atk * 1.7;
+    C_(c, -9, -4, 4, '#4a321e'); C_(c, 9, -4, 4, '#4a321e'); C_(c, -9, -4, 1.5, '#9a7a4a'); C_(c, 9, -4, 1.5, '#9a7a4a');
+    R_(c, -14, -10, 28, 5, '#7b5634', 'rgba(30,15,5,0.6)', 0.8); L_(c, -13, -7.5, 13, -7.5, 'rgba(40,22,8,0.4)', 0.8);
+    P_(c, [0, -10, 9, -10, 6.4, -22, 3.4, -22], '#5e4026', 'rgba(30,15,5,0.6)', 0.8); R_(c, 1.4, -24, 7, 3, '#8a5d36', 'rgba(30,15,5,0.6)', 0.7);
+    c.save(); c.translate(1, -10); c.rotate(a);
+    L_(c, 0, 0, 0, 18, '#8a5d36', 2.8); E_(c, 0, 19, 4, 2.6, '#4a321e'); if (atk < 0.1) C_(c, 0, 18, 2.9, '#9a9184', 'rgba(40,35,30,0.6)', 0.7);
+    c.restore();
+    P_(c, [8, -10, 14, -10, 14, -17, 8, -14.5], col, 'rgba(0,0,0,0.35)', 0.7);
   } else if (t === 'cavalier') {
     const hc = ['#6b4423', '#8a5a35', '#3b2a1e', '#cfc2a6'][(u.id || 0) % 4];
     const g = walk * 3;

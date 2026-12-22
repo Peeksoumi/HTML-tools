@@ -61,6 +61,10 @@ function aiEconomy(ai, pl, D) {
   // rééquilibrage selon les stocks
   if (G.time > ai.rebT) {
     ai.rebT = G.time + 15;
+    if ((I.blds.market || []).some(b => b.built)) for (const k of TRADE.res) { // marché : l'excédent contre ce qui manque
+      if (pl.res[k] > 500 && pl.res.gold < 250) trade(pl, k, false);
+      else if (pl.res[k] < 80 && pl.res.gold > 500) trade(pl, k, true);
+    }
     const r = pl.res, types = ['food', 'wood', 'gold'].sort((a, b) => r[a] - r[b]);
     const hi = types[2];
     if (r[hi] > 450) for (const lo of [types[0], types[1]]) {
@@ -113,8 +117,8 @@ function aiFindRes(ai, pl, type, v) {
     return null;
   }
   let best = null, bd = 1e12;
-  ensureComp(); const vc = compAt(v.x, v.y);
-  for (const e of G.ress) { if (e.dead || e.t !== 'gold') continue; const d = Math.hypot(e.x - hx, e.y - hy); if (d < bd && rectReachable(e.tx, e.ty, e.size, e.size, vc)) { bd = d; best = e; } }
+  const team = pl.team, vc = compAt(v.x, v.y, team);
+  for (const e of G.ress) { if (e.dead || e.t !== 'gold') continue; const d = Math.hypot(e.x - hx, e.y - hy); if (d < bd && rectReachable(e.tx, e.ty, e.size, e.size, vc, team)) { bd = d; best = e; } }
   if (best && bd < 32 * T) { aiMaybeStore(ai, pl, best.x, best.y); return { spec: { kind: 'ent', id: best.id } }; }
   return null;
 }
@@ -165,6 +169,7 @@ function aiBuild(ai, pl, D) {
   if (n('temple') < 1 && t > 160 * slow) plan.push('temple');
   if (n('barracks') < D.barracks && t > 420) plan.push('barracks');
   if (n('tower') < D.towers && t > 330) plan.push('tower');
+  if (pl.diff !== 'easy' && n('market') < 1 && t > 560) plan.push('market');
   if (pl.diff !== 'easy' && n('temple') < 2 && t > 620) plan.push('temple');
   if (pl.diff === 'hard' && n('city') < 2 && t > 900 && I.vill.length > 24) plan.push('city');
   for (const k of plan) {
@@ -206,17 +211,18 @@ function mergeReserve(a, b) { if (!a) return b; if (!b) return a; const r = Obje
 function centroid(arr) { let x = 0, y = 0; for (const u of arr) { x += u.x; y += u.y; } return { x: x / arr.length, y: y / arr.length }; }
 function aiPickUnit(ai, pl, D) {
   const I = ai.I;
-  if (unlocked(pl, U.ram) && (I.counts.ram || 0) < (G.time > 900 ? 3 : 2) && I.mil.length >= 8 && G.time > 480 && Math.random() < 0.3 && afford(pl, U.ram.cost)) return 'ram';
+  const siege = Math.random() < 0.5 ? 'ram' : 'catapult';
+  if (unlocked(pl, U[siege]) && (I.counts.ram || 0) + (I.counts.catapult || 0) < (G.time > 900 ? 3 : 2) && I.mil.length >= 8 && G.time > 480 && Math.random() < 0.3 && afford(pl, U[siege].cost)) return siege;
   let w;
-  if (!D.counters) w = { hoplite: 1, archer: 1, cavalier: 0.7 };
+  if (!D.counters) w = { hoplite: 1, archer: 1, peltast: 0.5, cavalier: 0.7, champion: 1 };
   else {
-    let inf = 0, arch = 0, cav = 0, myth = 0;
+    let inf = 0, arch = 0, skir = 0, cav = 0, myth = 0;
     for (const u of G.units) {
       if (u.dead || !isEnemy(pl.i, u.o) || G.pl[u.o].defeated) continue;
-      const c = U[u.t].cls; if (c === 'inf') inf++; else if (c === 'arch') arch++; else if (c === 'cav') cav++; else if (c === 'myth') myth++;
+      const c = U[u.t].cls; if (c === 'inf') inf++; else if (c === 'arch') arch++; else if (c === 'skir') skir++; else if (c === 'cav') cav++; else if (c === 'myth') myth++;
     }
-    const tot = inf + arch + cav + myth + 2;
-    w = { hoplite: 1 + 3 * cav / tot + myth / tot, archer: 1 + 3 * inf / tot, cavalier: 0.7 + 3 * arch / tot };
+    const tot = inf + arch + skir + cav + myth + 2;
+    w = { hoplite: 1 + 3 * cav / tot + myth / tot, archer: 1 + 3 * inf / tot, peltast: 0.4 + 2.5 * arch / tot, cavalier: 0.7 + 3 * (arch + skir) / tot, champion: 1 + 1.5 * (inf + cav) / tot };
   }
   const keys = Object.keys(w).filter(k => unlocked(pl, U[k]) && afford(pl, U[k].cost)); if (!keys.length) return null;
   let s = 0; for (const k of keys) s += w[k];
@@ -227,7 +233,7 @@ function aiPickUnit(ai, pl, D) {
 function aiPickTarget(ai, pl, x, y) {
   let best = null, bd = 1e18;
   for (const b of G.blds) {
-    if (b.dead || !isEnemy(pl.i, b.o) || G.pl[b.o].defeated) continue;
+    if (b.dead || B[b.t].wall || !isEnemy(pl.i, b.o) || G.pl[b.o].defeated) continue;
     let d = Math.hypot(b.x - x, b.y - y);
     if (!G.pl[b.o].ai) d *= 0.8;
     if (b.t === 'tower') d *= 1.25;
@@ -255,6 +261,7 @@ function aiMilitary(ai, pl, D) {
     if (!b.built || b.q.length >= 1) continue;
     const nM = I.counts[mt] || 0;
     if (nM < Math.min(4, 1 + Math.floor(I.mil.length / 6)) && pl.res.foi >= U[mt].cost.foi + 25 && afford(pl, U[mt].cost, reserve)) enqueue(b, 'u', mt);
+    else if ((I.counts.priest || 0) < Math.min(4, Math.floor(I.mil.length / 8)) && afford(pl, U.priest.cost, reserve)) enqueue(b, 'u', 'priest');
   }
   ai.wave = ai.wave.filter(id => { const u = G.byId.get(id); return u && !u.dead; });
   // défense

@@ -5,8 +5,10 @@ bâtir une cité, récolter nourriture, bois et or, former une armée et invoque
 Seul, le jeu fonctionne hors ligne ; en ligne, jusqu'à 4 camps (joueurs et ordinateurs) s'affrontent via le serveur de jeu du site.
 
 - Dieux : Zeus (Cyclope ; Foudre, Égide), Odin (Valkyrie ; Fimbulvetr, Einherjar), Râ (Phénix ; Soleil ardent, Bénédiction).
-- Unités : citoyen, hoplite, archer, cavalier, bélier, créature du dieu. Cycle : hoplite › cavalier › archer › hoplite.
-- Trois âges (Fondations, Cités, Prodiges) : le passage se recherche à la Cité et débloque Temple, Tour, Cavalier, Bélier, second pouvoir divin et recherches.
+- Unités : citoyen, hoplite, archer, peltaste (contre les archers), cavalier, champion, prêtre (soins), bélier, catapulte, créature du dieu. Cycle : hoplite › cavalier › archer › hoplite. Population : 150 au maximum.
+- Murailles (tracées d'un geste) et portes, ouvertes au camp et à ses alliés seulement ; une armée perce les murs qui enferment sa cible.
+- Marché : échange nourriture et bois contre de l'or, à un cours qui bouge à chaque échange.
+- Trois âges (Fondations, Cités, Prodiges) : le passage se recherche à la Cité et débloque Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre (âge II), Champion, Bélier, Catapulte, second pouvoir divin (âge III) et recherches.
 - Réglages : 1 à 3 adversaires, 3 difficultés, 3 tailles de carte. Sauvegarde automatique dans le navigateur.
 - En ligne : salon à code de 4 lettres ou lien d'invitation (`…/mythomachie/#CODE`, partagé par la feuille de partage du téléphone), mode « chacun pour soi » ou « ensemble contre l'IA », discussion, reprise après rechargement ou coupure (l'ordinateur prend le relais au-delà de 45 s). Un salon garde 30 min la place d'un joueur déconnecté (le temps d'envoyer le lien) ; l'hôte absent plus de 5 min cède sa place.
 - Contrôles au doigt (toucher, glisser, pincer, appui long) et à la souris / clavier.
@@ -29,11 +31,13 @@ envoi 10 fois par seconde à chaque joueur de ce que voit son équipe (WebSocket
 
 - Points d'accès : WebSocket `/mythomachie/ws`, état `GET /mythomachie/api/status` ; écoute sur `127.0.0.1:8093` (variable `PORT`), derrière nginx.
 - Sur le VPS : service systemd `mythomachie` (utilisateur dynamique, non root) ; il redémarre seul quand son code change et qu'aucune partie n'est en cours.
+- `NET_VERSION` (`src/js/06-net.js`) : à augmenter à chaque ajout d'unité ou de bâtiment ; le serveur refuse les pages d'une autre version, avec un message.
 - En local : `node server/server.js`, puis dans la console du navigateur `localStorage.setItem('mythomachie.serveur', 'ws://127.0.0.1:8093/mythomachie/ws')`.
 
 ## Tests
 
 - `node tests/sim_test.js` : partie IA contre IA de 20 minutes sans navigateur (cohérence, vagues d'attaque, récolte, passages d'âge).
-- `python3 tests/smoke.py` : Playwright + Chrome (règles du dépôt, sélection et désélection, clic sur un bâtiment, âges verrouillés puis débloqués, partie accélérée, sauvegarde, téléchargement).
+- `node tests/regles_test.js` : règles du moteur sans navigateur (population, portes, étanchéité des murs, brèches, marché, troupes, ordres en ligne, charge à 4 × 150 unités).
+- `python3 tests/smoke.py` : Playwright + Chrome (tracé d'une muraille, marché, règles du dépôt, sélection et désélection, clic sur un bâtiment, âges verrouillés puis débloqués, partie accélérée, sauvegarde, téléchargement).
 - `node server/test_server.js` : serveur local + clients WebSocket (salon, lancement, ordres, brouillard, discussion, reprise, salon gardé quand l'hôte se déconnecte).
 - `python3 tests/online_test.py` : partie en ligne de bout en bout dans trois navigateurs (ordinateur, téléphone, onglet déjà ouvert) : invitation, connexion muette, désélection et sélection au doigt, rechargement, salon disparu.

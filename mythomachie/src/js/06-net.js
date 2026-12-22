@@ -1,6 +1,8 @@
 /* ===== Jeu en ligne : ordres validés et états par joueur (serveur), application des états (navigateur) =====
    Code sans DOM, partagé par la page, le serveur (server/server.js) et les tests. */
+const NET_VERSION = 2; // à augmenter quand une page plus ancienne ne peut plus suivre une partie (nouvelle unité, nouveau bâtiment…)
 const NET_UT = Object.keys(U), NET_BT = Object.keys(B), NET_ST = ['idle', 'move', 'attack', 'gather', 'build'], NET_RT = [null, 'food', 'wood', 'gold'];
+const NET_PK = ['arrow', 'fire', 'jav', 'holy', 'stone'];
 const NET_FX = ['bolt', 'scorch', 'cast', 'dome', 'frost', 'bless', 'summon', 'spawn', 'vanish', 'boom', 'rubble', 'corpse'];
 const NET_FX_LIFE = { bolt: 0.5, scorch: 5, cast: 1.1, dome: 1.4, frost: 6, bless: 1.6, summon: 1.2, spawn: 1, vanish: 0.8, boom: 0.5, rubble: 8, corpse: 5 };
 function netIndex(a) { const m = {}; a.forEach((v, i) => { m[v] = i; }); return m; }
@@ -49,6 +51,12 @@ function applyCmd(o, c) {
       if (b) cmdBuild(own(c[4]).filter(u => u.t === 'villager'), b);
       return !!b;
     }
+    case 'wall': {
+      const tv = teamView(pl.team);
+      const tiles = (Array.isArray(c[1]) ? c[1].slice(0, LINE_MAX) : []).filter(Array.isArray).map(a => [a[0] | 0, a[1] | 0]).filter(([x, y]) => inb(x, y) && tv.ex[idx(x, y)]);
+      return placeLine(pl, 'wall', tiles, own(c[2])).length > 0;
+    }
+    case 'trade': return trade(pl, c[1], !!c[2]) === 'ok';
     case 'train': { const b = ownB(c[1]); if (b && b.built && trainList(b).includes(c[2])) enqueue(b, 'u', c[2]); return true; }
     case 'research': { const b = ownB(c[1]); if (b && b.built && (B[b.t].research || []).includes(c[2])) enqueue(b, 'r', c[2]); return true; }
     case 'unq': { const b = ownB(c[1]); if (b) dequeue(b, c[2] | 0); return true; }
@@ -124,11 +132,11 @@ function netSnapshot(slot, view) {
   }
   for (const p of G.proj) {
     if (p.dead || p.t0 <= view.lastT || (!seen(p.x, p.y) && !seen(p.tx, p.ty))) continue;
-    out.pj.push([Math.round(p.x), Math.round(p.y), p.tid, Math.round(p.tx), Math.round(p.ty), p.kind === 'fire' ? 1 : 0, p.sp]);
+    out.pj.push([Math.round(p.x), Math.round(p.y), p.tid, Math.round(p.tx), Math.round(p.ty), Math.max(0, NET_PK.indexOf(p.kind)), p.sp]);
   }
   out.z = G.zones.map(z => [Math.round(z.x), Math.round(z.y), Math.round(z.r), +z.until.toFixed(1)]);
   out.p = [Math.floor(pl.res.food), Math.floor(pl.res.wood), Math.floor(pl.res.gold), Math.floor(pl.res.foi), pl.popUsed, pl.popCap];
-  out.tech = Object.keys(pl.tech); out.cd = pl.cd;
+  out.tech = Object.keys(pl.tech); out.cd = pl.cd; out.mk = TRADE.res.map(k => pl.mkt[k]);
   out.d = G.pl.map(p => p.defeated ? 1 : 0);
   out.ag = G.pl.map(p => ageOf(p));
   if (G.over) { out.over = 1; out.win = G.winTeam; }
@@ -183,7 +191,7 @@ function netBld(r) {
     setFootprint(b, true);
   } else {
     if (hp < b.hp - 0.5 && b.built) { b.hitT = G.time; if (o === G.me) alertAttacked(b); }
-    if (!b.built && built && o === G.me && !G.netFirst) { H.toast(B[t].name + (B[t].f ? ' terminée' : ' terminé'), 'good'); H.sfx('done'); }
+    if (!b.built && built && o === G.me && t !== 'wall' && !G.netFirst) { H.toast(B[t].name + (B[t].f ? ' terminée' : ' terminé'), 'good'); H.sfx('done'); }
   }
   b.hp = hp; b.mhp = mhp; b.built = !!built; b.prog = prog / 1000; b.farmer = farm ? -1 : 0;
   if (q) b.q = q.map(it => ({ k: it[0], id: it[1], p: it[2] / 1000, blocked: !!it[3], started: true }));
@@ -221,6 +229,7 @@ function netClientSnap(s) {
     const t = {}; for (const k of s.tech) t[k] = true; me.tech = t;
   }
   if (s.cd) me.cd = s.cd;
+  if (s.mk) TRADE.res.forEach((k, i) => { me.mkt[k] = s.mk[i]; });
   if (s.d) s.d.forEach((v, i) => { if (G.pl[i]) G.pl[i].defeated = !!v; });
   if (s.ag) s.ag.forEach((v, i) => { const p = G.pl[i]; if (!p) return; if (!G.netFirst && i !== G.me && v > (p.netAge || 0)) H.toast(p.name + ' entre dans l’' + AGES[v].name + '.', 'info'); p.netAge = v; });
   for (const id of s.rm) netRemove(id);
@@ -230,8 +239,9 @@ function netClientSnap(s) {
   for (const i of s.tg) if (G.tree[i] > 0) { G.tree[i] = 0; G.stump[i] = 1; updBlk(i); H.onTreeGone(i % G.W, (i / G.W) | 0); }
   for (const f of s.fx) netFx(f);
   for (const p of s.pj) {
-    G.proj.push({ x: p[0], y: p[1], sx: p[0], sy: p[1], tid: p[2], tx: p[3], ty: p[4], kind: p[5] ? 'fire' : 'arrow', sp: p[6], d0: Math.max(1, Math.hypot(p[3] - p[0], p[4] - p[1])), dead: false });
-    H.sfxAt(p[5] ? 'fire' : 'arrow', p[0], p[1], 0.7);
+    const kind = NET_PK[p[5]] || 'arrow';
+    G.proj.push({ x: p[0], y: p[1], sx: p[0], sy: p[1], tid: p[2], tx: p[3], ty: p[4], kind, sp: p[6], d0: Math.max(1, Math.hypot(p[3] - p[0], p[4] - p[1])), dead: false });
+    H.sfxAt(PROJ[kind].sfx, p[0], p[1], 0.7);
   }
   G.zones = (s.z || []).map(z => ({ k: 'sun', x: z[0], y: z[1], r: z[2], until: z[3], o: -1 }));
   if (s.over && !G.over) { G.over = true; G.winTeam = s.win; G.endT = G.time; G.revealAll = true; H.onEnd(G.winTeam); }
