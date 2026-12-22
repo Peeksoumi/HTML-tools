@@ -351,13 +351,25 @@ function classer(alt, cote, marge, pas) {
   }
   return r;
 }
+// Altitudes d'une tuile avec un pixel de marge. Demandées en latitude/longitude, calées sur la grille d'origine de l'IGN :
+// en projection de carte, le serveur duplique ou saute des lignes et fausse les pentes. L'interpolation des lignes se fait donc ici.
 async function altitudesIgn(c, signal) {
-  const M = 20037508.342789244, t = 2 * M / 2 ** c.z, p = t / 256, x = c.x * t - M, y = M - c.y * t; // un pixel de marge de chaque côté
-  const rep = await fetch('https://data.geopf.fr/wms-r?' + new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES', STYLES: '', CRS: 'EPSG:3857',
-    BBOX: [x - p, y - t - p, x + t + p, y + p].join(), WIDTH: 258, HEIGHT: 258, FORMAT: 'image/x-bil;bits=32' }), { signal });
+  const n = 2 ** c.z, d = 360 / (256 * n), ouest = c.x * 256 * d - 180 - d;
+  const ligne = r => (90 - Math.atan(Math.sinh(Math.PI * (1 - 2 * (c.y + (r - .5) / 256) / n))) * 180 / Math.PI) / d - .5;
+  const haut = Math.floor(ligne(0)), H = Math.floor(ligne(257)) + 2 - haut;
+  const rep = await fetch('https://data.geopf.fr/wms-r?' + new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES', STYLES: '', CRS: 'EPSG:4326',
+    BBOX: [90 - (haut + H) * d, ouest, 90 - haut * d, ouest + 258 * d].join(), WIDTH: 258, HEIGHT: H, FORMAT: 'image/x-bil;bits=32' }), { signal });
   const b = rep.ok && await rep.arrayBuffer();
-  if (!b || b.byteLength !== 258 * 258 * 4) throw new Error('Altitudes IGN indisponibles');
-  return new Float32Array(b);
+  if (!b || b.byteLength !== 258 * H * 4) throw new Error('Altitudes IGN indisponibles');
+  const a = new Float32Array(b), r = new Float32Array(258 * 258);
+  for (let y = 0; y < 258; y++) {
+    const l = ligne(y) - haut, k = Math.floor(l), f = l - k;
+    for (let x = 0; x < 258; x++) {
+      const u = a[k * 258 + x], v = a[(k + 1) * 258 + x];
+      r[y * 258 + x] = Math.min(u, v) > -1000 ? u + (v - u) * f : -99999;
+    }
+  }
+  return r;
 }
 async function altitudesMonde(c, signal) {
   const rep = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`, { signal });
