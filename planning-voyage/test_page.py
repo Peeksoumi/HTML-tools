@@ -70,6 +70,18 @@ with sync_playwright() as pw:
     page.fill('[data-j="1"] [data-c="depart"]', "14:00")
     assert "après le coucher du soleil" in txt('[data-j="1"] .alerte')
 
+    # Pentes : plans inclinés de pente et d'orientation connues, avec et sans marge ; trou de données signalé
+    classe = lambda deg, az, cote=258, marge=1: page.evaluate('''([deg, az, cote, marge]) => {
+      const g = Math.tan(deg*Math.PI/180), a = az*Math.PI/180, pas = 7, alt = new Float32Array(cote*cote);
+      for (let y=0;y<cote;y++) for (let x=0;x<cote;x++) alt[y*cote+x] = 5000 - g*pas*(x*Math.sin(a) - y*Math.cos(a));
+      const r = classer(alt, cote, marge, pas); return [...new Set(r)] }''', [deg, az, cote, marge])
+    for o in range(8):
+        for i, deg in enumerate((20, 32, 37, 42, 60)):
+            assert classe(deg, o * 45) == classe(deg, o * 45, 256, 0) == [1 + i * 8 + o], (deg, o)
+    assert classe(3, 0) == [0]
+    assert page.evaluate("classer(new Float32Array(258*258).fill(-99999), 258, 1, 7)[0]") == 255
+    assert page.evaluate("lirePentes({mode:'x',incl:[1]})") == page.evaluate("lirePentes()")
+
     # Retirer la trace garde les valeurs
     page.click('[data-j="1"] [data-a="sansTrace"]')
     assert "11,1 km · +600 m · −200 m" in txt('[data-j="1"] .tete')

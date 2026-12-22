@@ -38,6 +38,13 @@
   #map { height:340px; border-radius:12px; border:1px solid var(--bd); margin:0 0 10px; display:grid; place-items:center; color:var(--mut); z-index:0; }
   #map.leaflet-container { display:block; font:inherit; }
   .num { background:var(--c); color:#fff; border:2px solid #fff; border-radius:50%; width:26px; height:26px; display:grid; place-items:center; font:700 12px system-ui,sans-serif; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+  #pentes fieldset { border:0; padding:0; margin:10px 0 0; min-width:0; }
+  #pentes legend { font-size:.82rem; color:var(--mut); padding:0 0 4px; }
+  .puces { display:flex; flex-wrap:wrap; gap:6px; }
+  .puces button { display:flex; align-items:center; gap:6px; padding:6px 10px; font-size:.9rem; }
+  .puces button[aria-pressed=false] { opacity:.6; text-decoration:line-through; }
+  .puces i { width:14px; height:14px; border-radius:4px; background:var(--p); }
+  #infoPentes { margin:8px 0 0; font-size:.85rem; color:var(--mut); }
   .jour { border-left:6px solid var(--c); padding:0; }
   .tete { display:block; width:100%; text-align:left; border:0; background:none; padding:12px; }
   .tete b { display:block; }
@@ -60,7 +67,7 @@
   .impr { display:none; }
   @media print {
     :root { --bg:#fff; --card:#fff; --txt:#000; --mut:#444; --bd:#ccc; --ko:#000; }
-    .liens, #reglages, #map, #cherche, #msg, .fonct, .ligne, .champs, .edit, #ajoutJour, .depot-github, #bandeau-installer { display:none !important; }
+    .liens, #reglages, #map, #pentes, #cherche, #msg, .fonct, .ligne, .champs, .edit, #ajoutJour, .depot-github, #bandeau-installer { display:none !important; }
     .impr { display:block; }
     .ferme .corps { display:block; }
     .jour { break-inside:avoid; }
@@ -98,6 +105,14 @@
     <div id="lieux" class="ligne"></div>
   </form>
   <div id="map">Carte indisponible sans connexion. Le planning reste utilisable.</div>
+  <section id="pentes" class="card" hidden>
+    <label>Pentes sur la carte<select id="modePentes"><option value="">Masquées</option><option value="incl">Colorées par inclinaison</option><option value="orient">Colorées par orientation</option></select></label>
+    <div id="filtresPentes">
+      <fieldset><legend>Inclinaisons affichées</legend><div class="puces" id="puIncl"></div></fieldset>
+      <fieldset><legend>Orientations affichées (côté vers lequel la pente descend)</legend><div class="puces" id="puOrient"></div></fieldset>
+      <p id="infoPentes" role="status"></p>
+    </div>
+  </section>
 
   <div id="jours"></div>
   <button type="button" id="ajoutJour" class="pri">+ Ajouter un jour</button>
@@ -106,9 +121,9 @@
 
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
-    <h3>Fonctionnement</h3><ul><li><b>Temps de marche</b>, étape par étape : 4 km/h à plat, 300 m/h en montée, 500 m/h en descente ; la plus longue des deux durées (distance, dénivelé) plus la moitié de l’autre. « Tranquille » : vitesses × 0,8 ; « Rapide » : × 1,25.</li><li><b>GPX</b> : distance et dénivelé lus dans la trace (variations de moins de 5 m ignorées). Une étape ajoutée est rattachée au point de trace le plus proche.</li><li><b>Nuit</b> : l’arrivée est comparée au coucher du soleil calculé au dernier lieu connu du jour, à l’heure de ton appareil.</li><li><b>Tes données</b> : voyages et traces restent dans ce navigateur. Seuls le texte cherché et la zone de carte affichée partent vers les services ci-dessous.</li></ul>
-    <h3>Sources de données</h3><ul><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
-    <h3>Limites</h3><ul><li>Temps indicatifs, sans les pauses non saisies, la neige, la technicité ni la météo. Sans GPX, distance et dénivelé sont à saisir.</li><li>Sur un aller-retour, une étape peut être rattachée à l’aller plutôt qu’au retour. En fond de vallée, l’ombre arrive avant le coucher du soleil.</li><li>La page du site ne s’ouvre pas sans réseau : avant de partir, fais « Imprimer / PDF ». Effacer les données du navigateur efface les voyages : pense à « Sauvegarder ».</li></ul>
+    <h3>Fonctionnement</h3><ul><li><b>Temps de marche</b>, étape par étape : 4 km/h à plat, 300 m/h en montée, 500 m/h en descente ; la plus longue des deux durées (distance, dénivelé) plus la moitié de l’autre. « Tranquille » : vitesses × 0,8 ; « Rapide » : × 1,25.</li><li><b>GPX</b> : distance et dénivelé lus dans la trace (variations de moins de 5 m ignorées). Une étape ajoutée est rattachée au point de trace le plus proche.</li><li><b>Nuit</b> : l’arrivée est comparée au coucher du soleil calculé au dernier lieu connu du jour, à l’heure de ton appareil.</li><li><b>Pentes</b> : inclinaison et orientation calculées dans la page à partir des altitudes, entre points voisins. Un secteur n’est coloré que s’il passe les deux filtres ; sous 5°, rien n’est affiché.</li><li><b>Tes données</b> : voyages et traces restent dans ce navigateur. Seuls le texte cherché et la zone de carte affichée partent vers les services ci-dessous.</li></ul>
+    <h3>Sources de données</h3><ul><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Altitudes des pentes</b> : IGN (Géoplateforme) en France ; ailleurs, Terrain Tiles (Mapzen, AWS : EU-DEM/Copernicus, SRTM…), moins précises.</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
+    <h3>Limites</h3><ul><li>Temps indicatifs, sans les pauses non saisies, la neige, la technicité ni la météo. Sans GPX, distance et dénivelé sont à saisir.</li><li>Pentes : ordre de grandeur, qui change avec le zoom ; un ressaut court ou une barre peut ne pas apparaître, surtout hors de France. En neige, cela ne remplace pas le bulletin d’avalanche ni l’observation sur place.</li><li>Sur un aller-retour, une étape peut être rattachée à l’aller plutôt qu’au retour. En fond de vallée, l’ombre arrive avant le coucher du soleil.</li><li>La page du site ne s’ouvre pas sans réseau : avant de partir, fais « Imprimer / PDF ». Effacer les données du navigateur efface les voyages : pense à « Sauvegarder ».</li></ul>
   </div>
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
 <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
@@ -150,10 +165,18 @@ function lireVoyage(v) {
   const debut = /^\d{4}-\d\d-\d\d$/.test(v.debut) && !isNaN(new Date(v.debut)) ? v.debut : iso(new Date());
   return { nom: texte(v.nom) || 'Mon voyage', debut, allure: [0.8, 1, 1.25].includes(Number(v.allure)) ? Number(v.allure) : 1, jours: jours.length ? jours : [lireJour()] };
 }
-let S = { voyages: [], actif: 0, fond: '' };
+// Classes de pente [couleur, libellé] ; bornes en degrés dans BORNES. Orientations dans le sens horaire depuis le nord.
+const BORNES = [30, 35, 40, 45];
+const INCL = [['#4ade80', '5–30°'], ['#facc15', '30–35°'], ['#f97316', '35–40°'], ['#dc2626', '40–45°'], ['#9333ea', '45° et +']];
+const ORIENT = [['#2563eb', 'N'], ['#0891b2', 'NE'], ['#16a34a', 'E'], ['#a3a300', 'SE'], ['#f59e0b', 'S'], ['#ea580c', 'SO'], ['#db2777', 'O'], ['#7c3aed', 'NO']];
+function lirePentes(p) {
+  const bools = (t, defaut) => Array.isArray(t) && t.length === defaut.length ? t.map(Boolean) : defaut;
+  return { mode: ['incl', 'orient'].includes(p?.mode) ? p.mode : '', incl: bools(p?.incl, [false, true, true, true, true]), orient: bools(p?.orient, Array(8).fill(true)) };
+}
+let S = { voyages: [], actif: 0, fond: '', pentes: lirePentes() };
 try {
   const lu = JSON.parse(localStorage.getItem(CLE));
-  if (lu && Array.isArray(lu.voyages)) S = { voyages: lu.voyages.map(lireVoyage), actif: nombre(lu.actif) ?? 0, fond: texte(lu.fond) };
+  if (lu && Array.isArray(lu.voyages)) S = { voyages: lu.voyages.map(lireVoyage), actif: nombre(lu.actif) ?? 0, fond: texte(lu.fond), pentes: lirePentes(lu.pentes) };
 } catch (e) { msg('Les voyages enregistrés n’ont pas pu être lus.', true); }
 if (!S.voyages.length) S.voyages.push(lireVoyage());
 if (!S.voyages[S.actif]) S.actif = 0;
@@ -311,6 +334,99 @@ if (window.L) {
     L.popup().setLatLng(e.latlng).setContent(d).openOn(map);
   });
 }
+
+// ---------- Pentes ----------
+// Classe chaque pixel de 256 × 256 : 0 = rien, sinon 1 + inclinaison × 8 + orientation ; 255 = altitude inconnue.
+// alt : grille de côté « cote », dont la tuile commence à « marge » ; pas : taille d'un pixel en mètres.
+function classer(alt, cote, marge, pas) {
+  const r = new Uint8Array(65536);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    const X = x + marge, Y = y + marge, x0 = Math.max(0, X - 1), x1 = Math.min(cote - 1, X + 1), y0 = Math.max(0, Y - 1), y1 = Math.min(cote - 1, Y + 1);
+    const o = alt[Y * cote + x0], e = alt[Y * cote + x1], n = alt[y0 * cote + X], s = alt[y1 * cote + X];
+    if (!(Math.min(o, e, n, s) > -1000)) { r[y * 256 + x] = 255; continue; }
+    const versEst = (o - e) / ((x1 - x0) * pas), versNord = (s - n) / ((y1 - y0) * pas); // sens de la descente
+    const deg = Math.atan(Math.hypot(versEst, versNord)) * 180 / Math.PI;
+    if (deg < 5) continue;
+    r[y * 256 + x] = 1 + BORNES.filter(b => deg >= b).length * 8 + (Math.round(Math.atan2(versEst, versNord) / (Math.PI / 4)) + 8) % 8;
+  }
+  return r;
+}
+async function altitudesIgn(c, signal) {
+  const M = 20037508.342789244, t = 2 * M / 2 ** c.z, p = t / 256, x = c.x * t - M, y = M - c.y * t; // un pixel de marge de chaque côté
+  const rep = await fetch('https://data.geopf.fr/wms-r?' + new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: 'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES', STYLES: '', CRS: 'EPSG:3857',
+    BBOX: [x - p, y - t - p, x + t + p, y + p].join(), WIDTH: 258, HEIGHT: 258, FORMAT: 'image/x-bil;bits=32' }), { signal });
+  const b = rep.ok && await rep.arrayBuffer();
+  if (!b || b.byteLength !== 258 * 258 * 4) throw new Error('Altitudes IGN indisponibles');
+  return new Float32Array(b);
+}
+async function altitudesMonde(c, signal) {
+  const rep = await fetch(`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${c.z}/${c.x}/${c.y}.png`, { signal });
+  if (!rep.ok) throw new Error('Altitudes indisponibles');
+  const img = await createImageBitmap(await rep.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const g = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }).getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, 256, 256).data;
+  return Float32Array.from({ length: 65536 }, (_, i) => d[4 * i] * 256 + d[4 * i + 1] + d[4 * i + 2] / 256 - 32768);
+}
+async function classesTuile(c, signal) {
+  const n = 2 ** c.z, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (c.y + .5) / n))), pas = 40075016.686 * Math.cos(lat) / (256 * n);
+  c = { x: (c.x % n + n) % n, y: c.y, z: c.z };
+  const ign = await altitudesIgn(c, signal).then(a => classer(a, 258, 1, pas), () => null);
+  if (ign && !ign.includes(255)) return ign;
+  // Hors de France, ou à la frontière : les pixels manquants viennent du modèle mondial.
+  const monde = await altitudesMonde(c, signal).then(a => classer(a, 256, 0, pas), e => { if (!ign) throw e; return null; });
+  return !ign ? monde : monde ? ign.map((v, i) => v === 255 ? monde[i] : v) : ign;
+}
+function peindre(tuile) {
+  if (!tuile.classes) return;
+  const { mode, incl, orient } = S.pentes, g = tuile.getContext('2d'), im = g.createImageData(256, 256), px = new Uint32Array(im.data.buffer);
+  const palette = new Uint32Array(256); // couleur ABGR par classe, 0 = transparent
+  for (let v = 1; v <= 40; v++) {
+    const i = (v - 1) >> 3, o = (v - 1) & 7;
+    if (!incl[i] || !orient[o]) continue;
+    const h = parseInt((mode === 'orient' ? ORIENT[o] : INCL[i])[0].slice(1), 16);
+    palette[v] = (150 << 24 | (h & 255) << 16 | (h & 0xff00) | h >> 16) >>> 0;
+  }
+  tuile.classes.forEach((v, k) => { px[k] = palette[v]; });
+  g.putImageData(im, 0, 0);
+}
+const ZOOM_PENTES = 12, tuiles = new Set();
+let couchePentes, echecPentes = false;
+function infoPentes() {
+  $('infoPentes').textContent = map.getZoom() < ZOOM_PENTES ? 'Zoome sur la carte pour voir les pentes.' : echecPentes ? 'Certaines altitudes n’ont pas pu être chargées : des secteurs sans couleur peuvent être raides.' : '';
+}
+function appliquerPentes() {
+  const p = S.pentes;
+  $('modePentes').value = p.mode;
+  $('filtresPentes').hidden = !p.mode;
+  const puces = (id, liste, cle) => { $(id).innerHTML = liste.map(([c, nom], i) => `<button type="button" data-f="${cle}" data-i="${i}" aria-pressed="${p[cle][i]}">${(p.mode === 'orient') === (cle === 'orient') ? `<i style="--p:${c}"></i>` : ''}${nom}</button>`).join(''); };
+  puces('puIncl', INCL, 'incl'); puces('puOrient', ORIENT, 'orient');
+  if (p.mode) { couchePentes.addTo(map); tuiles.forEach(peindre); infoPentes(); } else couchePentes.remove();
+}
+if (map) {
+  // Au-delà du zoom 14 (~7 m par pixel), les données IGN n'apportent plus de détail fiable : la tuile est agrandie.
+  couchePentes = new (L.GridLayer.extend({ createTile(c, fini) {
+    const t = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
+    t.arret = new AbortController();
+    tuiles.add(t);
+    classesTuile(c, t.arret.signal).then(r => { t.classes = r; peindre(t); fini(null, t); }, e => { if (!t.arret.signal.aborted) { echecPentes = true; infoPentes(); } fini(e, t); });
+    return t;
+  } }))({ minZoom: ZOOM_PENTES, maxNativeZoom: 14, zIndex: 5, attribution: 'Pentes : IGN, Mapzen/AWS (EU-DEM, SRTM)' });
+  couchePentes.on('tileunload', e => { e.tile.arret.abort(); tuiles.delete(e.tile); });
+  map.on('zoomend', () => { if (S.pentes.mode) { echecPentes = false; infoPentes(); } });
+  $('pentes').hidden = false;
+  $('modePentes').onchange = e => { S.pentes.mode = e.target.value; echecPentes = false; appliquerPentes(); enregistrer(); };
+  $('filtresPentes').onclick = e => {
+    const b = e.target.closest('[data-f]');
+    if (!b) return;
+    const { f, i } = b.dataset;
+    S.pentes[f][i] = !S.pentes[f][i];
+    appliquerPentes(); enregistrer();
+    document.querySelector(`[data-f="${f}"][data-i="${i}"]`).focus();
+  };
+  appliquerPentes();
+}
+
 function dessiner() {
   if (!map) return;
   calque.clearLayers();
