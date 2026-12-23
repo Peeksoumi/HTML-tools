@@ -115,6 +115,7 @@ button.toast { cursor: pointer; text-decoration: underline dotted rgba(255,255,2
 .ab { position: absolute; top: 2px; right: 3px; min-width: 16px; padding: 0 3px; border-radius: 6px; background: rgba(10,14,36,.9); border: 1px solid rgba(217,181,82,.7); color: var(--gold-hi); font: 700 9.5px/14px var(--f-body); text-align: center; }
 .pw .ab { display: none; z-index: 3; top: 3px; left: 50%; right: auto; transform: translateX(-50%); } .pw.locked .ab { display: block; } .cmd.on { border-color: #fff; background: rgba(217,181,82,.32); } .cmd.danger { border-color: var(--bad); background: rgba(160,40,30,.55); }
 .cmd:active, .chip:active, .qb:active, .pw:active, .qi:active { transform: translateY(1px); }
+.ally { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
 .qn { position: absolute; top: 2px; right: 3px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--gold); color: #1c1405; font: 700 10px/16px var(--f-body); }
 @media (hover: hover) { .cmd:hover, .chip:hover, .qb:hover, .qi:hover, .desel:hover { border-color: var(--gold-hi); } }
 
@@ -329,7 +330,7 @@ td small { color: var(--mist); }
           <li><b>Simulation</b> : pas fixes de 50 ms pour la récolte, la construction, les combats, les projectiles et les pouvoirs.</li>
           <li><b>Déplacements</b> : recherche de chemin A* sur une grille de cases, avec évitement entre unités ; chaque camp a sa grille, où seules ses portes et celles de ses alliés sont ouvertes.</li>
           <li><b>Murailles</b> : une armée dont la cible est enfermée cherche le passage le moins coûteux et n’abat que les murs qui le barrent.</li>
-          <li><b>Marché</b> : lots de 100 échangés contre de l’or ; le cours bouge de 5 % par échange et revient de 5 % toutes les 12 s.</li>
+          <li><b>Marché</b> : lots de 100 échangés contre de l’or ; le cours bouge de 5 % par échange et revient de 5 % toutes les 12 s. Un envoi à un allié arrive aussitôt, sans perte.</li>
           <li><b>Âges</b> : trois âges ; chaque passage se recherche à la Cité et débloque bâtiments, unités, recherches et pouvoirs.</li>
           <li><b>Adversaires</b> : IA à règles (éclaireur, économie, fermes, marché, passages d’âge, bâtiments, recherches, armée qui contre la vôtre, enceinte avec portes, vagues d’attaque, défense, pouvoirs). Elle ne connaît que ce que son camp a exploré.</li>
           <li><b>Brouillard de guerre</b> : vous ne voyez que ce que vos unités et bâtiments voient.</li>
@@ -437,7 +438,7 @@ td small { color: var(--mist); }
           <ul>
             <li>Les citoyens récoltent nourriture (baies, fermes), bois et or, puis les rapportent à la cité ou à un entrepôt.</li>
             <li>Chaque maison loge 6 habitants de plus (150 au maximum).</li>
-            <li>Le marché échange nourriture et bois contre de l’or, par lots de 100 : vendre fait baisser le cours, acheter le fait monter.</li>
+            <li>Le marché échange nourriture et bois contre de l’or, par lots de 100 : vendre fait baisser le cours, acheter le fait monter. En ligne, il envoie aussi nourriture, bois et or à vos alliés.</li>
             <li>Les recherches de la cité, de la caserne et du temple renforcent tout votre peuple.</li>
             <li>Âges : à la Cité, passez à l’Âge des Cités (Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre, nouvelles recherches), puis à l’Âge des Prodiges (Champion, Bélier, Catapulte, second pouvoir divin, améliorations les plus fortes). Ce qui est grisé avec un chiffre attend cet âge.</li>
           </ul>
@@ -527,6 +528,7 @@ const CARRY = 10;
 const TEAM = ['#3f7fe8', '#e0443a', '#a35ee0', '#f2901e'];
 const SKINS = ['#f0c9a4', '#d9a77c', '#b98257', '#8d5b3b'];
 const RES_KEYS = ['food', 'wood', 'gold', 'foi'];
+const RES_SHORT = { food: 'nourriture', wood: 'bois', gold: 'or', foi: 'Foi' };
 const RES_NAME = { food: 'Nourriture', wood: 'Bois', gold: 'Or', foi: 'Foi' };
 /* Âges : on passe au suivant par une recherche à la Cité (age1, age2) ; un champ age sur une unité, un bâtiment,
    une recherche ou un pouvoir donne l'âge minimal pour y accéder. */
@@ -594,7 +596,7 @@ const B = {
   tower: { name: 'Tour', f: true, age: 1, size: 2, hp: 750, cost: { wood: 100, gold: 50 }, time: 35, shoot: { atk: 8, rate: 1.6, range: 7 }, sight: 9,
     desc: 'Tire des flèches sur les ennemis à portée.' },
   market: { name: 'Marché', f: false, age: 1, size: 3, hp: 800, cost: { wood: 140 }, time: 35, sight: 6, market: true,
-    desc: 'Vend nourriture et bois contre de l’or, ou en achète. Chaque échange fait bouger le cours, qui revient peu à peu.' },
+    desc: 'Vend nourriture et bois contre de l’or, ou en achète. Chaque échange fait bouger le cours, qui revient peu à peu. Envoie aussi des ressources à vos alliés.' },
   // wall : muraille ou porte (jamais prise pour cible d'elle-même, seulement si elle barre la route) ; gate : ouverte aux unités de l'équipe, fermée aux autres
   wall: { name: 'Muraille', f: true, age: 1, size: 1, hp: 600, cost: { wood: 8 }, time: 5, sight: 2, wall: true,
     desc: 'Barre le passage. Se trace d’un seul geste, case par case ; prévoyez une porte.' },
@@ -604,7 +606,7 @@ const B = {
 const BUILD_LIST = ['house', 'farm', 'store', 'barracks', 'temple', 'tower', 'market', 'wall', 'gate', 'city'];
 const LINE_MAX = 60; // longueur maximale d'un tracé de muraille, en cases
 /* Marché : échanges par lots contre de l'or ; le cours (1 = normal) bouge à chaque échange puis revient d'un cran toutes les 12 s. */
-const TRADE = { lot: 100, sell: 0.75, buy: 1.25, step: 0.05, min: 0.4, max: 2, back: 12, res: ['food', 'wood'] };
+const TRADE = { lot: 100, sell: 0.75, buy: 1.25, step: 0.05, min: 0.4, max: 2, back: 12, res: ['food', 'wood'], gift: ['food', 'wood', 'gold'] }; // gift : ce qu'on peut envoyer à un allié, par lots, sans perte
 /* Hauteur visuelle des bâtiments (pour les clics et les barres de vie) */
 const BLD_H = { city: 74, house: 40, farm: 6, store: 34, barracks: 56, temple: 64, tower: 84, market: 28, wall: 24, gate: 38 };
 
@@ -657,6 +659,7 @@ function newState(opts) {
     pl: [], ai: [], proj: [], fx: [], parts: [], zones: [], timers: [], pathQ: [],
     sel: [], speed: 1, paused: false, over: false, fogT: 0, vicT: 1, dirty: false, autoT: 45,
     hints: 0, groups: {}, cam: { x: 0, y: 0, z: 1 }, revealAll: false, fogDirty: true,
+    gifts: [], giftN: 0, // envois entre alliés (serveur) ou reçus et pas encore annoncés (navigateur)
     tv: {}, // vision et zones explorées par équipe (teamView)
     blkT: [], compT: [], compVer: 1, // grilles et composantes par équipe (blkOf, ensureComp)
     me: 0, mp: false, // me : joueur local (-1 sur le serveur) ; mp : partie en ligne
@@ -880,14 +883,25 @@ function countB(o, t) { let n = 0; for (const b of G.blds) if (!b.dead && b.o ==
 
 /* ----- Marché ----- */
 function tradePrice(pl, k, buy) { return Math.round(TRADE.lot * ((pl.mkt && pl.mkt[k]) || 1) * (buy ? TRADE.buy : TRADE.sell)); }
+function hasMarket(pl) { return G.blds.some(b => !b.dead && b.built && b.o === pl.i && B[b.t].market); }
 function trade(pl, k, buy) {
-  if (!TRADE.res.includes(k) || !G.blds.some(b => !b.dead && b.built && b.o === pl.i && B[b.t].market)) return 'market';
+  if (!TRADE.res.includes(k) || !hasMarket(pl)) return 'market';
   const gold = tradePrice(pl, k, buy);
   if (!afford(pl, buy ? { gold } : { [k]: TRADE.lot })) return 'cost';
   pl.res.gold += buy ? -gold : gold; pl.res[k] += buy ? TRADE.lot : -TRADE.lot;
   if (!pl.mkt) pl.mkt = { food: 1, wood: 1 }; // partie sauvegardée avant l'arrivée du marché
   pl.mkt[k] = clamp(Math.round((pl.mkt[k] + (buy ? TRADE.step : -TRADE.step)) * 100) / 100, TRADE.min, TRADE.max);
   if (!(pl.mktT > G.time)) pl.mktT = G.time + TRADE.back;
+  return 'ok';
+}
+/* Envoi d'un lot à un allié : seul l'expéditeur a besoin d'un marché. */
+function alliesOf(pl) { return G.pl.filter(p => p !== pl && p.team === pl.team && !p.defeated); }
+function sendRes(pl, to, k) {
+  const ally = alliesOf(pl).find(p => p.i === to);
+  if (!ally || !TRADE.gift.includes(k) || !hasMarket(pl)) return 'market';
+  if (!afford(pl, { [k]: TRADE.lot })) return 'cost';
+  pl.res[k] -= TRADE.lot; ally.res[k] += TRADE.lot;
+  G.gifts.push({ i: ++G.giftN, from: pl.i, to, k, n: TRADE.lot }); if (G.gifts.length > 200) G.gifts.shift();
   return 'ok';
 }
 function updateMarkets() {
@@ -2717,6 +2731,7 @@ function applyCmd(o, c) {
       return placeLine(pl, 'wall', tiles, own(c[2])).length > 0;
     }
     case 'trade': return trade(pl, c[1], !!c[2]) === 'ok';
+    case 'give': return sendRes(pl, c[1], c[2]) === 'ok';
     case 'train': { const b = ownB(c[1]); if (b && b.built && trainList(b).includes(c[2])) enqueue(b, 'u', c[2]); return true; }
     case 'research': { const b = ownB(c[1]); if (b && b.built && (B[b.t].research || []).includes(c[2])) enqueue(b, 'r', c[2]); return true; }
     case 'unq': { const b = ownB(c[1]); if (b) dequeue(b, c[2] | 0); return true; }
@@ -2744,7 +2759,7 @@ function teamView(team) {
   for (let i = 0; i < N; i++) if (vis[i]) ex[i] = 1;
   return tv;
 }
-function netView() { return { sent: new Map(), lastT: -1 }; }
+function netView() { return { sent: new Map(), lastT: -1, gift: G.giftN }; } // gift : dernier envoi entre alliés déjà annoncé
 function netInit(slot) {
   const pl = G.pl[slot], tv = teamView(pl.team);
   return {
@@ -2797,6 +2812,8 @@ function netSnapshot(slot, view) {
   out.z = G.zones.map(z => [Math.round(z.x), Math.round(z.y), Math.round(z.r), +z.until.toFixed(1)]);
   out.p = [Math.floor(pl.res.food), Math.floor(pl.res.wood), Math.floor(pl.res.gold), Math.floor(pl.res.foi), pl.popUsed, pl.popCap];
   out.tech = Object.keys(pl.tech); out.cd = pl.cd; out.mk = TRADE.res.map(k => pl.mkt[k]);
+  const gf = G.gifts.filter(g => g.to === slot && g.i > view.gift); if (gf.length) out.gf = gf.map(g => [g.from, g.k, g.n]);
+  view.gift = G.giftN;
   out.d = G.pl.map(p => p.defeated ? 1 : 0);
   out.ag = G.pl.map(p => ageOf(p));
   if (G.over) { out.over = 1; out.win = G.winTeam; }
@@ -2889,6 +2906,10 @@ function netClientSnap(s) {
     const t = {}; for (const k of s.tech) t[k] = true; me.tech = t;
   }
   if (s.cd) me.cd = s.cd;
+  for (const [from, k, n] of s.gf || []) { // dons reçus : cumulés, puis annoncés en une fois (netClientFrame)
+    let g = G.gifts.find(x => x.from === from && x.k === k); if (!g) G.gifts.push(g = { from, k, n: 0 });
+    g.n += n; g.t = G.time;
+  }
   if (s.mk) TRADE.res.forEach((k, i) => { me.mkt[k] = s.mk[i]; });
   if (s.d) s.d.forEach((v, i) => { if (G.pl[i]) G.pl[i].defeated = !!v; });
   if (s.ag) s.ag.forEach((v, i) => { const p = G.pl[i]; if (!p) return; if (!G.netFirst && i !== G.me && v > (p.netAge || 0)) H.toast(p.name + ' entre dans l’' + AGES[v].name + '.', 'info'); p.netAge = v; });
@@ -2930,6 +2951,8 @@ function netClientFrame(dt) {
   }
   if (G.proj.length) G.proj = G.proj.filter(p => !p.dead);
   updateFx(dt);
+  for (const g of G.gifts) if (G.time - g.t > 0.8) { g.done = true; H.toast(G.pl[g.from].name + ' vous envoie ' + g.n + ' ' + RES_SHORT[g.k] + '.', 'good'); H.sfx('coin'); }
+  if (G.gifts.length) G.gifts = G.gifts.filter(g => !g.done);
   G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); }
   cleanup();
 }
@@ -4022,7 +4045,6 @@ const MENU = { patron: 'zeus', ais: 1, diff: 'normal', map: 'medium' };
 const PERF = { acc: 0, n: 0, low: false };
 const ZMIN = 0.42, ZMAX = 2.2;
 const RES_ORDER = ['food', 'wood', 'gold', 'foi'];
-const RES_SHORT = { food: 'nourriture', wood: 'bois', gold: 'or', foi: 'Foi' };
 
 function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
 function costHTML(cost) {
@@ -4267,6 +4289,12 @@ function doAction(a) {
       else if (r === 'ok') sfx('coin');
       refreshPanels(true); break;
     }
+    case 'give': {
+      const [to, res] = v.split(':'), r = ACT.give(+to, res);
+      if (r === 'cost') { toast(missingText({ [res]: TRADE.lot }), 'warn'); sfx('err'); }
+      else if (r === 'ok') { toast('Envoi à ' + G.pl[to].name + ' : ' + TRADE.lot + ' ' + RES_SHORT[res] + '.', 'good'); sfx('coin'); }
+      refreshPanels(true); break;
+    }
     case 'unq': { const b = selBld(); if (b) { ACT.unq(b, +v); sfx('click'); refreshPanels(true); } break; }
     case 'stop': ACT.stop(selUnits()); sfx('click'); break;
     case 'amove': UI.mode = 'amove'; showConfirm(UI.touch ? 'Attaque : touchez la destination ou l’ennemi' : 'Attaque : cliquez sur la destination', null); break;
@@ -4298,7 +4326,7 @@ function selKeyNow() {
 }
 function cmdKeyNow() {
   const kind = selKind(), b = selBld(), pl = G.pl[G.me];
-  return kind + '|' + (b ? b.t + b.built + b.q.length + b.id + (B[b.t].market ? TRADE.res.map(k => pl.mkt && pl.mkt[k]).join() : '') : '') + '|' + Object.keys(pl.tech).join() + '|' + countB(G.me, 'temple') + '|' + UI.demolishArm + '|' + (UI.mode || '') + '|' + (b ? b.q.filter(i => i.k === 'r').map(i => i.id).join() : '');
+  return kind + '|' + (b ? b.t + b.built + b.q.length + b.id + (B[b.t].market ? TRADE.res.map(k => pl.mkt && pl.mkt[k]).join() + '/' + alliesOf(pl).map(p => p.i).join() : '') : '') + '|' + Object.keys(pl.tech).join() + '|' + countB(G.me, 'temple') + '|' + UI.demolishArm + '|' + (UI.mode || '') + '|' + (b ? b.q.filter(i => i.k === 'r').map(i => i.id).join() : '');
 }
 function refreshPanels(force) {
   if (!G) return;
@@ -4411,6 +4439,8 @@ function buildCmdPanel() {
           const gold = tradePrice(pl, k, buy), lot = TRADE.lot + ' ' + RES_SHORT[k];
           h += cmdBtn('trade:' + (buy ? 'buy:' : 'sell:') + k, glyphIcon(k), buy ? 'Acheter' : 'Vendre', buy ? { gold } : { [k]: TRADE.lot }, buy ? 'Acheter ' + lot + ' pour ' + gold + ' or.' : 'Vendre ' + lot + ' contre ' + gold + ' or.', '', '', (buy ? '−' : '+') + costHTML({ gold }));
         }
+        if (B[b.t].market) for (const p of alliesOf(pl)) for (const k of TRADE.gift) // un bouton par allié et par ressource, à la couleur de l'allié
+          h += cmdBtn('give:' + p.i + ':' + k, glyphIcon(k), '→ ' + p.name, { [k]: TRADE.lot }, 'Envoyer ' + TRADE.lot + ' ' + RES_SHORT[k] + ' à ' + p.name + '.', '', '<i class="ally" style="background:' + p.color + '"></i>');
         if (B[b.t].trains) h += cmdBtn('rally', glyphIcon('rally'), 'Ralliement', null, 'Point où se rendent les unités formées. Touchez une ressource pour y envoyer les citoyens.', UI.mode === 'rally' ? 'on' : '');
       }
       h += cmdBtn('del', glyphIcon('del'), UI.demolishArm === b.id ? 'Confirmer' : (b.built ? 'Démolir' : 'Annuler'), null, b.built ? 'Détruire ce bâtiment.' : 'Annuler le chantier (remboursé en partie).', UI.demolishArm === b.id ? 'danger' : '');
@@ -5220,6 +5250,11 @@ const ACT = {
     if (!G.mp) return trade(G.pl[G.me], k, buy);
     if (!afford(G.pl[G.me], buy ? { gold: tradePrice(G.pl[G.me], k, true) } : { [k]: TRADE.lot })) return 'cost';
     netCmd(['trade', k, buy ? 1 : 0]); return 'ok';
+  },
+  give(to, k) {
+    if (!G.mp) return sendRes(G.pl[G.me], to, k);
+    if (!afford(G.pl[G.me], { [k]: TRADE.lot })) return 'cost';
+    netCmd(['give', to, k]); return 'ok';
   },
   queue(b, k, id) {
     if (!G.mp) return enqueue(b, k, id);

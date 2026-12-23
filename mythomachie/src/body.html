@@ -69,7 +69,7 @@
           <li><b>Simulation</b> : pas fixes de 50 ms pour la récolte, la construction, les combats, les projectiles et les pouvoirs.</li>
           <li><b>Déplacements</b> : recherche de chemin A* sur une grille de cases, avec évitement entre unités ; chaque camp a sa grille, où seules ses portes et celles de ses alliés sont ouvertes.</li>
           <li><b>Murailles</b> : une armée dont la cible est enfermée cherche le passage le moins coûteux et n’abat que les murs qui le barrent.</li>
-          <li><b>Marché</b> : lots de 100 échangés contre de l’or ; le cours bouge de 5 % par échange et revient de 5 % toutes les 12 s.</li>
+          <li><b>Marché</b> : lots de 100 échangés contre de l’or ; le cours bouge de 5 % par échange et revient de 5 % toutes les 12 s. Un envoi à un allié arrive aussitôt, sans perte.</li>
           <li><b>Âges</b> : trois âges ; chaque passage se recherche à la Cité et débloque bâtiments, unités, recherches et pouvoirs.</li>
           <li><b>Adversaires</b> : IA à règles (éclaireur, économie, fermes, marché, passages d’âge, bâtiments, recherches, armée qui contre la vôtre, enceinte avec portes, vagues d’attaque, défense, pouvoirs). Elle ne connaît que ce que son camp a exploré.</li>
           <li><b>Brouillard de guerre</b> : vous ne voyez que ce que vos unités et bâtiments voient.</li>
@@ -177,7 +177,7 @@
           <ul>
             <li>Les citoyens récoltent nourriture (baies, fermes), bois et or, puis les rapportent à la cité ou à un entrepôt.</li>
             <li>Chaque maison loge 6 habitants de plus (150 au maximum).</li>
-            <li>Le marché échange nourriture et bois contre de l’or, par lots de 100 : vendre fait baisser le cours, acheter le fait monter.</li>
+            <li>Le marché échange nourriture et bois contre de l’or, par lots de 100 : vendre fait baisser le cours, acheter le fait monter. En ligne, il envoie aussi nourriture, bois et or à vos alliés.</li>
             <li>Les recherches de la cité, de la caserne et du temple renforcent tout votre peuple.</li>
             <li>Âges : à la Cité, passez à l’Âge des Cités (Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre, nouvelles recherches), puis à l’Âge des Prodiges (Champion, Bélier, Catapulte, second pouvoir divin, améliorations les plus fortes). Ce qui est grisé avec un chiffre attend cet âge.</li>
           </ul>

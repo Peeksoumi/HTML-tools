@@ -9,6 +9,7 @@ function newState(opts) {
     pl: [], ai: [], proj: [], fx: [], parts: [], zones: [], timers: [], pathQ: [],
     sel: [], speed: 1, paused: false, over: false, fogT: 0, vicT: 1, dirty: false, autoT: 45,
     hints: 0, groups: {}, cam: { x: 0, y: 0, z: 1 }, revealAll: false, fogDirty: true,
+    gifts: [], giftN: 0, // envois entre alliés (serveur) ou reçus et pas encore annoncés (navigateur)
     tv: {}, // vision et zones explorées par équipe (teamView)
     blkT: [], compT: [], compVer: 1, // grilles et composantes par équipe (blkOf, ensureComp)
     me: 0, mp: false, // me : joueur local (-1 sur le serveur) ; mp : partie en ligne
@@ -232,14 +233,25 @@ function countB(o, t) { let n = 0; for (const b of G.blds) if (!b.dead && b.o ==
 
 /* ----- Marché ----- */
 function tradePrice(pl, k, buy) { return Math.round(TRADE.lot * ((pl.mkt && pl.mkt[k]) || 1) * (buy ? TRADE.buy : TRADE.sell)); }
+function hasMarket(pl) { return G.blds.some(b => !b.dead && b.built && b.o === pl.i && B[b.t].market); }
 function trade(pl, k, buy) {
-  if (!TRADE.res.includes(k) || !G.blds.some(b => !b.dead && b.built && b.o === pl.i && B[b.t].market)) return 'market';
+  if (!TRADE.res.includes(k) || !hasMarket(pl)) return 'market';
   const gold = tradePrice(pl, k, buy);
   if (!afford(pl, buy ? { gold } : { [k]: TRADE.lot })) return 'cost';
   pl.res.gold += buy ? -gold : gold; pl.res[k] += buy ? TRADE.lot : -TRADE.lot;
   if (!pl.mkt) pl.mkt = { food: 1, wood: 1 }; // partie sauvegardée avant l'arrivée du marché
   pl.mkt[k] = clamp(Math.round((pl.mkt[k] + (buy ? TRADE.step : -TRADE.step)) * 100) / 100, TRADE.min, TRADE.max);
   if (!(pl.mktT > G.time)) pl.mktT = G.time + TRADE.back;
+  return 'ok';
+}
+/* Envoi d'un lot à un allié : seul l'expéditeur a besoin d'un marché. */
+function alliesOf(pl) { return G.pl.filter(p => p !== pl && p.team === pl.team && !p.defeated); }
+function sendRes(pl, to, k) {
+  const ally = alliesOf(pl).find(p => p.i === to);
+  if (!ally || !TRADE.gift.includes(k) || !hasMarket(pl)) return 'market';
+  if (!afford(pl, { [k]: TRADE.lot })) return 'cost';
+  pl.res[k] -= TRADE.lot; ally.res[k] += TRADE.lot;
+  G.gifts.push({ i: ++G.giftN, from: pl.i, to, k, n: TRADE.lot }); if (G.gifts.length > 200) G.gifts.shift();
   return 'ok';
 }
 function updateMarkets() {

@@ -10,7 +10,6 @@ const MENU = { patron: 'zeus', ais: 1, diff: 'normal', map: 'medium' };
 const PERF = { acc: 0, n: 0, low: false };
 const ZMIN = 0.42, ZMAX = 2.2;
 const RES_ORDER = ['food', 'wood', 'gold', 'foi'];
-const RES_SHORT = { food: 'nourriture', wood: 'bois', gold: 'or', foi: 'Foi' };
 
 function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
 function costHTML(cost) {
@@ -255,6 +254,12 @@ function doAction(a) {
       else if (r === 'ok') sfx('coin');
       refreshPanels(true); break;
     }
+    case 'give': {
+      const [to, res] = v.split(':'), r = ACT.give(+to, res);
+      if (r === 'cost') { toast(missingText({ [res]: TRADE.lot }), 'warn'); sfx('err'); }
+      else if (r === 'ok') { toast('Envoi à ' + G.pl[to].name + ' : ' + TRADE.lot + ' ' + RES_SHORT[res] + '.', 'good'); sfx('coin'); }
+      refreshPanels(true); break;
+    }
     case 'unq': { const b = selBld(); if (b) { ACT.unq(b, +v); sfx('click'); refreshPanels(true); } break; }
     case 'stop': ACT.stop(selUnits()); sfx('click'); break;
     case 'amove': UI.mode = 'amove'; showConfirm(UI.touch ? 'Attaque : touchez la destination ou l’ennemi' : 'Attaque : cliquez sur la destination', null); break;
@@ -286,7 +291,7 @@ function selKeyNow() {
 }
 function cmdKeyNow() {
   const kind = selKind(), b = selBld(), pl = G.pl[G.me];
-  return kind + '|' + (b ? b.t + b.built + b.q.length + b.id + (B[b.t].market ? TRADE.res.map(k => pl.mkt && pl.mkt[k]).join() : '') : '') + '|' + Object.keys(pl.tech).join() + '|' + countB(G.me, 'temple') + '|' + UI.demolishArm + '|' + (UI.mode || '') + '|' + (b ? b.q.filter(i => i.k === 'r').map(i => i.id).join() : '');
+  return kind + '|' + (b ? b.t + b.built + b.q.length + b.id + (B[b.t].market ? TRADE.res.map(k => pl.mkt && pl.mkt[k]).join() + '/' + alliesOf(pl).map(p => p.i).join() : '') : '') + '|' + Object.keys(pl.tech).join() + '|' + countB(G.me, 'temple') + '|' + UI.demolishArm + '|' + (UI.mode || '') + '|' + (b ? b.q.filter(i => i.k === 'r').map(i => i.id).join() : '');
 }
 function refreshPanels(force) {
   if (!G) return;
@@ -399,6 +404,8 @@ function buildCmdPanel() {
           const gold = tradePrice(pl, k, buy), lot = TRADE.lot + ' ' + RES_SHORT[k];
           h += cmdBtn('trade:' + (buy ? 'buy:' : 'sell:') + k, glyphIcon(k), buy ? 'Acheter' : 'Vendre', buy ? { gold } : { [k]: TRADE.lot }, buy ? 'Acheter ' + lot + ' pour ' + gold + ' or.' : 'Vendre ' + lot + ' contre ' + gold + ' or.', '', '', (buy ? '−' : '+') + costHTML({ gold }));
         }
+        if (B[b.t].market) for (const p of alliesOf(pl)) for (const k of TRADE.gift) // un bouton par allié et par ressource, à la couleur de l'allié
+          h += cmdBtn('give:' + p.i + ':' + k, glyphIcon(k), '→ ' + p.name, { [k]: TRADE.lot }, 'Envoyer ' + TRADE.lot + ' ' + RES_SHORT[k] + ' à ' + p.name + '.', '', '<i class="ally" style="background:' + p.color + '"></i>');
         if (B[b.t].trains) h += cmdBtn('rally', glyphIcon('rally'), 'Ralliement', null, 'Point où se rendent les unités formées. Touchez une ressource pour y envoyer les citoyens.', UI.mode === 'rally' ? 'on' : '');
       }
       h += cmdBtn('del', glyphIcon('del'), UI.demolishArm === b.id ? 'Confirmer' : (b.built ? 'Démolir' : 'Annuler'), null, b.built ? 'Détruire ce bâtiment.' : 'Annuler le chantier (remboursé en partie).', UI.demolishArm === b.id ? 'danger' : '');

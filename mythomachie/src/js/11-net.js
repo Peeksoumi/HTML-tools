@@ -159,6 +159,11 @@ const ACT = {
     if (!afford(G.pl[G.me], buy ? { gold: tradePrice(G.pl[G.me], k, true) } : { [k]: TRADE.lot })) return 'cost';
     netCmd(['trade', k, buy ? 1 : 0]); return 'ok';
   },
+  give(to, k) {
+    if (!G.mp) return sendRes(G.pl[G.me], to, k);
+    if (!afford(G.pl[G.me], { [k]: TRADE.lot })) return 'cost';
+    netCmd(['give', to, k]); return 'ok';
+  },
   queue(b, k, id) {
     if (!G.mp) return enqueue(b, k, id);
     if (b.q.length >= 6) return 'full';

@@ -75,6 +75,12 @@ async def main():
         await pg.click('#cmdp [data-a="trade:sell:food"]')
         sold = await pg.evaluate("[window.__m[0] - MYTH.G.pl[0].res.food, MYTH.G.pl[0].res.gold - window.__m[1], document.querySelector('#cmdp [data-a=\"trade:sell:food\"] .cc').textContent]")
         assert sold == [100, 75, "+71"], ("vente au marché", sold)
+        # envoi à un allié : aucun bouton seul contre tous ; avec un allié, un lot part et arrive
+        assert await pg.evaluate("document.querySelectorAll('#cmdp [data-a^=\"give:\"]').length") == 0, "pas d'envoi sans allié"
+        await pg.evaluate("(() => { const G = MYTH.G; G.pl[1].team = 0; window.__w = [G.pl[0].res.wood, G.pl[1].res.wood]; refreshPanels(false); })()")
+        await pg.click('#cmdp [data-a="give:1:wood"]')
+        gave = await pg.evaluate("(() => { const G = MYTH.G, r = [document.querySelectorAll('#cmdp [data-a^=\"give:\"]').length, window.__w[0] - G.pl[0].res.wood, G.pl[1].res.wood - window.__w[1]]; G.pl[1].team = 1; return r; })()")
+        assert gave == [3, 100, 100], ("envoi à un allié", gave)
         await pg.evaluate("(() => { for (const b of MYTH.G.blds.slice()) if (B[b.t].wall || b.t === 'market') kill(b, null, true); setSel([]); })()")
         await pg.evaluate("Object.assign(MYTH.G.pl[0].res, window.__res)")  # la suite du test repart avec des ressources normales
         await pg.screenshot(path=str(here / "captures" / "ages-cite.png"))
