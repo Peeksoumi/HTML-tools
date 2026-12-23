@@ -142,8 +142,8 @@
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
     <h3>Fonctionnement</h3><ul><li><b>Itinéraires</b> : cherchés dans la zone de la carte selon le sport ; le tracé choisi est converti en GPX, affiché puis ajouté au jour.</li><li><b>Temps de parcours</b>, étape par étape : vitesses propres à l’activité (randonnée : 4 km/h, 300 m/h en montée, 500 m/h en descente ; VTT : 12, 500, 1500…) ; la plus longue des deux durées (distance, dénivelé) plus la moitié de l’autre. « Tranquille » : × 0,8 ; « Rapide » : × 1,25.</li><li><b>GPX</b> : distance et dénivelé lus dans la trace (variations de moins de 5 m ignorées). Une étape ajoutée est rattachée au point de trace le plus proche.</li><li><b>Nuit</b> : l’arrivée est comparée au coucher du soleil calculé au dernier lieu connu du jour, à l’heure de ton appareil.</li><li><b>Pentes</b> : inclinaison et orientation calculées dans la page à partir des altitudes, entre points voisins. Un secteur n’est coloré que s’il passe les deux filtres ; sous 5°, rien n’est affiché.</li><li><b>Tes données</b> : voyages et traces restent dans ce navigateur. Seuls le texte cherché, la zone de carte et l’itinéraire choisi (ses points, pour les altitudes) partent vers les services ci-dessous.</li></ul>
-    <h3>Sources de données</h3><ul><li><b>Waymarked Trails</b> : itinéraires balisés d’OpenStreetMap (ODbL) : rando, trail, vélo, VTT, cheval, roller, ski.</li><li><b>Camptocamp.org</b> (CC BY-SA) : topos avec trace : rando, VTT, ski de rando, raquettes, alpinisme, via ferrata.</li><li><b>Altitudes des itinéraires sans relief</b> : service altimétrique de l’IGN.</li><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Altitudes des pentes</b> : IGN (Géoplateforme) en France, d’après les contours Admin Express ; ailleurs, Terrain Tiles (Mapzen, AWS : EU-DEM/Copernicus, SRTM…), moins précises.</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
-    <h3>Limites</h3><ul><li>Au plus 60 itinéraires Waymarked Trails et 100 topos Camptocamp par recherche (seuls ceux avec trace sont listés).</li><li>Un grand itinéraire (GR…) arrive entier dans un seul jour ; ses variantes ne sont pas reprises, et un trou dans les données est relié en ligne droite. Son dénivelé, lu sur 750 points au plus, est sous-estimé.</li><li>Visorando, Openrunner, UtagawaVTT… n’ont pas d’accès libre : télécharge leur GPX puis importe-le.</li><li>Temps indicatifs, sans les pauses non saisies, la neige, la technicité ni la météo. Sans GPX, distance et dénivelé sont à saisir.</li><li>Pentes : ordre de grandeur, qui change avec le zoom ; un ressaut court ou une barre peut ne pas apparaître, surtout hors de France. En neige, cela ne remplace pas le bulletin d’avalanche ni l’observation sur place.</li><li>Sur un aller-retour, une étape peut être rattachée à l’aller plutôt qu’au retour. En fond de vallée, l’ombre arrive avant le coucher du soleil.</li><li>La page du site ne s’ouvre pas sans réseau : avant de partir, fais « Imprimer / PDF ». Effacer les données du navigateur efface les voyages : pense à « Sauvegarder ».</li></ul>
+    <h3>Sources de données</h3><ul><li><b>Waymarked Trails</b> : itinéraires balisés d’OpenStreetMap (ODbL) : rando, trail, vélo, VTT, cheval, roller, ski.</li><li><b>Camptocamp.org</b> (CC BY-SA) : topos avec trace : rando, VTT, ski de rando, raquettes, alpinisme, via ferrata. N’accepte que les sites qu’il a autorisés.</li><li><b>Altitudes des itinéraires sans relief</b> : service altimétrique de l’IGN.</li><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Altitudes des pentes</b> : IGN (Géoplateforme) en France, d’après les contours Admin Express ; ailleurs, Terrain Tiles (Mapzen, AWS : EU-DEM/Copernicus, SRTM…), moins précises.</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
+    <h3>Limites</h3><ul><li>Tant que Camptocamp n’a pas autorisé ce site, ski de rando, raquettes, alpinisme et via ferrata ne donnent pas de liste : passe par leur site puis importe le GPX.</li><li>Au plus 60 itinéraires Waymarked Trails et 100 topos Camptocamp par recherche (seuls ceux avec trace sont listés).</li><li>Un grand itinéraire (GR…) arrive entier dans un seul jour ; ses variantes ne sont pas reprises, et un trou dans les données est relié en ligne droite. Son dénivelé, lu sur 750 points au plus, est sous-estimé.</li><li>Visorando, Openrunner, UtagawaVTT… n’ont pas d’accès libre : télécharge leur GPX puis importe-le.</li><li>Temps indicatifs, sans les pauses non saisies, la neige, la technicité ni la météo. Sans GPX, distance et dénivelé sont à saisir.</li><li>Pentes : ordre de grandeur, qui change avec le zoom ; un ressaut court ou une barre peut ne pas apparaître, surtout hors de France. En neige, cela ne remplace pas le bulletin d’avalanche ni l’observation sur place.</li><li>Sur un aller-retour, une étape peut être rattachée à l’aller plutôt qu’au retour. En fond de vallée, l’ombre arrive avant le coucher du soleil.</li><li>La page du site ne s’ouvre pas sans réseau : avant de partir, fais « Imprimer / PDF ». Effacer les données du navigateur efface les voyages : pense à « Sauvegarder ».</li></ul>
   </div>
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
 <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
@@ -160,20 +160,20 @@ const couleur = j => COULEURS[j % COULEURS.length];
 // ---------- Sports ----------
 // v : [km/h à plat, m/h en montée, m/h en descente] ; wmt : sous-domaine Waymarked Trails ; c2c : activités Camptocamp.
 const SPORTS = {
-  rando: { nom: 'Randonnée', v: [4, 300, 500], wmt: 'hiking', c2c: 'hiking', sites: ['visorando', 'openrunner'] },
+  rando: { nom: 'Randonnée', v: [4, 300, 500], wmt: 'hiking', c2c: 'hiking', sites: ['visorando', 'openrunner', 'camptocamp'] },
   trail: { nom: 'Trail', v: [8, 600, 900], wmt: 'hiking', sites: ['tracedetrail', 'openrunner'] },
   velo: { nom: 'Vélo route', v: [18, 600, 2500], wmt: 'cycling', sites: ['openrunner', 'francevelo'] },
   vtt: { nom: 'VTT', v: [12, 500, 1500], wmt: 'mtb', c2c: 'mountain_biking', sites: ['utagawa', 'openrunner'] },
   cheval: { nom: 'Équitation', v: [6, 400, 600], wmt: 'riding', sites: ['openrunner'] },
   roller: { nom: 'Roller', v: [12, 300, 2000], wmt: 'skating', sites: ['openrunner'] },
   ski: { nom: 'Ski : pistes et nordique', v: [8, 300, 2000], wmt: 'slopes', sites: [] },
-  skirando: { nom: 'Ski de randonnée', v: [4, 300, 1500], c2c: 'skitouring', sites: ['skitour'] },
-  raquettes: { nom: 'Raquettes', v: [3, 250, 400], c2c: 'snowshoeing', sites: ['visorando'] },
-  alpi: { nom: 'Alpinisme', v: [3, 250, 350], c2c: 'mountain_climbing,snow_ice_mixed', sites: [] },
-  ferrata: { nom: 'Via ferrata', v: [2, 200, 300], c2c: 'via_ferrata', sites: [] },
+  skirando: { nom: 'Ski de randonnée', v: [4, 300, 1500], c2c: 'skitouring', sites: ['camptocamp', 'skitour'] },
+  raquettes: { nom: 'Raquettes', v: [3, 250, 400], c2c: 'snowshoeing', sites: ['camptocamp', 'visorando'] },
+  alpi: { nom: 'Alpinisme', v: [3, 250, 350], c2c: 'mountain_climbing,snow_ice_mixed', sites: ['camptocamp'] },
+  ferrata: { nom: 'Via ferrata', v: [2, 200, 300], c2c: 'via_ferrata', sites: ['camptocamp'] },
 };
 const SITES = { visorando: ['Visorando', 'https://www.visorando.com/'], openrunner: ['Openrunner', 'https://www.openrunner.com/'], tracedetrail: ['Trace de Trail', 'https://tracedetrail.fr/'],
-  francevelo: ['France Vélo Tourisme', 'https://www.francevelotourisme.com/'], utagawa: ['UtagawaVTT', 'https://www.utagawavtt.com/'], skitour: ['Skitour', 'https://skitour.fr/'] };
+  francevelo: ['France Vélo Tourisme', 'https://www.francevelotourisme.com/'], utagawa: ['UtagawaVTT', 'https://www.utagawavtt.com/'], skitour: ['Skitour', 'https://skitour.fr/'], camptocamp: ['Camptocamp', 'https://www.camptocamp.org/routes'] };
 const sportOk = v => Object.hasOwn(SPORTS, v) ? v : 'rando';
 
 // ---------- Données ----------
@@ -683,12 +683,12 @@ async function chercherItineraires() {
     } else if (map.getZoom() < 9) return etat('Zoome sur la carte ou saisis un lieu : la zone affichée est trop grande.');
     const b = map.getBounds(), bbox = [...versMetres(b.getSouth(), b.getWest()), ...versMetres(b.getNorth(), b.getEast())].map(Math.round).join(',');
     const sport = SPORTS[S.sport];
-    const reps = await Promise.allSettled([sport.wmt && listerWmt(sport, bbox), sport.c2c && listerC2c(sport, bbox)].filter(Boolean));
+    const [wmt, c2c] = await Promise.allSettled([sport.wmt ? listerWmt(sport, bbox) : [], sport.c2c ? listerC2c(sport, bbox) : []]);
     if (n !== demande) return;
-    liste = reps.flatMap(r => r.value || []);
-    const panne = reps.some(r => r.status === 'rejected');
-    etat(liste.length ? `${liste.length} itinéraire${liste.length > 1 ? 's' : ''} avec tracé dans la zone${panne ? ' (une source ne répond pas)' : ''}. Touche-en un pour le voir.`
-      : panne ? 'Recherche impossible : le site d’itinéraires ne répond pas. Réessaie.' : 'Aucun itinéraire avec tracé dans la zone. Déplace ou élargis la carte.');
+    liste = [...wmt.value || [], ...c2c.value || []];
+    // Camptocamp refuse les sites qu’il n’a pas autorisés : le navigateur ne voit alors qu’un échec sans détail.
+    const panne = [wmt.status === 'rejected' && 'Waymarked Trails ne répond pas.', c2c.status === 'rejected' && 'Camptocamp ne répond pas à cette page (accès pas encore autorisé) : passe par son site, lien ci-dessous.'].filter(Boolean);
+    etat([liste.length ? `${liste.length} itinéraire${liste.length > 1 ? 's' : ''} avec tracé dans la zone. Touche-en un pour le voir.` : panne.length ? '' : 'Aucun itinéraire avec tracé dans la zone. Déplace ou élargis la carte.', ...panne].filter(Boolean).join(' '));
     $('itineraires').innerHTML = liste.map((r, i) => `<li><button type="button" data-i="${i}" aria-pressed="false">${esc(r.nom)}<span>${esc(r.info)}</span></button></li>`).join('');
   } catch (e) { etat('Recherche impossible. Vérifie la connexion.'); }
 }

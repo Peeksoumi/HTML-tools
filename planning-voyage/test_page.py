@@ -218,6 +218,11 @@ with sync_playwright() as pw:
     assert page.evaluate("V().jours.map(j => j.sport)") == ["rando", "skirando"]
     assert "+600 m" in page.inner_text('[data-j="1"] .tete') and not any("altimetrie" in u for u in demandes)
     assert page.evaluate("minutesMarche(12,0,0,1,'vtt')") == 60
+    # Camptocamp refuse le site : message explicite et lien
+    ctx.route("https://api.camptocamp.org/**", lambda r: r.abort())
+    page.click("#zone button")
+    page.wait_for_function("document.querySelector('#etatIti').textContent.includes('Camptocamp ne répond pas')")
+    assert "Camptocamp" in page.inner_text("#sites")
     page.reload()
     assert page.evaluate("[S.sport, V().jours[1].sport]") == ["skirando", "skirando"]
     assert page.evaluate("document.documentElement.scrollWidth") <= 380
