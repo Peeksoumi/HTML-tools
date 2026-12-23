@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parkings pour vans : trouver et analyser</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23a16207'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🚐%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --txt:#1c2330; --mut:#5d6779; --ok:#0f7a3e; --ko:#c4261c; --warn:#b45309; --pri:#8a5406; --btn:#a16207; --bd:#e4e7ec; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141b; --card:#1a202b; --txt:#e8ecf3; --mut:#98a2b3; --ok:#4ade80; --ko:#ff8a80; --warn:#fbbf24; --pri:#facc15; --bd:#2b3442; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  h1 { font-size:1.35rem; margin:.3rem 0 .6rem; }
+  h2 { font-size:1.05rem; margin:1.4rem 0 .4rem; }
+  a { color:var(--pri); }
+  .liens { display:flex; flex-wrap:wrap; gap:6px 16px; margin:0 0 .6rem; font-size:.9rem; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:12px; }
+  form { display:grid; gap:8px; }
+  .rang { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input, select, button { font:inherit; padding:9px 11px; border-radius:9px; border:1px solid var(--bd); background:var(--card); color:var(--txt); }
+  input[type=search] { width:100%; min-width:0; }
+  input[type=number] { width:5.2em; padding:7px 8px; }
+  input[type=checkbox] { width:18px; height:18px; accent-color:var(--btn); }
+  label { display:inline-flex; align-items:center; gap:6px; font-size:.92rem; }
+  button { cursor:pointer; background:var(--btn); color:#fff; border:0; }
+  button.sec { background:var(--card); color:var(--txt); border:1px solid var(--bd); }
+  button.mini { padding:5px 10px; font-size:.85rem; }
+  #msg { margin:.6rem 0; color:var(--mut); min-height:1.3em; }
+  #msg.err { color:var(--ko); }
+  #map { height:340px; border-radius:12px; border:1px solid var(--bd); }
+  .aide { color:var(--mut); font-size:.85rem; margin:.4rem 0 0; }
+  ul.liste { list-style:none; padding:0; margin:.5rem 0 0; display:grid; gap:6px; }
+  ul.liste li { background:var(--card); border:1px solid var(--bd); border-radius:10px; }
+  ul.liste button { display:flex; justify-content:space-between; gap:10px; width:100%; text-align:left; background:none; color:inherit; padding:9px 11px; }
+  small { color:var(--mut); display:block; }
+  .nb { white-space:nowrap; text-align:right; font-weight:600; }
+  .ok { color:var(--ok); } .ko { color:var(--ko); } .warn { color:var(--warn); }
+  details.groupe { margin-top:10px; } details.groupe > summary { cursor:pointer; font-weight:600; padding:4px 0; }
+  #analyse { margin-top:12px; scroll-margin-top:8px; }
+  #analyse h2 { margin:0 0 2px; }
+  .verdict { font-weight:600; margin:.6rem 0; }
+  .crit { list-style:none; margin:0; padding:0; }
+  .crit li { display:grid; grid-template-columns:1.6em 1fr; gap:6px; padding:9px 0; border-top:1px solid var(--bd); }
+  .crit p { margin:0; font-size:.92rem; }
+  .crit b { display:block; }
+  .puces { display:flex; flex-wrap:wrap; gap:6px; margin:.3rem 0 .2rem; }
+  .puces a { text-decoration:none; font-size:.88rem; border:1px solid var(--bd); border-radius:99px; padding:6px 11px; background:var(--bg); color:var(--txt); }
+  .titrepuces { font-size:.85rem; color:var(--mut); margin:.8rem 0 0; }
+  .sites { list-style:none; padding:0; margin:0; }
+  .sites li { padding:9px 0; border-top:1px solid var(--bd); font-size:.92rem; } .sites li:first-child { border-top:0; padding-top:0; }
+  .sites a { font-weight:600; }
+  .regles { margin:0; padding-left:18px; font-size:.92rem; } .regles li { margin:4px 0; }
+  .hide { display:none !important; }
+  .fonct { margin-top:24px; padding:14px 16px; border:1px solid var(--bd); border-radius:12px; background:var(--card); font-size:.88rem; }
+  .fonct h2 { font-size:1rem; margin:0 0 4px; }
+  .fonct h3 { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:12px 0 4px; }
+  .fonct ul { margin:0; padding-left:18px; } .fonct li { margin:2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🚐 Parkings pour vans</h1>
+  <p class="liens"><a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bparking-van%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20parking-van%0A%0A**Ma%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A**%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+    <a href="index.html" download="parking-van.html" title="Connexion requise (Leaflet, OpenStreetMap, IGN, Open-Meteo)">⬇️ Télécharger la page</a></p>
+  <form id="f" class="card">
+    <input type="search" id="q" aria-label="Ville, adresse, position GPS ou lien de carte" placeholder="Ville, adresse, GPS ou lien Google Maps" autocomplete="off">
+    <div class="rang">
+      <button type="submit">Chercher autour</button>
+      <button type="button" class="sec" id="point">🔍 Analyser ce point</button>
+      <button type="button" class="sec" id="geo">📍 Ma position</button>
+    </div>
+    <div class="rang">
+      <label>Rayon <select id="rayon"><option value="2000">2 km</option><option value="5000">5 km</option><option value="10000" selected>10 km</option><option value="20000">20 km</option></select></label>
+      <label>Hauteur <input type="number" id="hauteur" min="1.4" max="4" step="0.05" value="2"> m</label>
+      <label>Longueur <input type="number" id="longueur" min="3" max="12" step="0.1" value="5.4"> m</label>
+    </div>
+  </form>
+  <div id="msg" role="status"></div>
+
+  <div id="carte" class="hide">
+    <div id="map"></div>
+    <p class="aide">Touche la carte pour analyser n’importe quel endroit. Vue aérienne : bouton en haut à droite (France).</p>
+  </div>
+
+  <section id="analyse" class="card hide" aria-live="polite"></section>
+
+  <section id="res" class="hide">
+    <h2 id="titre"></h2>
+    <div class="rang">
+      <label><input type="checkbox" id="payants"> Masquer les payants</label>
+      <label><input type="checkbox" id="inadaptes"> Montrer les lieux inadaptés</label>
+    </div>
+    <div id="groupes"></div>
+  </section>
+
+  <h2>🔗 Sites utiles</h2>
+  <div class="card"><ul class="sites" id="sites"></ul></div>
+
+  <h2>⚖️ Règles en bref (France)</h2>
+  <div class="card"><ul class="regles">
+    <li><b>Stationner</b> : un van se gare comme une voiture, s’il n’est ni dangereux, ni gênant, ni abusif (7 jours au plus au même endroit). <a href="https://www.senat.fr/questions/base/2025/qSEQ250504932.html" target="_blank" rel="noopener">Réponse du ministère, 2025</a></li>
+    <li><b>Arrêté municipal</b> : le maire peut restreindre, par un arrêté motivé. Les panneaux sur place priment sur cette page.</li>
+    <li><b>Camper</b> (auvent, table, chaises dehors) est interdit hors terrain aménagé sur le rivage, dans les sites classés ou inscrits, aux abords des monuments et à moins de 200 m d’un captage d’eau. <a href="https://www.banquedesterritoires.fr/comment-reglementer-la-pratique-du-camping-sauvage" target="_blank" rel="noopener">Explications</a></li>
+  </ul></div>
+
+  <div class="fonct" id="fonctionnement">
+    <h2>Fonctionnement et sources</h2>
+    <h3>Fonctionnement</h3><ul><li><b>Liste</b> : aires de camping-car, parkings signalés pour camping-cars et campings dans le rayon choisi ; parkings ordinaires dans 3 km au plus.</li><li><b>Tri</b> : un lieu trop bas, trop court, privé ou interdit aux camping-cars est masqué, d’après la hauteur et la longueur saisies.</li><li><b>Analyse</b> : accès, nuit, zones réglementées, bruit (distance aux routes, voies ferrées, bars), pente, météo de la nuit et services proches.</li><li><b>Pente</b> : plan ajusté sur 9 altitudes, dans un carré de 12 m autour du point.</li><li><b>Données envoyées</b> : texte cherché et position partent de votre navigateur vers les services ci-dessous, qui voient votre adresse IP. Les dimensions du van restent dans votre navigateur.</li></ul>
+    <h3>Sources de données</h3><ul><li><b>OpenStreetMap</b> (Overpass, Nominatim) : lieux, routes, services, adresses ; © contributeurs OSM, ODbL.</li><li><b>IGN Géoplateforme</b> : altitudes et photos aériennes (France).</li><li><b>API Carto</b> (IGN) : servitudes du Géoportail de l’urbanisme (monuments, sites, captages, risques) et cœurs de parcs nationaux.</li><li><b>Open-Meteo</b> : prévisions (CC BY 4.0). <b>geo.api.gouv.fr</b> : commune.</li></ul>
+    <h3>Limites</h3><ul><li>Un critère sans alerte n’est pas une autorisation : ni OpenStreetMap ni les servitudes publiées ne sont complets, et les arrêtés municipaux ne sont pas interrogés.</li><li>Les avis de park4night et des autres sites ne sont pas repris : la page ouvre seulement leurs liens.</li><li>Distances à vol d’oiseau ; bruit non mesuré ; limites de poids comparées à 3,5 t. Pente et zones réglementées : France seulement.</li></ul>
+  </div>
+<p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// ------------------------------------------------------------------ Outils
+const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const RAYON_ORDINAIRES = 3000;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const msg = (t, err) => { $('msg').textContent = t || ''; $('msg').className = err ? 'err' : ''; };
+const fr = (n, d = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
+const km = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${fr(m / 1000, 1)} km`;
+const lien = (url, texte) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(texte)}</a>`;
+
+async function httpJson(url, options = {}, delai = 20) {
+  const r = await fetch(url, { ...options, signal: AbortSignal.timeout(delai * 1000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+async function overpass(q) {
+  let derniere;
+  for (const url of OVERPASS_URLS) {
+    try {
+      const d = await httpJson(url, { method: 'POST', body: new URLSearchParams({ data: q }) }, 30);
+      // Overpass répond 200 avec un « remark » quand la requête a échoué côté serveur.
+      if (/error|timed out|out of memory/i.test(d.remark || '')) throw new Error('requête interrompue');
+      return d.elements || [];
+    } catch (e) { derniere = e; }
+  }
+  throw derniere;
+}
+
+function distance(lat1, lon1, lat2, lon2) {
+  const p = Math.PI / 180;
+  const a = Math.sin((lat2 - lat1) * p / 2) ** 2 + Math.cos(lat1 * p) * Math.cos(lat2 * p) * Math.sin((lon2 - lon1) * p / 2) ** 2;
+  return Math.round(12742000 * Math.asin(Math.sqrt(a)));
+}
+
+// Distance d'un point à une ligne OSM (geometry), en mètres.
+function distanceLigne(lat, lon, geom) {
+  const kx = Math.cos(lat * Math.PI / 180) * 111320, ky = 110540;
+  const pts = geom.filter(Boolean).map(g => [(g.lon - lon) * kx, (g.lat - lat) * ky]);
+  let best = pts.length ? Math.hypot(...pts[0]) : Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], dx = pts[i][0] - ax, dy = pts[i][1] - ay, l2 = dx * dx + dy * dy;
+    const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return Math.round(best);
+}
+const latDe = e => e.lat ?? e.center?.lat, lonDe = e => e.lon ?? e.center?.lon;
+const distanceDe = (e, lat, lon) => e.geometry ? distanceLigne(lat, lon, e.geometry) : latDe(e) != null ? distance(lat, lon, latDe(e), lonDe(e)) : Infinity;
+
+// Position lue dans un texte : décimales, degrés-minutes-secondes, ou lien de carte.
+function lirePosition(texte) {
+  let t = texte.trim();
+  const point = (a, b) => { a = parseFloat(a); b = parseFloat(b); return Math.abs(a) <= 90 && Math.abs(b) <= 180 ? { lat: a, lon: b } : null; };
+  const n = '(-?\\d{1,3}(?:\\.\\d+)?)';
+  if (/^(https?|geo):/i.test(t)) {
+    try { t = decodeURIComponent(t); } catch (e) { /* lien mal encodé : lu tel quel */ }
+    const formes = [`!3d${n}!4d${n}`, `[?&]lat=${n}&(?:lng|lon)=${n}`, `[?&](?:q|query|ll|destination|daddr|center|viewpoint)=(?:loc:)?${n},\\s*\\+?${n}`,
+      `@${n},${n}`, `^geo:${n},${n}`, `#map=[\\d.]+/${n}/${n}`, `/(?:place|search|dir)/${n},\\s*\\+?${n}`];
+    for (const f of formes) { const m = t.match(new RegExp(f, 'i')); if (m) return point(m[1], m[2]); }
+    return null;
+  }
+  let m = t.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)$/) || t.match(/(-?\d{1,2}[.,]\d{3,})\s*[,;\s]\s*(-?\d{1,3}[.,]\d{3,})/);
+  if (m) return point(m[1].replace(',', '.'), m[2].replace(',', '.'));
+  const dms = `(\\d{1,3})\\s*°\\s*(\\d{1,2})\\s*['’′]\\s*(?:([\\d.,]+)\\s*(?:["”″]|''|’’)?)?`;
+  const avant = /^[NSEWO]/i.test(t);                       // « N 45°… » ou « 45°… N »
+  const l = [...t.matchAll(new RegExp(avant ? `([NSEWO])\\s*${dms}` : `${dms}\\s*([NSEWO])`, 'gi'))].map(x => {
+    const [d, mi, s, c] = avant ? [x[2], x[3], x[4], x[1]] : [x[1], x[2], x[3], x[4]];
+    return (+d + mi / 60 + parseFloat((s || '0').replace(',', '.')) / 3600) * (/[SWO]/i.test(c) ? -1 : 1);
+  });
+  return l.length === 2 ? point(l[0], l[1]) : null;
+}
+
+// ------------------------------------------------------------------ Lecture des marquages OSM
+function metres(v) {
+  const s = String(v ?? '').trim().replace(',', '.');
+  let m = s.match(/^(\d+(?:\.\d+)?)\s*(m|cm)?$/i);
+  if (m) return m[2]?.toLowerCase() === 'cm' ? m[1] / 100 : +m[1];
+  m = s.match(/^(\d+)\s*'\s*(?:(\d+)\s*(?:"|'')?)?$/);      // pieds et pouces
+  return m ? m[1] * 0.3048 + (m[2] || 0) * 0.0254 : null;
+}
+const tonnes = v => { const m = String(v ?? '').trim().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*t?$/i); return m ? +m[1] : null; };
+function heures(v) {
+  const m = String(v ?? '').trim().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*(min|minutes?|h|hours?|hrs?|d|days?|nights?|weeks?)$/i);
+  if (!m) return null;
+  const u = m[2].toLowerCase();
+  return m[1] * (u.startsWith('min') ? 1 / 60 : u.startsWith('h') ? 1 : u.startsWith('w') ? 168 : 24);
+}
+const NON = ['no', 'private', 'customers', 'permit', 'delivery', 'employees', 'residents'];
+const OUI = ['yes', 'designated', 'official', 'permissive', 'customers', 'public'];
+
+function typeDe(t) {
+  if (t.tourism === 'caravan_site') return 'aire';
+  if (t.tourism === 'camp_site') return 'camping';
+  return OUI.includes(t.motorhome) || parseInt(t['capacity:motorhome'], 10) > 0 ? 'signale' : 'parking';
+}
+
+// Le van passe-t-il ? { ko: [...], warn: [...], infos: [...] }
+function compatibilite(t, van) {
+  const r = { ko: [], warn: [], infos: [] };
+  const hs = [metres(t.maxheight), metres(t['maxheight:physical'])].filter(h => h !== null);
+  if (hs.length) {
+    const h = Math.min(...hs);
+    (h < van.hauteur ? r.ko : h < van.hauteur + 0.1 ? r.warn : r.infos).push(`hauteur limitée à ${fr(h, 2)} m`);
+  }
+  const l = metres(t.maxlength);
+  if (l !== null) (l < van.longueur ? r.ko : r.infos).push(`longueur limitée à ${fr(l, 1)} m`);
+  const p = tonnes(t.maxweight);
+  if (p !== null && p < 3.5) r.warn.push(`poids limité à ${fr(p, 1)} t`);
+  if (t.motorhome === 'no') r.ko.push('interdit aux camping-cars');
+  if (NON.includes(t.access) && typeDe(t) === 'parking') r.ko.push('accès réservé');
+  if (['grass', 'ground', 'dirt', 'earth', 'mud', 'sand'].includes(t.surface)) r.warn.push('sol non stabilisé');
+  return r;
+}
+
+function nuit(t) {
+  const h = heures(t.maxstay), type = typeDe(t);
+  if (t.motorhome === 'no') return ['ko', 'Interdit aux camping-cars d’après OpenStreetMap.'];
+  if (t.overnight === 'no' || t['motorhome:overnight'] === 'no') return ['ko', 'Nuit interdite d’après OpenStreetMap.'];
+  if (h !== null && h < 10) return ['ko', `Durée limitée à ${h < 1 ? fr(h * 60) + ' min' : fr(h, 1) + ' h'}.`];
+  const duree = h !== null ? ` Séjour limité à ${fr(h)} h.` : '';
+  if (type === 'aire') return ['ok', 'Aire de camping-car : la nuit y est prévue. Vérifie que les vans sont admis.' + duree];
+  if (type === 'camping') return ['ok', 'Camping : nuit autorisée, en général payante. Vérifie les dates d’ouverture.' + duree];
+  if (OUI.includes(t.overnight) || OUI.includes(t['motorhome:overnight'])) return ['ok', 'Nuit autorisée d’après OpenStreetMap.' + duree];
+  if (type === 'signale') return ['inconnu', 'Camping-cars acceptés d’après OpenStreetMap, mais rien n’est dit de la nuit.' + duree];
+  return ['inconnu', 'Rien d’indiqué pour la nuit : regarde les panneaux et cherche un arrêté municipal.' + duree];
+}
+
+const NOMS = { aire: 'Aire de camping-car', signale: 'Parking camping-cars', camping: 'Camping', parking: 'Parking' };
+const oui = v => v && !['no', 'none'].includes(v);
+const equipements = t => [oui(t.water_point || t.drinking_water) && '💧', oui(t.sanitary_dump_station) && '♻️', oui(t.toilets) && '🚻', oui(t.shower) && '🚿', oui(t.power_supply) && '⚡'].filter(Boolean).join('');
+const tarif = t => t.fee === 'no' ? 'gratuit' : oui(t.fee) || t.charge ? 'payant' + (t.charge ? ` (${t.charge})` : '') : '';
+
+function enLieu(e, lat, lon, van) {
+  const t = e.tags || {}, type = typeDe(t);
+  return { id: `${e.type}/${e.id}`, lat: latDe(e), lon: lonDe(e), tags: t, type, nom: t.name || t.operator || NOMS[type],
+    places: parseInt(t['capacity:motorhome'] || t.capacity, 10) || null, tarif: tarif(t),
+    compat: compatibilite(t, van), bloque: compatibilite(t, van).ko.length > 0 || nuit(t)[0] === 'ko',
+    distance_m: distance(lat, lon, latDe(e), lonDe(e)) };
+}
+
+function enLieux(elements, lat, lon, van) {
+  const l = elements.filter(e => latDe(e) != null && e.tags?.backcountry !== 'yes').map(e => enLieu(e, lat, lon, van))
+    .filter(p => p.type !== 'parking' || p.tags.name || p.places === null || p.places >= 5)     // mini parkings anonymes : bruit
+    .sort((a, b) => a.distance_m - b.distance_m);
+  const aires = l.filter(p => p.type === 'aire');          // une aire et son parking cartographiés tous les deux
+  return l.filter(p => p.type === 'aire' ? !aires.some(a => a !== p && aires.indexOf(a) < aires.indexOf(p) && distance(a.lat, a.lon, p.lat, p.lon) < 30)
+    : p.type === 'camping' || !aires.some(a => distance(a.lat, a.lon, p.lat, p.lon) < 40));
+}
+
+const requeteListe = (lat, lon, r) => { const a = `(around:${r},${lat},${lon})`; return `[out:json][timeout:25];
+(nwr["tourism"~"^(caravan_site|camp_site)$"]${a};
+nwr["amenity"="parking"]["motorhome"]${a};
+nwr["amenity"="parking"]["capacity:motorhome"]${a};
+nwr["amenity"="parking"]["parking"!~"^(underground|multi-storey|rooftop|street_side|lane|carports|garage_boxes|sheds)$"]["access"!~"^(${NON.join('|')})$"](around:${Math.min(r, RAYON_ORDINAIRES)},${lat},${lon}););
+out center tags;`; };
+
+// ------------------------------------------------------------------ Analyse d'un point
+const requeteContexte = (lat, lon) => { const a = r => `(around:${r},${lat},${lon})`; return `[out:json][timeout:25];
+(nwr["amenity"="parking"]${a(60)};nwr["tourism"~"^(caravan_site|camp_site)$"]${a(60)};
+nwr["amenity"~"^(bar|pub|nightclub)$"]${a(200)};nwr["amenity"="place_of_worship"]["religion"="christian"]${a(150)};
+nwr["amenity"~"^(drinking_water|water_point|toilets|shower)$"]${a(3000)};nwr["shop"~"^(supermarket|convenience|bakery|laundry)$"]${a(3000)};
+nwr["amenity"="fuel"]${a(8000)};nwr["amenity"="sanitary_dump_station"]${a(15000)};nwr["tourism"="caravan_site"]["sanitary_dump_station"]["sanitary_dump_station"!="no"]${a(15000)};);
+out center tags;
+(node["barrier"="height_restrictor"]${a(200)};way["highway"]["maxheight"]${a(200)};
+way["highway"~"^(motorway|trunk)$"]${a(400)};way["highway"="primary"]${a(120)};way["highway"="secondary"]${a(60)};
+way["railway"="rail"][!"service"]${a(300)};way["natural"="coastline"]${a(150)};);
+out tags geom;`; };
+
+function critereAcces(lieu, elements, van, lat, lon) {
+  const c = lieu ? compatibilite(lieu.tags, van) : { ko: [], warn: [], infos: [] };
+  for (const e of elements || []) {
+    const t = e.tags || {}, barre = t.barrier === 'height_restrictor';
+    if (!barre && !(t.highway && t.maxheight)) continue;
+    const h = metres(t.maxheight) ?? metres(t['maxheight:physical']), d = distanceDe(e, lat, lon);
+    if (barre && h === null) c.warn.push(`barre de hauteur à ${km(d)}, hauteur non renseignée`);
+    else if (h !== null && h < van.hauteur + 0.1) c.warn.push(`${barre ? 'barre' : 'passage limité'} à ${fr(h, 2)} m de haut, à ${km(d)}`);
+  }
+  if (c.ko.length) return ['ko', `Pour un van de ${fr(van.hauteur, 2)} m : ${[...c.ko, ...c.warn].join(' ; ')}.`];
+  if (c.warn.length) return ['warn', `À vérifier : ${[...new Set(c.warn)].join(' ; ')}.`];
+  if (c.infos.length) return ['ok', `Ton van passe : ${c.infos.join(' ; ')}.`];
+  return ['inconnu', 'Aucune barre ni limite de hauteur recensée ici. Regarde l’entrée sur Street View.'];
+}
+
+const ZONES = { ac1: ['Abords d’un monument historique', true], ac2: ['Site classé ou inscrit', true], ac4: ['Site patrimonial remarquable', true],
+  as1: ['Périmètre de protection d’un captage d’eau', true], pm1: ['Plan de prévention des risques naturels', false] };
+function critereZones(sup, parcs, elements, enFrance) {
+  if (enFrance === false) return ['inconnu', 'Hors de France : renseigne-toi sur les règles du pays et de la commune.'];
+  const vues = new Map();
+  for (const f of sup?.features || []) {
+    const z = ZONES[String(f.properties?.suptype).toLowerCase()];
+    if (z) vues.set(z[0] + (f.properties.nomsuplitt ? ` (${f.properties.nomsuplitt})` : ''), z[1]);
+  }
+  if ((elements || []).some(e => e.tags?.natural === 'coastline')) vues.set('Rivage de la mer à moins de 150 m', true);
+  const parc = parcs?.features?.[0]?.properties;
+  const l = [...vues.keys()];
+  if (parc) l.unshift(`Cœur du parc national${parc.nom ? ' : ' + parc.nom : ''}, avec son propre règlement`);
+  if (!l.length) return ['ok', 'Aucune zone trouvée dans les données publiées, qui sont incomplètes.'];
+  const sansCamper = parc || [...vues.values()].some(Boolean);
+  const risque = l.some(x => x.startsWith('Plan de prévention')) ? ' Risque naturel : consulte Géorisques, surtout près d’un cours d’eau.' : '';
+  return ['warn', l.join(' ; ') + '.' + (sansCamper ? ' Rien à déballer dehors : camper y est interdit ou réglementé. Le stationnement dépend des panneaux.' : '') + risque];
+}
+
+const BRUITS = { motorway: ['autoroute', 150], trunk: ['voie rapide', 80], primary: ['route principale', 0], secondary: ['route secondaire', 0], rail: ['voie ferrée', 60],
+  nightclub: ['discothèque', 100], bar: ['bar', 0], pub: ['bar', 0], cloches: ['église (cloches possibles)', 0] };
+function critereCalme(elements, lat, lon) {
+  const plus = {};
+  for (const e of elements) {
+    const t = e.tags || {};
+    if (oui(t.tunnel)) continue;
+    const c = t.railway === 'rail' ? 'rail' : t.amenity === 'place_of_worship' ? 'cloches' : BRUITS[t.highway] ? t.highway : ['bar', 'pub', 'nightclub'].includes(t.amenity) ? t.amenity : null;
+    if (!c) continue;
+    const [nom, seuil] = BRUITS[c], d = distanceDe(e, lat, lon);
+    if (!plus[nom] || d < plus[nom].d) plus[nom] = { d, fort: d < seuil };
+  }
+  const l = Object.entries(plus).sort((a, b) => a[1].d - b[1].d);
+  if (!l.length) return ['ok', 'Ni grande route, ni voie ferrée, ni bar recensé à proximité.'];
+  return [l.some(([, x]) => x.fort) ? 'ko' : 'warn', 'Bruit possible : ' + l.map(([n, x]) => `${n} à ${km(x.d)}`).join(', ') + '.'];
+}
+
+// Neuf points (3 × 3, pas de 6 m) ; pente du plan ajusté, en %.
+const PAS = 6;
+const grille = (lat, lon) => [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => ({ lat: lat + y * PAS / 110540, lon: lon + x * PAS / (111320 * Math.cos(lat * Math.PI / 180)) })));
+function pente(z) {
+  if (z.length !== 9 || z.some(v => !(v > -500))) return null;
+  const s = i => i.reduce((a, k) => a + z[k], 0) / 3;
+  return 100 * Math.hypot((s([2, 5, 8]) - s([0, 3, 6])) / (2 * PAS), (s([6, 7, 8]) - s([0, 1, 2])) / (2 * PAS));
+}
+function criterePente(z) {
+  const p = pente(z);
+  if (p === null) return ['inconnu', 'Altitudes précises indisponibles ici (France seulement).'];
+  const t = `Pente d’environ ${fr(p, 1)} %, soit ${fr(p * 3)} cm sur 3 m. Altitude ${fr(z[4])} m.`;
+  return p <= 2 ? ['ok', 'Plutôt plat. ' + t] : p <= 5 ? ['warn', 'Cales utiles. ' + t] : ['ko', 'Trop penché pour bien dormir. ' + t];
+}
+
+// Prochaine nuit (20 h - 8 h, heure locale du lieu) dans les prévisions horaires.
+function critereMeteo(d, maintenant = Date.now()) {
+  const local = maintenant + d.utc_offset_seconds * 1000, h = new Date(local).getUTCHours();
+  const jour = n => new Date(local + n * 864e5).toISOString().slice(0, 10), hh = n => String(n).padStart(2, '0') + ':00';
+  const debut = `${jour(0)}T${hh(h < 8 ? h : Math.max(h, 20))}`, fin = `${jour(h < 8 ? 0 : 1)}T08:00`;
+  const i = d.hourly.time.map((t, k) => t >= debut && t <= fin ? k : -1).filter(k => k >= 0);
+  const v = c => i.map(k => d.hourly[c][k]).filter(x => x != null);
+  if (!v('temperature_2m').length) return ['inconnu', 'Prévision indisponible.'];
+  const tmin = Math.min(...v('temperature_2m')), pluie = v('precipitation').reduce((a, b) => a + b, 0), neige = v('snowfall').reduce((a, b) => a + b, 0), raf = Math.max(0, ...v('wind_gusts_10m'));
+  const t = `Minimum ${fr(tmin)} °C, rafales ${fr(raf)} km/h, ${pluie >= 0.2 ? `précipitations ${fr(pluie, 1)} mm` : 'temps sec'}${neige >= 0.5 ? `, neige ${fr(neige, 1)} cm` : ''}.`;
+  const a = [raf >= 60 && 'vent fort : pas de toit relevable', tmin <= 0 && 'gel : pense aux réservoirs d’eau', neige >= 0.5 && 'neige : vérifie l’accès'].filter(Boolean);
+  return [raf >= 90 ? 'ko' : a.length ? 'warn' : 'ok', t + (a.length ? ' Attention, ' + a.join(' ; ') + '.' : '')];
+}
+
+const SERVICES = [['💧 Eau', t => ['drinking_water', 'water_point'].includes(t.amenity)], ['♻️ Vidange', t => t.amenity === 'sanitary_dump_station' || (t.tourism === 'caravan_site' && oui(t.sanitary_dump_station))],
+  ['🚻 WC', t => t.amenity === 'toilets'], ['🚿 Douche', t => t.amenity === 'shower'], ['🛒 Courses', t => ['supermarket', 'convenience'].includes(t.shop)],
+  ['🥖 Boulangerie', t => t.shop === 'bakery'], ['🧺 Laverie', t => t.shop === 'laundry'], ['⛽ Carburant', t => t.amenity === 'fuel']];
+const servicesProches = (elements, lat, lon) => SERVICES.map(([nom, test]) => {
+  const e = elements.filter(e => test(e.tags || {}) && !['private', 'no'].includes(e.tags.access) && latDe(e) != null)
+    .map(e => ({ nom, lat: latDe(e), lon: lonDe(e), d: distance(lat, lon, latDe(e), lonDe(e)) })).sort((a, b) => a.d - b.d)[0];
+  return e || { nom, d: null };
+});
+
+const itineraire = (lat, lon) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
+const chercherArrete = c => 'https://duckduckgo.com/?q=' + encodeURIComponent(`arrêté municipal stationnement camping-car van ${c}`);
+
+// ------------------------------------------------------------------ Affichage
+let map, couche, repere, lieux = [], centre = null, commune = null, tour = 0, tourAnalyse = 0;
+const ICONES = { ok: '✅', warn: '⚠️', ko: '❌', inconnu: '❔', attente: '⏳' };
+const van = () => ({ hauteur: parseFloat($('hauteur').value) || 2, longueur: parseFloat($('longueur').value) || 5.4 });
+
+function afficherSites(lat, lon, ville) {
+  const pos = lat != null;
+  $('sites').innerHTML = [
+    [pos ? `https://park4night.com/fr/search?lat=${lat.toFixed(5)}&lng=${lon.toFixed(5)}&z=14` : 'https://park4night.com/fr/search', 'park4night', 'le plus de lieux et d’avis récents, nature comprise.', pos],
+    [ville ? 'https://www.campercontact.com/fr/find?name=' + encodeURIComponent(ville) : 'https://www.campercontact.com/fr', 'Campercontact', 'aires et campings, avec prix, ouverture et avis.', !!ville],
+    ['https://www.caramaps.com/carte', 'CaraMaps', 'aires, campings et accueil chez l’habitant.'],
+    ['https://www.campingcar-infos.com/view.php', 'Campingcar-Infos', 'aires de services vérifiées par des bénévoles.'],
+    ['https://www.campingcarpark.com/fr_FR/recherche?view=map', 'Camping-Car Park', 'réseau d’aires payantes ouvertes 24 h/24.'],
+    ['https://www.france-passion.com/', 'France Passion', 'nuits chez des agriculteurs et artisans, sur adhésion ; van autonome exigé (WC à bord).'],
+    ['https://ioverlander.com/explore', 'iOverlander', 'lieux et services hors de France.']
+  ].map(([u, n, d, p]) => `<li>${lien(u, n)} : ${esc(d)}${p ? ' <span class="ok">Ouvert au bon endroit.</span>' : ''}</li>`).join('');
+}
+
+function carte(lat, lon, zoom) {
+  if (!window.L) return;                                   // CDN bloqué : la liste et l'analyse restent utilisables
+  $('carte').classList.remove('hide');
+  if (!map) {
+    map = L.map('map', { preferCanvas: true });
+    const plan = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    const photo = L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 19, attribution: '© IGN' });
+    L.control.layers({ Plan: plan, 'Vue aérienne': photo }).addTo(map);
+    couche = L.layerGroup().addTo(map);
+    map.on('click', e => {
+      const b = document.createElement('button');
+      b.className = 'mini'; b.textContent = '🔍 Analyser ici';
+      b.onclick = () => { map.closePopup(); analyser(e.latlng.lat, e.latlng.lng); };
+      L.popup().setLatLng(e.latlng).setContent(b).openOn(map);
+    });
+  }
+  map.invalidateSize();
+  map.setView([lat, lon], zoom);
+}
+
+const COULEURS = { aire: '#15803d', signale: '#2563eb', camping: '#7c3aed', parking: '#a16207' };
+const GROUPES = [['aire', '🚐 Aires de camping-car', true], ['signale', '🅿️ Parkings signalés pour camping-cars', true], ['parking', '🅿️ Parkings ordinaires à vérifier (3 km au plus)', true], ['camping', '⛺ Campings', false]];
+const PAGE = 15;
+
+function ligne(p) {
+  const alerte = [...p.compat.ko, ...p.compat.warn].join(' ; ') || (p.bloque ? nuit(p.tags)[1] : '');
+  return `<li><button type="button" data-id="${esc(p.id)}"><span>${esc(p.nom)}<small>${esc([km(p.distance_m), p.tarif, p.places && p.places + ' places', equipements(p.tags)].filter(Boolean).join(' · '))}</small>${alerte ? `<small class="${p.bloque ? 'ko' : 'warn'}">${esc(alerte)}</small>` : ''}</span><span class="nb">🔍</span></button></li>`;
+}
+
+function afficherListe() {
+  const visibles = lieux.filter(p => ($('inadaptes').checked || !p.bloque) && !($('payants').checked && p.tarif.startsWith('payant')));
+  const caches = lieux.filter(p => p.bloque).length;
+  $('res').classList.remove('hide');
+  $('titre').textContent = `${visibles.length} lieu(x) pour ton van` + (caches && !$('inadaptes').checked ? ` (${caches} inadapté(s) masqué(s))` : '');
+  $('groupes').innerHTML = GROUPES.map(([type, nom, ouvert]) => {
+    const l = visibles.filter(p => p.type === type);
+    return l.length ? `<details class="groupe" ${ouvert ? 'open' : ''}><summary>${nom} : ${l.length}</summary><ul class="liste">${l.slice(0, PAGE).map(ligne).join('')}</ul>${l.length > PAGE ? `<p><button type="button" class="sec mini" data-plus="${type}">Afficher les ${l.length - PAGE} autres</button></p>` : ''}</details>` : '';
+  }).join('') || '<p class="aide">Aucun lieu recensé ici. Élargis le rayon, ou regarde les sites utiles ci-dessous.</p>';
+  if (!couche) return;
+  couche.clearLayers();
+  for (const p of visibles) L.circleMarker([p.lat, p.lon], { radius: p.type === 'parking' ? 6 : 9, color: '#fff', weight: 1.5, fillColor: COULEURS[p.type], fillOpacity: .95, bubblingMouseEvents: false })
+    .bindTooltip(esc(p.nom)).on('click', () => analyser(p.lat, p.lon, p)).addTo(couche);
+}
+
+// ------------------------------------------------------------------ Actions
+async function trouverCommune(lat, lon) {
+  const d = await httpJson(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom,code`);
+  return d[0]?.nom || null;
+}
+
+async function rechercher(lat, lon) {
+  const n = ++tour;
+  centre = { lat, lon };
+  const r = Number($('rayon').value);
+  msg('Recherche dans OpenStreetMap…');
+  carte(lat, lon, r <= 2000 ? 14 : r <= 5000 ? 13 : r <= 10000 ? 12 : 11);
+  commune = null;
+  afficherSites(lat, lon, null);
+  trouverCommune(lat, lon).then(c => { if (n === tour) { commune = c; afficherSites(lat, lon, c); } }).catch(() => {});
+  try {
+    const e = await overpass(requeteListe(lat.toFixed(5), lon.toFixed(5), r));
+    if (n !== tour) return;
+    lieux = enLieux(e, lat, lon, van());
+    afficherListe();
+    msg('');
+  } catch (e) {
+    if (n !== tour) return;
+    lieux = []; $('res').classList.add('hide'); couche?.clearLayers();
+    msg(`OpenStreetMap ne répond pas (${e.message}) : réessaie dans un moment. Les sites utiles ci-dessous s’ouvrent déjà au bon endroit.`, true);
+  }
+}
+
+const CRITERES = [['acces', 'Accès du van'], ['nuit', 'Nuit sur place'], ['zones', 'Zones réglementées'], ['calme', 'Calme'], ['pente', 'Terrain'], ['meteo', 'Météo de la nuit prochaine']];
+function verdict(r) {
+  const noms = e => CRITERES.filter(([c]) => r[c]?.[0] === e).map(([, n]) => n.toLowerCase());
+  if (CRITERES.some(([c]) => r[c][0] === 'attente')) return ['', 'Analyse en cours…'];
+  const ko = noms('ko'), v = [...noms('warn'), ...noms('inconnu')];
+  if (ko.length) return ['ko', `❌ Point noir : ${ko.join(', ')}.` + (v.length ? ` À vérifier aussi : ${v.join(', ')}.` : '')];
+  return v.length ? ['warn', `⚠️ Possible, à vérifier : ${v.join(', ')}.`] : ['ok', '✅ Rien de gênant trouvé. Les panneaux sur place ont le dernier mot.'];
+}
+
+function afficherAnalyse(a) {
+  const { lat, lon, r } = a, p = `${lat.toFixed(5)},${lon.toFixed(5)}`, [cl, v] = verdict(r);
+  const puces = l => `<div class="puces">${l.join('')}</div>`;
+  $('analyse').innerHTML = `<h2>${esc(a.lieu?.nom || 'Point choisi')}</h2>
+    <small>${esc([a.lieu && NOMS[a.lieu.type], a.commune, a.lieu?.tarif].filter(Boolean).join(' · '))}</small>
+    <div class="rang" style="margin-top:4px"><span>${p.replace(',', ', ')}</span><button type="button" class="sec mini" data-copier="${p.replace(',', ', ')}">Copier</button></div>
+    <p class="verdict ${cl}">${esc(v)}</p>
+    <ul class="crit">${CRITERES.map(([c, nom]) => `<li><span aria-hidden="true">${ICONES[r[c][0]]}</span><div><b>${nom}</b><p>${esc(r[c][1])}</p></div></li>`).join('')}</ul>
+    <p class="titrepuces">Services les plus proches</p>
+    ${a.services ? puces(a.services.map(s => s.d === null ? '' : lien(itineraire(s.lat, s.lon), `${s.nom} ${km(s.d)}`)).filter(Boolean)) || '' : `<p class="aide">${a.erreurOsm ? 'OpenStreetMap ne répond pas.' : 'Recherche…'}</p>`}
+    ${a.services?.some(s => s.d === null) ? `<p class="aide">Non recensé à proximité : ${esc(a.services.filter(s => s.d === null).map(s => s.nom.replace(/^\S+ /, '').toLowerCase()).join(', '))}.</p>` : ''}
+    <p class="titrepuces">Voir le lieu et les avis</p>
+    ${puces([lien(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p}`, '👀 Street View'), lien(`https://www.google.com/maps/@?api=1&map_action=map&center=${p}&zoom=19&basemap=satellite`, '🛰️ Satellite'),
+      lien(`https://park4night.com/fr/search?lat=${lat.toFixed(5)}&lng=${lon.toFixed(5)}&z=16`, '💬 park4night'), a.lieu?.tags.website && /^https?:\/\//i.test(a.lieu.tags.website) ? lien(a.lieu.tags.website, '🌐 Site du lieu') : ''])}
+    <p class="titrepuces">Vérifier et partir</p>
+    ${puces([a.commune ? lien(chercherArrete(a.commune), '📜 Arrêté municipal') : '', lien('https://www.georisques.gouv.fr/mes-risques/connaitre-les-risques-pres-de-chez-moi', '🌊 Géorisques'), lien('https://vigilance.meteofrance.fr/', '⛈️ Vigilance météo'),
+      lien(itineraire(lat.toFixed(5), lon.toFixed(5)), '🧭 Itinéraire'), lien(`https://waze.com/ul?ll=${p}&navigate=yes`, '🚗 Waze')])}`;
+}
+
+async function analyser(lat, lon, lieu = null) {
+  const n = ++tourAnalyse, v = van();
+  const attente = ['attente', 'Recherche…'];
+  const a = { lat, lon, lieu, commune: null, services: null, r: Object.fromEntries(CRITERES.map(([c]) => [c, attente])) };
+  if (lieu) a.r.nuit = nuit(lieu.tags);
+  const maj = () => { if (n === tourAnalyse) afficherAnalyse(a); };
+  $('analyse').classList.remove('hide');
+  maj();
+  carte(lat, lon, Math.max(map?.getZoom() || 0, 16));
+  if (map) { repere?.remove(); repere = L.circleMarker([lat, lon], { radius: 14, color: '#dc2626', weight: 3, fill: false, interactive: false }).addTo(map); }
+  $('analyse').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  history.replaceState(null, '', `#${lat.toFixed(5)},${lon.toFixed(5)}`);
+
+  const panne = e => ['inconnu', `Service indisponible (${e.message}).`];
+  const geom = encodeURIComponent(JSON.stringify({ type: 'Point', coordinates: [+lon.toFixed(6), +lat.toFixed(6)] }));
+  const osm = overpass(requeteContexte(lat.toFixed(5), lon.toFixed(5)));
+  const enFrance = trouverCommune(lat, lon).then(c => { a.commune = c; maj(); return c !== null; }, () => undefined);
+  const g = grille(lat, lon);
+
+  const taches = [
+    osm.then(e => {
+      if (!a.lieu) {                                       // point libre : lieu OSM à moins de 60 m, s'il existe
+        a.lieu = enLieux(e.filter(x => distanceDe(x, lat, lon) <= 100 && (x.tags?.amenity === 'parking' || /^(caravan|camp)_site$/.test(x.tags?.tourism))), lat, lon, v)[0] || null;
+        a.r.nuit = nuit(a.lieu?.tags || {});
+      }
+      a.r.acces = critereAcces(a.lieu, e, v, lat, lon);
+      a.r.calme = critereCalme(e, lat, lon);
+      a.services = servicesProches(e, lat, lon);
+    }).catch(e => {
+      a.erreurOsm = true;
+      a.r.acces = a.lieu ? critereAcces(a.lieu, [], v, lat, lon) : panne(e);
+      a.r.calme = panne(e);
+      if (!a.lieu) a.r.nuit = nuit({});
+    }).then(maj),
+    Promise.all([httpJson(`https://apicarto.ign.fr/api/gpu/assiette-sup-s?geom=${geom}`, {}, 25), httpJson(`https://apicarto.ign.fr/api/nature/pn?geom=${geom}`, {}, 25), osm.catch(() => []), enFrance])
+      .then(([sup, pn, e, f]) => { a.r.zones = critereZones(sup, pn, e, f); }).catch(e => { a.r.zones = panne(e); }).then(maj),
+    httpJson('https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?' + new URLSearchParams({ lon: g.map(p => p.lon.toFixed(6)).join('|'), lat: g.map(p => p.lat.toFixed(6)).join('|'), resource: 'ign_rge_alti_wld', delimiter: '|', zonly: 'true' }))
+      .then(d => { a.r.pente = criterePente(d.elevations); }).catch(e => { a.r.pente = panne(e); }).then(maj),
+    httpJson('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: lat.toFixed(4), longitude: lon.toFixed(4), hourly: 'temperature_2m,precipitation,snowfall,wind_gusts_10m', timezone: 'auto', forecast_days: 2 }))
+      .then(d => { a.r.meteo = critereMeteo(d); }).catch(e => { a.r.meteo = panne(e); }).then(maj)];
+  await Promise.all(taches);
+}
+
+// Texte saisi → position : GPS, lien de carte, sinon recherche d'adresse.
+async function localiser() {
+  const q = $('q').value.trim();
+  if (!q) throw new Error('Saisis une ville, une adresse, une position GPS ou un lien de carte.');
+  const p = lirePosition(q);
+  if (p) return p;
+  if (/^https?:/i.test(q)) throw new Error('Pas de position dans ce lien (les liens courts n’en contiennent pas) : copie plutôt les coordonnées GPS.');
+  msg('Recherche du lieu…');
+  const g = await httpJson('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 1, 'accept-language': 'fr' }))
+    .catch(e => { throw new Error(`Recherche du lieu impossible (${e.message}).`); });
+  if (!g.length) throw new Error('Lieu introuvable.');
+  return { lat: parseFloat(g[0].lat), lon: parseFloat(g[0].lon) };
+}
+const lancer = fn => localiser().then(p => { msg(''); return fn(p.lat, p.lon); }).catch(e => msg(e.message, true));
+
+$('f').addEventListener('submit', e => { e.preventDefault(); lancer(rechercher); });
+$('point').addEventListener('click', () => lancer((lat, lon) => { afficherSites(lat, lon, null); return analyser(lat, lon); }));
+$('geo').addEventListener('click', () => {
+  if (!navigator.geolocation) return msg('Géolocalisation indisponible : saisis une ville.', true);
+  msg('Localisation…');
+  navigator.geolocation.getCurrentPosition(
+    p => { $('q').value = `${p.coords.latitude.toFixed(5)}, ${p.coords.longitude.toFixed(5)}`; rechercher(p.coords.latitude, p.coords.longitude); },
+    () => msg('Position indisponible (autorisation refusée ou page non sécurisée en http) : saisis une ville.', true),
+    { enableHighAccuracy: true, timeout: 15000 });
+});
+$('groupes').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (b?.dataset.id) { const p = lieux.find(x => x.id === b.dataset.id); analyser(p.lat, p.lon, p); }
+  if (b?.dataset.plus) {
+    const ids = new Set([...b.closest('details').querySelectorAll('[data-id]')].map(x => x.dataset.id));
+    const reste = lieux.filter(p => p.type === b.dataset.plus && !ids.has(p.id) && ($('inadaptes').checked || !p.bloque) && !($('payants').checked && p.tarif.startsWith('payant')));
+    b.closest('details').querySelector('ul').insertAdjacentHTML('beforeend', reste.map(ligne).join(''));
+    b.parentElement.remove();
+  }
+});
+$('analyse').addEventListener('click', e => {
+  const b = e.target.closest('[data-copier]');
+  if (b) navigator.clipboard?.writeText(b.dataset.copier).then(() => { b.textContent = 'Copié ✓'; }, () => {});
+});
+$('payants').addEventListener('change', afficherListe);
+$('inadaptes').addEventListener('change', afficherListe);
+
+// Dimensions du van mémorisées sur l'appareil ; la liste affichée est réévaluée à chaque changement.
+try { const m = JSON.parse(localStorage.getItem('parking-van') || '{}'); if (m.hauteur) $('hauteur').value = m.hauteur; if (m.longueur) $('longueur').value = m.longueur; } catch (e) { /* stockage indisponible */ }
+for (const id of ['hauteur', 'longueur']) $(id).addEventListener('change', () => {
+  try { localStorage.setItem('parking-van', JSON.stringify(van())); } catch (e) { /* stockage indisponible */ }
+  if (!lieux.length) return;
+  for (const p of lieux) { p.compat = compatibilite(p.tags, van()); p.bloque = p.compat.ko.length > 0 || nuit(p.tags)[0] === 'ko'; }
+  afficherListe();
+});
+
+afficherSites();
+const depart = lirePosition(decodeURIComponent(location.hash.slice(1)));
+if (depart) { $('q').value = `${depart.lat}, ${depart.lon}`; afficherSites(depart.lat, depart.lon, null); analyser(depart.lat, depart.lon); }
+</script>
+</body>
+</html>
