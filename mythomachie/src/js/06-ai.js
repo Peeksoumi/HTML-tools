@@ -393,10 +393,10 @@ function aiMilitary(ai, pl, D) {
     const type = aiPickUnit(ai, pl, D);
     if (type && afford(pl, U[type].cost, reserve)) enqueue(b, 'u', type);
   }
-  const mt = mythOf(pl);
+  const myths = mythsOf(pl);
   for (const b of (I.blds.temple || [])) {
     if (!b.built || b.q.length >= 1) continue;
-    const nM = I.counts[mt] || 0;
+    const nM = myths.reduce((n, t) => n + (I.counts[t] || 0), 0), mt = myths[nM % myths.length];
     if (nM < Math.min(4, 1 + Math.floor(I.mil.length / 6)) && pl.res.foi >= U[mt].cost.foi + 25 && afford(pl, U[mt].cost, reserve)) enqueue(b, 'u', mt);
     else if ((I.counts.priest || 0) < Math.min(4, Math.floor(I.mil.length / 8)) && afford(pl, U.priest.cost, reserve)) enqueue(b, 'u', 'priest');
   }

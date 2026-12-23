@@ -144,7 +144,8 @@ button.toast { cursor: pointer; text-decoration: underline dotted rgba(255,255,2
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 .lede { margin: 0; max-width: 52ch; color: #d9dcf0; font: italic 19px/1.4 var(--f-display); text-wrap: balance; }
 h2 { margin: 0 0 12px; font: 600 14px var(--f-body); letter-spacing: .22em; text-transform: uppercase; color: var(--gold); text-align: center; text-wrap: balance; }
-.gods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.gods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1020px) { .gods { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .god { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 14px 14px; text-align: center; border-radius: 16px; border: 1px solid rgba(217,181,82,.35); background: linear-gradient(180deg, rgba(22,29,82,.84), rgba(10,14,36,.92)); transition: border-color .2s, box-shadow .2s, transform .2s; }
 .god canvas { width: 72px; height: 72px; }
 .god .gn { font: 600 26px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; }

@@ -45,6 +45,11 @@ const U = {
     desc: 'Fantassin d’élite en armure lourde : lent à former, très solide.' },
   catapult: { name: 'Catapulte', plural: 'Catapultes', cls: 'siege', age: 2, hp: 150, atk: 50, rate: 4, range: 8.5, speed: 0.95, sight: 9, armor: 1, pop: 3, cost: { wood: 180, gold: 100 }, time: 28, r: 12, h: 26, onlyB: true, proj: 'stone',
     desc: 'Engin de siège à longue portée : n’attaque que les bâtiments, de plus loin que les tours.' },
+  // boom : explose en mourant et laisse une épave
+  tank: { name: 'Char', plural: 'Chars', cls: 'myth', hp: 420, atk: 26, rate: 2.6, range: 5, speed: 1.4, sight: 8, armor: 5, pop: 4, cost: { gold: 80, foi: 50 }, time: 25, r: 14, h: 28, proj: 'shell', splash: 1, boom: true,
+    desc: 'Char d’assaut de Nitro : ses obus touchent toute une zone, à distance.' },
+  heli: { name: 'Hélico', plural: 'Hélicos', cls: 'myth', hp: 270, atk: 17, rate: 0.9, range: 5.5, speed: 2.7, sight: 10, armor: 2, pop: 3, cost: { gold: 60, foi: 40 }, time: 21, r: 12, h: 40, fly: true, proj: 'bullet', boom: true,
+    desc: 'Engin volant de Nitro : survole murs, forêts et eau, et mitraille sans relâche.' },
 };
 
 /* Multiplicateurs de dégâts : attaquant -> cible */
@@ -105,8 +110,24 @@ const P = {
   zeus: { name: 'Zeus', realm: 'Olympe', people: 'Hellènes', style: 'greek', myth: 'cyclops', powers: ['bolt', 'aegis'], bonus: 'Soldats et créatures : +10 % d’attaque.' },
   odin: { name: 'Odin', realm: 'Asgard', people: 'Nordiques', style: 'norse', myth: 'valkyrie', powers: ['frost', 'einherjar'], bonus: 'Citoyens : +15 % de récolte et +20 % de PV.' },
   ra: { name: 'Râ', realm: 'Héliopolis', people: 'Égyptiens', style: 'egypt', myth: 'phoenix', powers: ['sun', 'blessing'], bonus: 'Temples : +30 % de Foi.' },
+  // Dieu moderne : deux créatures (myth2) ; look : nom et description des unités communes ; proj : leurs projectiles. Les caractéristiques ne changent pas.
+  nitro: { name: 'Nitro', realm: 'Néopolis', people: 'Urbains', style: 'modern', myth: 'tank', myth2: 'heli', powers: ['strike', 'turbo'], bonus: 'Unités : +10 % de vitesse.',
+    look: {
+      villager: ['Ouvrier', 'Récolte, construit et répare.'],
+      hoplite: ['Vigile', 'Agent au bouclier antiémeute. Redoutable contre les motards et la cavalerie.'],
+      archer: ['Tireur', 'Tire au fusil à distance. Efficace contre les fantassins.'],
+      cavalier: ['Motard', 'Rapide. Efficace contre les tireurs et les citoyens.'],
+      ram: ['Bulldozer', 'Engin de siège : n’attaque que les bâtiments, résiste aux tirs.'],
+      peltast: ['Grenadier', 'Lance des grenades de près. Redoutable contre les archers, fragile face à la cavalerie.'],
+      priest: ['Secouriste', 'Soigne l’allié le plus blessé autour de lui (8 PV par seconde). Se bat peu.'],
+      champion: ['Colosse', 'Fantassin d’élite en armure lourde : lent à former, très solide.'],
+      catapult: ['Obusier', 'Canon à longue portée : n’attaque que les bâtiments, de plus loin que les tours.'],
+    },
+    proj: { arrow: 'bullet', jav: 'grenade', stone: 'shell', holy: 'bullet' } },
 };
-const PATRONS = ['zeus', 'odin', 'ra'];
+const PATRONS = ['zeus', 'odin', 'ra', 'nitro'];
+/* Nom, pluriel et description d'une unité chez un peuple donné */
+function unitLook(t, patron) { const l = P[patron].look && P[patron].look[t]; return l ? { name: l[0], plural: l[0] + 's', desc: l[1] } : U[t]; }
 
 const GP = {
   bolt: { name: 'Foudre', desc: 'Six éclairs frappent les ennemis de la zone (70 dégâts chacun).', cost: 50, cd: 40, r: 3, kind: 'hostile', color: '#bfe0ff' },
@@ -115,6 +136,8 @@ const GP = {
   einherjar: { name: 'Einherjar', age: 2, desc: 'Quatre guerriers spectraux combattent pour vous pendant 40 s.', cost: 45, cd: 55, r: 1.5, kind: 'summon', color: '#8ff0e0' },
   sun: { name: 'Soleil ardent', desc: 'La zone brûle pendant 8 s : 14 dégâts par seconde aux ennemis, bâtiments compris.', cost: 50, cd: 40, r: 3.5, kind: 'hostile', color: '#ffae42' },
   blessing: { name: 'Bénédiction', age: 2, desc: 'Soigne vos unités de la zone et augmente leur attaque de 30 % pendant 12 s.', cost: 40, cd: 45, r: 5, kind: 'friendly', color: '#c8ff7a' },
+  strike: { name: 'Frappe aérienne', desc: 'Un avion largue huit bombes sur la zone (60 dégâts chacune autour de l’impact, bâtiments compris).', cost: 50, cd: 42, r: 3.2, kind: 'hostile', color: '#ff7a4a' },
+  turbo: { name: 'Plein gaz', age: 2, desc: 'Vos unités de la zone vont et frappent 50 % plus vite pendant 12 s.', cost: 40, cd: 45, r: 5, kind: 'friendly', color: '#ff4fb0' },
 };
 
 const DIFF = {

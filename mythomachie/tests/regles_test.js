@@ -131,8 +131,25 @@ ok(gift === '[[[0,"wood",100],[0,"wood",100],[0,"gold",100]],null,null,null]', '
 cli.init = JSON.parse(run('JSON.stringify(netInit(1))')); cli.a = JSON.parse(run('JSON.stringify(first)')); cli.b = Object.assign({}, cli.a, { time: cli.a.time + 0.1, u: [], b: [], r: [], rm: [], tg: [], fx: [], pj: [], gf: JSON.parse(gift)[0] });
 ok(vm.runInContext('var says = []; H.toast = m => says.push(m); netClientStart(init); netClientSnap(a); netClientSnap(b); G.netRecv = nowMs(); for (let i = 0; i < 30; i++) { G.netTime += 0.05; netClientFrame(0.05); } JSON.stringify(says)', cli) === '["Alice vous envoie 200 bois.","Alice vous envoie 100 or."]', 'le message cumule les envois rapprochés');
 
+// Nitro, dieu moderne : deux engins, vitesse, projectiles, pouvoirs
+run(`H.onTreeGone = () => {}; arena(); G.pl[0].patron = 'nitro'; var tp = makeBuilding('temple', 0, 12, 12, true);`);
+ok(run('trainList(tp).join()') === 'tank,heli,priest' && run('G.pl[0].res.foi = 300; enqueue(tp, "u", "tank") === "ok" && enqueue(tp, "u", "heli") === "ok"'), 'Nitro : le temple forme char, hélico et secouriste');
+run('go(60);');
+ok(run('G.units.some(u => u.t === "tank") && G.units.some(u => u.t === "heli")'), 'char et hélico sortent du temple');
+ok(run('Math.abs(spd(G.units.find(u => u.t === "tank")) - U.tank.speed * T * 1.1) < 1e-9'), 'unités de Nitro : +10 % de vitesse');
+ok(run('PATRONS.every(p => P[p].style && P[p].powers.every(x => GP[x])) && Object.keys(P.nitro.look).every(t => U[t]) && Object.values(P.nitro.proj).every(k => PROJ[k] && NET_PK.includes(k)) && Object.keys(U).every(t => !U[t].proj || (PROJ[U[t].proj] && NET_PK.includes(U[t].proj)))'), 'données des quatre dieux cohérentes');
+run('arena(); G.pl[0].patron = "nitro"; ring(1, 28, 16, 46, 32, -1, -1); var h = squad("heli", 0, 3, 14, 22), e = squad("archer", 1, 2, 36, 28); cmdMove(h, 37 * T, 28 * T); go(60, () => e.every(u => u.dead));');
+ok(run('e.every(u => u.dead) && G.blds.filter(b => B[b.t].wall).length === 68'), 'les hélicos survolent une enceinte fermée sans y toucher');
+run('arena(); G.pl[0].patron = "nitro"; makeBuilding("temple", 0, 12, 12, true); G.pl[0].res.foi = 300; var e = squad("hoplite", 1, 12, 24, 23), mine = squad("hoplite", 0, 4, 24, 24), hp = () => e.reduce((n, u) => n + Math.max(0, u.hp), 0), h0 = hp(), m0 = mine.reduce((n, u) => n + u.hp, 0); for (const u of e.concat(mine)) u.frozen = 1e9; castPower(0, "strike", 25.5 * T, 24 * T); go(0.7); var early = hp(); go(1.5);');
+ok(run('early === h0 && hp() < h0 - 300 && mine.reduce((n, u) => n + u.hp, 0) === m0'), 'frappe aérienne : les bombes tombent après le passage de l’avion et épargnent son camp');
+run('arena(); G.pl[0].patron = "nitro"; makeBuilding("temple", 0, 12, 12, true); G.pl[0].res.foi = 300; var a = squad("cavalier", 0, 1, 20, 24)[0], s0 = spd(a); go(0.1); castPower(0, "turbo", a.x, a.y); var s1 = spd(a); go(12.2);');
+ok(run('Math.abs(s1 / s0 - 1.5) < 1e-9 && spd(a) === s0'), 'plein gaz : +50 % de vitesse pendant 12 s');
+// En ligne : un pouvoir lancé au même instant qu'un état est transmis, une seule fois
+run('arena(true); G.pl[0].patron = "nitro"; makeBuilding("temple", 0, 12, 12, true); G.pl[0].res.foi = 300; tick(0.05); var vw = netView(), vf = netView(); netSnapshot(1, vw); netSnapshot(0, vf); applyCmd(0, ["power", "strike", 300, 300]);');
+ok(run('(() => { const names = v => netSnapshot(1, v).fx.map(f => NET_FX[f[0]]).join(); tick(0.05); const one = names(vw), two = names(vw); return one === "cast,jet" && two === ""; })()'), 'pouvoir lancé juste après un état : effet transmis, une seule fois');
+
 // Charge : 4 camps au plafond de 150
-run(`setupGame({ map: 'large', ais: 3, diff: 'hard', patron: 'zeus', seed: 3 }); G.headless = true; G.ai.unshift(aiCreate(G.pl[0]));
+run(`setupGame({ map: 'large', ais: 3, diff: 'hard', patron: 'nitro', seed: 3 }); G.headless = true; G.ai.unshift(aiCreate(G.pl[0]));
   G.starts.forEach(([x, y], o) => { for (let i = 0; i < 140; i++) { const f = nearestFree(clamp(x + (i % 12) - 6, 1, G.W - 2), clamp(y + ((i / 12) | 0) - 6, 1, G.H - 2), 12); const u = makeUnit(['hoplite', 'archer', 'peltast', 'cavalier', 'champion', 'priest', 'catapult'][i % 7], o, f[0] * T + 16, f[1] * T + 16); cmdMove([u], 40 * T, 40 * T, true); } });`);
 const t0 = Date.now(); run('var n = G.units.length; go(30)'); const ms = (Date.now() - t0) / 600;
 ok(ms < 25, run('n') + ' unités en mêlée : ' + ms.toFixed(1) + ' ms par pas de 50 ms');

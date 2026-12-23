@@ -19,8 +19,8 @@ const VERSION = (() => { const x = vm.createContext({ console, performance, Date
 const MAX_ROOMS = 30, MAX_CLIENTS = 160, MAX_PLAYERS = 4;
 // Salon : un joueur parti envoyer le lien (appli en arrière-plan) garde sa place ; l'hôte absent ne cède sa place qu'au bout de 5 min.
 const LOBBY_KEEP = 30 * 60000, HOST_WAIT = 5 * 60000;
-const AI_NAMES = { zeus: 'IA Olympe', odin: 'IA Asgard', ra: 'IA Héliopolis' };
-const PATRONS = ['zeus', 'odin', 'ra'];
+const AI_NAMES = { zeus: 'IA Olympe', odin: 'IA Asgard', ra: 'IA Héliopolis', nitro: 'IA Néopolis' };
+const PATRONS = Object.keys(AI_NAMES);
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 /* ---------- WebSocket minimal ---------- */
@@ -151,7 +151,7 @@ function startGame(r) {
   if (total > MAX_PLAYERS) return 'Quatre camps au maximum.';
   const players = humans.map((m, i) => ({ name: m.name, patron: PATRONS.includes(m.patron) ? m.patron : 'zeus', ai: false, team: r.opts.mode === 'coop' ? 0 : i }));
   const pool = PATRONS.slice().sort(() => Math.random() - 0.5);
-  for (let k = 0; k < r.opts.ais; k++) { const pat = pool[k % 3]; players.push({ name: AI_NAMES[pat] + (k >= 3 ? ' II' : ''), patron: pat, ai: true, team: r.opts.mode === 'coop' ? 1 : players.length }); }
+  for (let k = 0; k < r.opts.ais; k++) { const pat = pool[k % pool.length]; players.push({ name: AI_NAMES[pat] + (k >= pool.length ? ' II' : ''), patron: pat, ai: true, team: r.opts.mode === 'coop' ? 1 : players.length }); }
   const ctx = vm.createContext({ console, performance, Date, btoa, atob });
   SIM.runInContext(ctx);
   r.api = ctx.__api;

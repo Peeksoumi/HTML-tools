@@ -152,6 +152,11 @@ function drawCorpse(c, f, a) {
   const pl = G.pl[f.o]; if (!pl) return; const style = P[pl.patron].style;
   c.save(); c.globalAlpha = a; c.translate(f.x, f.y);
   if (f.t === 'phoenix' || f.t === 'einherjar') { c.restore(); return; }
+  if (U[f.t].boom || (style === 'modern' && U[f.t].cls === 'siege')) { // épave : l'engin reste debout, noirci, et fume
+    if ((f.face || 1) < 0) c.scale(-1, 1);
+    drawUnitBody(c, { t: f.t, id: 1, anim: 0, moving: false, atkAnim: 0, carry: { amt: 0 }, st: 'idle', face: 1 }, '#3a3632', style, false); c.restore();
+    E_(c, f.x, f.y - 8, U[f.t].r * 1.3, 11, 'rgba(18,14,12,' + 0.5 * a + ')'); if (Math.random() < 0.2) addParts(f.x, f.y - 12, 1, '#4a4642', 10, 30, 1.4, 4.5, -8); return;
+  }
   c.rotate((f.face || 1) * Math.PI / 2 * 0.9); if ((f.face || 1) < 0) c.scale(-1, 1);
   drawUnitBody(c, { t: f.t, id: 1, anim: 0, moving: false, atkAnim: 0, carry: { amt: 0 }, skin: f.skin, st: 'idle', face: 1 }, shade(pl.color, -0.25), style, false);
   c.restore();
@@ -182,6 +187,25 @@ function drawFxGround(c, vx0, vy0, vx1, vy1) {
     } else if (f.k === 'corpse') drawCorpse(c, f, p > 0.6 ? (1 - p) / 0.4 : 1);
   }
 }
+/* Frappe aérienne : passage de l'avion, puis chute des bombes (mêmes positions et instants que castPower) */
+function drawJet(c, f, age) {
+  const jx = f.x + (age - 0.85) * 820, jy = f.y - 150;
+  if (Math.abs(jx - f.x) < 1300) {
+    c.save(); c.globalAlpha = 0.25; c.translate(jx, f.y + 10); c.scale(1, 0.5); jetShape(c, '#000000', '#000000'); c.restore();
+    for (let k = 0; k < 5; k++) L_(c, jx - 44 - k * 26, jy + 1, jx - 66 - k * 26, jy + 1, 'rgba(235,240,250,' + (0.5 - k * 0.09) + ')', 3 + k);
+    c.save(); c.translate(jx, jy); jetShape(c, '#5b6678', '#ff4fb0'); c.restore();
+  }
+  for (let i = 0; i < 8; i++) {
+    const left = 0.8 + i * 0.11 - age; if (left <= 0 || left > 0.42) continue;
+    const x = f.x + (i / 7 * 2 - 1) * f.r * 0.85 - left * 90, y = f.y + (i % 2 ? 0.38 : -0.38) * f.r - left * 330;
+    c.save(); c.translate(x, y); c.rotate(1.2); E_(c, 0, 0, 6, 2.6, '#2b2f3d'); P_(c, [-5, 0, -9, -3, -9, 3], '#5b6678'); c.restore();
+  }
+}
+function jetShape(c, body, trim) {
+  P_(c, [6, -3, -10, -26, -18, -26, -12, -3], shade(body, -0.15)); P_(c, [6, 3, -10, 24, -18, 24, -12, 3], shade(body, 0.12));
+  P_(c, [42, 0, 26, -5, -30, -5, -36, 0, -30, 5, 26, 5], body, 'rgba(10,12,22,0.5)', 1); P_(c, [-24, -4, -34, -16, -39, -16, -34, -2], shade(body, -0.1)); P_(c, [-24, 4, -34, 14, -39, 14, -34, 2], body);
+  P_(c, [27, -4, 14, -5, 10, -1, 26, -1], '#a9ecff'); L_(c, -30, 2.6, 24, 2.6, trim, 1.6); if (trim !== body) { C_(c, -38, 0, 4, '#ffd98a'); C_(c, -42, 0, 2.6, '#ff7a4a'); }
+}
 function drawFxAir(c, vx0, vy0, vx1, vy1) {
   for (const f of G.fx) {
     const age = G.time - f.t0, p = age / f.life;
@@ -203,6 +227,12 @@ function drawFxAir(c, vx0, vy0, vx1, vy1) {
         if (f.k !== 'vanish') { c.beginPath(); c.arc(f.x, f.y - 14, 14 * (1 - p) + 2, 0, TAU); c.fillStyle = 'rgba(' + col + ',' + 0.25 * (1 - p) + ')'; c.fill(); }
         break;
       }
+      case 'blast': {
+        const s = 12 + 30 * Math.sqrt(p), g = c.createRadialGradient(f.x, f.y - p * 8, 1, f.x, f.y - p * 8, s); g.addColorStop(0, 'rgba(255,250,215,' + (1 - p) + ')'); g.addColorStop(0.35, 'rgba(255,170,50,' + 0.95 * (1 - p) + ')'); g.addColorStop(0.75, 'rgba(210,60,20,' + 0.6 * (1 - p) + ')'); g.addColorStop(1, 'rgba(60,40,35,0)');
+        c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y - p * 8, s, 0, TAU); c.fill(); c.beginPath(); c.ellipse(f.x, f.y, s * 1.25, s * 0.62, 0, 0, TAU); c.strokeStyle = 'rgba(255,225,170,' + 0.6 * (1 - p) + ')'; c.lineWidth = 2; c.stroke(); break;
+      }
+      case 'jet': drawJet(c, f, age); break;
+      case 'turbo': { for (let k = 0; k < 3; k++) { const q = clamp(p * 1.5 - k * 0.2, 0, 1); if (q <= 0 || q >= 1) continue; c.beginPath(); c.ellipse(f.x, f.y, f.r * q, f.r * 0.8 * q, 0, 0, TAU); c.strokeStyle = rgba(k % 2 ? '#3fe0ff' : '#ff4fb0', 0.85 * (1 - q)); c.lineWidth = 3.5; c.stroke(); } break; }
       case 'boom': { const g = c.createRadialGradient(f.x, f.y, 1, f.x, f.y, 6 + p * 20); g.addColorStop(0, 'rgba(255,240,170,' + (1 - p) + ')'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, 6 + p * 20, 0, TAU); c.fill(); break; }
     }
   }
@@ -221,6 +251,9 @@ function drawProj(c) {
       c.fillStyle = g; c.beginPath(); c.arc(x, y, 9, 0, TAU); c.fill();
       if (Math.random() < 0.5) addParts(x, y, 1, '#ff9a2a', 4, 10, 0.4, 2.5, 0);
     } else if (p.kind === 'holy') { C_(c, x, y, 5.5, 'rgba(255,236,150,0.35)'); C_(c, x, y, 2.4, '#fff6cf'); }
+    else if (p.kind === 'bullet') { const l = Math.max(1, d); L_(c, p.x - (p.tx - p.x) / l * 15, p.y - (p.ty - p.y) / l * 15, p.x, p.y, 'rgba(255,214,110,0.9)', 1.7); C_(c, p.x, p.y, 1.3, '#fffbe6'); }
+    else if (p.kind === 'shell') { const l = Math.max(1, d), lx = (p.tx - p.x) / l, ly = (p.ty - p.y) / l; L_(c, p.x - lx * 20, p.y - ly * 20, p.x, p.y, 'rgba(255,150,60,0.45)', 4); L_(c, p.x - lx * 7, p.y - ly * 7, p.x, p.y, '#2b2f3d', 3.6); if (Math.random() < 0.6) addParts(p.x - lx * 12, p.y - ly * 12, 1, '#b5aea6', 3, 6, 0.5, 2.4, -4); }
+    else if (p.kind === 'grenade') { C_(c, x, y - arc * 0.6, 2.9, '#3f4630', 'rgba(0,0,0,0.6)', 0.7); C_(c, x + 1, y - arc * 0.6 - 2.6, 1.1, '#c3cad3'); }
     else if (p.kind === 'stone') { C_(c, x, y - arc, 4.6, '#6d655a'); C_(c, x - 1.2, y - arc - 1.3, 2.4, '#a39a8c'); }
     else {
       const vx = p.tx - p.x, vy = (p.ty - p.y) - Math.cos(prog * Math.PI) * Math.min(42, p.d0 * 0.22) * 2.2, l = Math.hypot(vx, vy) || 1;

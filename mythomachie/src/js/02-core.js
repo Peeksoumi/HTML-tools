@@ -39,7 +39,7 @@ function makeUnit(t, o, x, y) {
   return addEnt({
     k: 'u', t, o, x, y, hp: mhp, mhp, st: 'idle', tgt: 0, cmd: false, amove: false, dest: null, goal: null, path: null, pi: 0, needPath: false,
     cd: 0, face: Math.random() < 0.5 ? -1 : 1, anim: Math.random() * 10, carry: { type: null, amt: 0 }, gt: null, sub: null, lastType: null, dropId: 0,
-    frozen: 0, shield: 0, buff: 0, expire: 0, scanT: Math.random() * 0.5, stuckT: 0, lastX: x, lastY: y, stuck: 0, repT: 0,
+    frozen: 0, shield: 0, buff: 0, turbo: 0, expire: 0, scanT: Math.random() * 0.5, stuckT: 0, lastX: x, lastY: y, stuck: 0, repT: 0,
     atkAnim: 0, work: 0, hitT: -9, moving: false, helpT: 0, resume: null, skin: SKINS[(G.nextId * 7 + o) % SKINS.length],
   });
 }
@@ -153,11 +153,11 @@ function afford(pl, cost, reserve) {
 }
 function pay(pl, cost) { for (const k in cost) pl.res[k] -= cost[k]; }
 function refund(pl, cost, f) { for (const k in cost) pl.res[k] += cost[k] * (f == null ? 1 : f); }
-function mythOf(pl) { return P[pl.patron].myth; }
+function mythsOf(pl) { const p = P[pl.patron]; return p.myth2 ? [p.myth, p.myth2] : [p.myth]; }
 /* Âge atteint (0, 1 ou 2), déduit des recherches age1 et age2 ; unlocked : l'âge suffit-il pour cette unité, ce bâtiment, cette recherche ou ce pouvoir ? */
 function ageOf(pl) { return pl.tech.age2 ? 2 : pl.tech.age1 ? 1 : 0; }
 function unlocked(pl, d) { return !d || (d.age || 0) <= ageOf(pl); }
-function trainList(b) { const pl = G.pl[b.o]; return (B[b.t].trains || []).map(t => t === '$myth' ? mythOf(pl) : t); }
+function trainList(b) { const pl = G.pl[b.o]; return (B[b.t].trains || []).flatMap(t => t === '$myth' ? mythsOf(pl) : [t]); }
 
 /* ----- Modificateurs ----- */
 function atkOf(u) {
@@ -183,7 +183,7 @@ function gatherRate(u, rtype, farm) {
   return r;
 }
 function foiMult(pl) { let m = 1; if (pl.tech.rites) m *= 1.6; if (pl.patron === 'ra') m *= 1.3; return m; }
-function spd(u) { return U[u.t].speed * T; }
+function spd(u) { return U[u.t].speed * T * (G.pl[u.o].patron === 'nitro' ? 1.1 : 1) * (u.turbo > G.time ? 1.5 : 1); }
 
 /* ----- Grille spatiale des unités ----- */
 const CELL = 64;
