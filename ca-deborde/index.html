@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#12424f">
+<meta name="description" content="Ça déborde ! : jeu de cuisine coopératif sur la Loire, seul ou à plusieurs, dans le navigateur.">
+<title>Ça déborde !</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c2410c'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🍲%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<style>
+:root { --eau:#12424f; --nuit:#0e2730; --bleu:#1f4e9e; --jaune:#ffc94a; --clair:#fffdf5; --doux:#b9d6da; --rouge:#ff9a84; --cond:"Avenir Next Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif; }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+[hidden] { display:none !important; }
+html,body { margin:0; height:100%; background:var(--eau); color:var(--clair); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; overscroll-behavior:none; }
+.enjeu { user-select:none; -webkit-user-select:none; }
+#scene { position:fixed; inset:0; width:100%; height:100%; touch-action:none; }
+.cache { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+button,input { font:inherit; color:inherit; }
+button { cursor:pointer; }
+:focus-visible { outline:3px solid var(--jaune); outline-offset:3px; }
+h2:focus-visible { outline:none; }
+
+/* Écrans */
+.ecran { position:fixed; inset:0; z-index:5; overflow:auto; background:var(--eau); padding:env(safe-area-inset-top) 0 calc(28px + env(safe-area-inset-bottom)); }
+.corps { width:min(100% - 36px,560px); margin:0 auto; }
+.ecran h2 { font:800 2rem/1.1 var(--cond); margin:14px 0 14px; }
+.ecran h3 { font:700 1.15rem/1.2 var(--cond); margin:22px 0 6px; }
+.ecran ul,.ecran ol { padding-left:1.2em; margin:0; } .ecran li { margin:6px 0; }
+#affiche { display:block; width:100%; height:clamp(210px,38vh,330px); }
+.accroche { font-size:1.08rem; margin:18px 0 20px; text-wrap:pretty; }
+.pile { display:grid; gap:12px; }
+.plaque { display:block; width:100%; min-height:52px; padding:10px 18px; border:0; border-radius:8px; background:var(--bleu); color:#fff; font:700 1.3rem/1.2 var(--cond); box-shadow:inset 0 0 0 3px var(--bleu),inset 0 0 0 5px #fff,0 4px 0 #122f63; }
+.plaque.jaune { background:var(--jaune); color:var(--nuit); box-shadow:inset 0 0 0 3px var(--jaune),inset 0 0 0 5px var(--nuit),0 4px 0 #a87511; }
+.plaque.creuse { background:none; box-shadow:inset 0 0 0 2px var(--doux); font-size:1.12rem; min-height:46px; }
+.plaque:active { transform:translateY(3px); box-shadow:inset 0 0 0 3px var(--bleu),inset 0 0 0 5px #fff; } .plaque.jaune:active { box-shadow:inset 0 0 0 3px var(--jaune),inset 0 0 0 5px var(--nuit); } .plaque.creuse:active { box-shadow:inset 0 0 0 2px var(--doux); }
+.plaque:disabled { opacity:.45; cursor:default; }
+.liens { display:flex; flex-wrap:wrap; gap:6px 18px; margin:24px 0 0; font-size:.92rem; } .liens a,.fonct a { color:var(--doux); padding:6px 0; }
+.fonct { margin-top:26px; padding-top:6px; border-top:2px solid rgba(255,255,255,.16); font-size:.92rem; color:#dcebec; } .fonct h2 { font-size:1.35rem; }
+.retour { background:none; border:0; padding:12px 0; margin-top:8px; color:var(--doux); text-decoration:underline; text-underline-offset:4px; }
+.doux { color:var(--doux); margin:8px 0 14px; } .alerte { color:var(--rouge); font-weight:600; }
+label { display:block; font-weight:600; } input { display:block; width:100%; margin:6px 0 18px; padding:11px 13px; border:2px solid var(--doux); border-radius:8px; background:var(--nuit); font-size:1.1rem; } input::placeholder { color:#7fa3a9; }
+.rejoindre { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:end; margin-top:26px; } .rejoindre .plaque { margin-bottom:20px; } #code { text-transform:uppercase; font:800 1.4rem var(--cond); letter-spacing:.15em; margin-bottom:18px; }
+
+.cuisines { display:grid; gap:12px; }
+.cuisine { display:flex; gap:14px; align-items:center; width:100%; padding:10px; text-align:left; background:var(--nuit); border:3px solid transparent; border-radius:10px; } .cuisine:disabled { cursor:default; } .cuisine.choisie { border-color:var(--jaune); }
+@media (hover:hover) { .cuisine:not(:disabled):hover { border-color:var(--doux); } .cuisine.choisie:not(:disabled):hover { border-color:var(--jaune); } }
+.cuisine canvas { width:99px; height:81px; border-radius:5px; flex:none; } .c-txt { display:grid; gap:1px; line-height:1.35; } .c-txt b { font:700 1.3rem/1.2 var(--cond); } .c-score { color:var(--doux); font-size:.88rem; margin-top:3px; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
+.lampes { display:inline-flex; gap:5px; }
+.lanterne { position:relative; display:inline-block; width:12px; height:14px; margin-top:4px; border-radius:42% 42% 48% 48%; background:#2c4d56; } .lanterne::before { content:""; position:absolute; left:22%; right:22%; top:-22%; height:24%; border-radius:2px 2px 0 0; background:#5a7f88; } .lanterne.allume { background:var(--jaune); box-shadow:0 0 9px rgba(255,201,74,.75); } .lanterne.allume::before { background:#b9862a; }
+.grandes { gap:18px; justify-content:center; display:flex; margin:8px 0; } .grandes .lanterne { width:42px; height:56px; } .grandes .lanterne.allume { box-shadow:0 0 26px rgba(255,201,74,.7); }
+
+#s-code { color:var(--jaune); letter-spacing:.12em; } #s-joueurs { list-style:none; padding:0; display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:0 0 16px; } #s-joueurs li { text-align:center; font-size:.84rem; line-height:1.25; margin:0; overflow-wrap:anywhere; } #s-joueurs canvas { width:72px; height:72px; max-width:100%; } #s-joueurs span { display:block; color:var(--doux); } #s-joueurs .moi { color:var(--jaune); font-weight:700; }
+.colle { position:sticky; bottom:8px; margin-top:18px; }
+#a-plats { list-style:none; padding:0; } #a-plats li { display:flex; gap:12px; align-items:center; } #a-plats canvas { width:60px; height:60px; flex:none; } #a-plats b { display:block; }
+
+.voile { background:rgba(9,28,35,.78); display:grid; place-items:center; padding:16px; } .boite { width:min(100%,360px); display:grid; gap:12px; background:var(--eau); border:3px solid var(--doux); border-radius:12px; padding:18px 20px 22px; text-align:center; } .boite h2 { margin:4px 0; } .boite p { margin:0; } #f-ecus { font:800 2.1rem/1.1 var(--cond); color:var(--jaune); }
+
+/* Partie */
+#hud { position:fixed; inset:0; pointer-events:none; z-index:2; }
+#barre { position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:12px; padding:calc(6px + env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 4px max(10px,env(safe-area-inset-left)); min-height:48px; font:800 1.35rem/1 var(--cond); font-variant-numeric:tabular-nums; }
+.h-ecus { display:flex; align-items:center; gap:6px; margin-right:auto; } #prochain { font-size:.95rem; font-weight:600; color:var(--doux); } #jalons { display:inline-flex; gap:4px; margin-left:4px; }
+.ecu { width:20px; height:20px; border-radius:50%; background:var(--jaune); box-shadow:inset 0 0 0 3px #c67f12; }
+#maree { display:flex; align-items:center; gap:7px; font-size:1rem; color:#bfe9ee; } .echelle { position:relative; width:13px; height:32px; border-radius:4px; overflow:hidden; background:repeating-linear-gradient(#fffdf5 0 4px,#9fb4b8 4px 8px); } #niveau-eau { position:absolute; left:0; right:0; bottom:0; background:rgba(26,120,142,.85); } #maree.alerte { color:var(--jaune); }
+#temps { min-width:2.4em; text-align:right; } #temps.vite { color:var(--rouge); }
+#b-pause { pointer-events:auto; width:44px; height:40px; border:0; border-radius:8px; background:var(--nuit); font:800 1rem var(--cond); letter-spacing:.1em; }
+#astuce,#message { position:absolute; left:50%; transform:translateX(-50%); width:max-content; max-width:min(92vw,440px); margin:0; padding:8px 14px; border-radius:8px; text-align:center; font-weight:600; font-size:.95rem; line-height:1.35; }
+#astuce { top:calc(var(--bas) + 6px); background:var(--clair); color:var(--nuit); } #message { top:calc(var(--bas) - 46px); background:var(--nuit); z-index:3; }
+.paysage #barre { gap:8px; } .paysage #maree { font-size:.9rem; gap:5px; } .paysage #temps { min-width:2em; }
+.paysage #astuce { top:auto; bottom:8px; } .paysage #message { top:auto; bottom:56px; }
+#annonce { position:absolute; left:0; right:0; top:34%; text-align:center; font:800 clamp(2rem,9vw,3.4rem)/1 var(--cond); text-shadow:0 3px 0 var(--nuit),0 0 14px var(--nuit); } #annonce.va { animation:ann 1.7s both; }
+@keyframes ann { 0% { opacity:0; transform:scale(.8); } 14%,70% { opacity:1; transform:none; } 100% { opacity:0; } }
+#touches { position:fixed; inset:0; z-index:3; pointer-events:none; touch-action:none; }
+#manette { position:absolute; left:92px; top:calc(100% - 104px - env(safe-area-inset-bottom)); width:112px; height:112px; margin:-56px 0 0 -56px; border-radius:50%; border:3px solid rgba(255,255,255,.3); display:grid; place-items:center; } #manette.actif { border-color:rgba(255,255,255,.7); } #manche { width:50px; height:50px; border-radius:50%; background:rgba(255,253,245,.75); }
+.rond { position:absolute; pointer-events:auto; touch-action:none; border:0; border-radius:50%; font:800 1.02rem/1 var(--cond); opacity:.8; } .rond.utile { opacity:1; } .rond:active { transform:scale(.94); }
+#t-prendre { width:98px; height:98px; right:18px; bottom:calc(74px + env(safe-area-inset-bottom)); background:var(--jaune); color:var(--nuit); box-shadow:inset 0 0 0 4px var(--jaune),inset 0 0 0 7px var(--nuit); font-size:1.15rem; } #t-agir { width:84px; height:84px; right:118px; bottom:calc(22px + env(safe-area-inset-bottom)); background:var(--bleu); color:#fff; box-shadow:inset 0 0 0 4px var(--bleu),inset 0 0 0 6px #fff; }
+.paysage #t-prendre { right:max(14px,env(safe-area-inset-right)); bottom:104px; width:92px; height:92px; } .paysage #t-agir { right:max(44px,calc(30px + env(safe-area-inset-right))); bottom:14px; } .paysage #manette { left:max(80px,calc(66px + env(safe-area-inset-left))); top:calc(100% - 74px); }
+@media (prefers-reduced-motion:reduce) { #annonce.va { animation:none; } }
+
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Cuisine du jeu"></canvas>
+
+<div id="hud" hidden>
+  <div id="barre">
+    <div class="h-ecus"><i class="ecu" aria-hidden="true"></i><b id="ecus">0</b><span id="prochain"></span><span id="jalons" aria-hidden="true"><i class="lanterne"></i><i class="lanterne"></i><i class="lanterne"></i></span></div>
+    <div id="maree" hidden><span class="echelle" aria-hidden="true"><i id="niveau-eau"></i></span><span id="maree-txt"></span></div>
+    <b id="temps">0:00</b>
+    <button id="b-pause" type="button" aria-label="Pause">II</button>
+  </div>
+  <p id="astuce" hidden></p>
+  <p id="message" role="status" hidden></p>
+  <div id="annonce" hidden></div>
+</div>
+<div id="touches" hidden>
+  <div id="manette" aria-hidden="true"><i id="manche"></i></div>
+  <button id="t-agir" class="rond bleu" type="button"><span id="l-agir">Agir</span></button>
+  <button id="t-prendre" class="rond jaune" type="button"><span id="l-prendre">Prendre</span></button>
+</div>
+
+<section id="menu" class="ecran">
+  <h1 class="cache">Ça déborde !</h1>
+  <canvas id="affiche" aria-hidden="true"></canvas>
+  <div class="corps">
+    <p class="accroche">Quatre cocottes tiennent une guinguette sur la Loire. Les oiseaux accostent, la marée monte, et les cuissons oubliées débordent.</p>
+    <div class="pile">
+      <button id="b-solo" class="plaque jaune" type="button">Jouer seul</button>
+      <button id="b-ligne" class="plaque" type="button">Jouer à plusieurs</button>
+      <button id="b-aide" class="plaque creuse" type="button">Comment jouer</button>
+    </div>
+    <p class="liens">
+      <a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bca-deborde%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20ca-deborde%0A%0A**Ma%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A**%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+      <a href="index.html" download="ca-deborde.html" title="Enregistrer le jeu (le mode seul fonctionne hors ligne)">⬇️ Télécharger la page</a>
+    </p>
+    <div class="fonct" id="fonctionnement">
+      <h2>Fonctionnement et sources</h2>
+      <h3>Fonctionnement</h3>
+      <ul>
+        <li><b>Seul</b> : tout tourne dans le navigateur ; les commandes arrivent moins vite et les clients attendent plus longtemps.</li>
+        <li><b>À plusieurs</b> : le serveur de jeu du site calcule la partie 30 fois par seconde ; chaque navigateur envoie ses gestes et reçoit l’état 15 fois par seconde.</li>
+        <li><b>Marée et bac</b> : horaires fixes, déduits du temps de service ; ils n’ont aucun rapport avec la vraie marée.</li>
+        <li><b>Écus</b> : prix du plat selon les ingrédients et les cuissons, plus un pourboire de rapidité et une prime de série. Un client reparti coûte 8 écus.</li>
+      </ul>
+      <h3>Sources de données</h3>
+      <ul>
+        <li><b>Aucune donnée externe</b> : dessins, musique et sons sont générés par le code, sans bibliothèque.</li>
+        <li><b>Serveur de jeu</b>, à plusieurs seulement : il reçoit votre surnom et vos gestes ; rien n’est gardé après la partie.</li>
+        <li><b>Jeu original</b> : univers, personnages, cuisines et musique créés pour ce jeu.</li>
+      </ul>
+      <h3>Limites</h3>
+      <ul>
+        <li>Quatre joueurs au maximum. Le jeu à plusieurs demande un site doté du serveur de jeu.</li>
+        <li>Une connexion lente fait glisser les autres cocottes ; un joueur absent laisse la sienne de côté jusqu’à son retour.</li>
+        <li>Les records restent dans ce navigateur : effacer ses données les efface.</li>
+      </ul>
+    </div>
+<p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+  </div>
+</section>
+
+<section id="cuisines" class="ecran" hidden><div class="corps">
+  <button class="retour" type="button" data-retour="menu">Retour</button>
+  <h2 tabindex="-1">Choisir une cuisine</h2>
+  <div id="liste" class="cuisines"></div>
+</div></section>
+
+<section id="ligne" class="ecran" hidden><div class="corps">
+  <button class="retour" type="button" data-retour="ligne">Retour</button>
+  <h2 tabindex="-1">Jouer à plusieurs</h2>
+  <p id="res-etat" class="doux" role="status"></p>
+  <label>Votre surnom<input id="nom" maxlength="14" autocomplete="nickname" placeholder="Cocotte"></label>
+  <button id="creer" class="plaque jaune" type="button" disabled>Créer un salon</button>
+  <div class="rejoindre"><label>Code d’un salon<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD"></label><button id="rejoindre" class="plaque" type="button" disabled>Rejoindre</button></div>
+  <p id="res-msg" class="alerte" role="alert" hidden></p>
+</div></section>
+
+<section id="salon" class="ecran" hidden><div class="corps">
+  <button id="s-quitter" class="retour" type="button">Quitter le salon</button>
+  <h2 tabindex="-1">Salon <span id="s-code"></span></h2>
+  <ul id="s-joueurs"></ul>
+  <button id="s-inviter" class="plaque creuse" type="button">Inviter avec un lien</button>
+  <p id="salon-msg" class="doux" role="status"></p>
+  <div id="s-cuisines" class="cuisines"></div>
+  <p id="s-attente" class="doux"></p>
+  <button id="s-lancer" class="plaque jaune colle" type="button">Lancer le service</button>
+</div></section>
+
+<section id="aide" class="ecran" hidden><div class="corps">
+  <button class="retour" type="button" data-retour="aide">Retour</button>
+  <h2 tabindex="-1">Comment jouer</h2>
+  <ol class="etapes">
+    <li>Une barque accroche son fanion à un bollard. Son ticket montre les ingrédients et les gestes à faire.</li>
+    <li>Prenez un ingrédient dans une cagette, coupez-le sur une planche, cuisez-le si le ticket le demande.</li>
+    <li>Réunissez le tout dans un bol, puis donnez le bol à la barque avant que le client se lasse.</li>
+  </ol>
+  <h3>Commandes</h3>
+  <ul>
+    <li><b>Au doigt</b> : glissez à gauche pour marcher. Bouton jaune pour prendre, poser et servir ; bouton bleu, maintenu, pour couper et éponger.</li>
+    <li><b>Au clavier</b> : flèches ou ZQSD pour marcher, Espace pour prendre et poser, E ou Maj maintenue pour agir, Échap pour la pause.</li>
+  </ul>
+  <h3>Les ennuis</h3>
+  <ul>
+    <li><b>Ça déborde</b> : dix secondes après la fin de cuisson, le poste mousse. Arrêtez-le puis épongez : la mousse ralentit.</li>
+    <li><b>Marée haute</b> : la cale se remplit. Les cocottes y flottent, lentement et poussées par le courant ; l’eau emporte ce qui traîne sur les comptoirs bas, mais nettoie la mousse.</li>
+    <li><b>Le bac</b> : il attend cinq secondes sur chaque rive. Posez-y vos ingrédients pour l’autre équipe. Une passerelle s’ouvre si une rive est déserte.</li>
+  </ul>
+  <h3>La carte</h3>
+  <ul id="a-plats"></ul>
+</div></section>
+
+<section id="pause" class="ecran voile" hidden><div class="boite" role="dialog" aria-modal="true" aria-labelledby="p-titre">
+  <h2 id="p-titre" tabindex="-1">Pause</h2>
+  <button id="p-reprendre" class="plaque jaune" type="button">Reprendre</button>
+  <button id="p-refaire" class="plaque" type="button">Recommencer</button>
+  <button id="p-aide" class="plaque creuse" type="button">Comment jouer</button>
+  <button class="b-son plaque creuse" type="button">Son activé</button>
+  <button id="p-quitter" class="plaque creuse" type="button">Quitter la cuisine</button>
+</div></section>
+
+<section id="fin" class="ecran voile" hidden><div class="boite" role="dialog" aria-modal="true" aria-labelledby="f-titre">
+  <h2 id="f-titre" tabindex="-1">Service terminé</h2>
+  <div id="f-lanternes" class="lampes grandes" role="img"></div>
+  <p id="f-ecus"></p>
+  <p id="f-detail"></p>
+  <button id="f-suivant" class="plaque jaune" type="button">Cuisine suivante</button>
+  <button id="f-refaire" class="plaque" type="button">Recommencer</button>
+  <button id="f-cuisines" class="plaque creuse" type="button">Choisir une cuisine</button>
+</div></section>
+
+<script>
+/* ===== Moteur du jeu (sans DOM) : utilisé par la page en solo et par server/server.js en ligne ===== */
+const VERSION_JEU = 1;
+const COLS = 11, LIGNES = 8, RAYON = 0.32, VITESSE = 3.9;
+
+/* Ingrédients : c = se coupe, f = poste de cuisson (M marmite, B billig, P plancha), d = durée de cuisson en secondes */
+const INGR = {
+  mache:    { n: 'mâche', c: 1 },
+  radis:    { n: 'radis', c: 1 },
+  pomme:    { n: 'pomme', c: 1 },
+  herbes:   { n: 'herbes', c: 1 },
+  moules:   { n: 'moules', f: 'M', d: 8 },
+  sarrasin: { n: 'pâte de sarrasin', f: 'B', d: 6 },
+  oeuf:     { n: 'œuf', f: 'P', d: 5 },
+  champi:   { n: 'champignon', c: 1, f: 'P', d: 6 },
+  sandre:   { n: 'sandre', c: 1, f: 'P', d: 7 },
+};
+const CAISSES = { a: 'mache', r: 'radis', p: 'pomme', h: 'herbes', m: 'moules', s: 'sarrasin', o: 'oeuf', c: 'champi', f: 'sandre' };
+const PLATS = {
+  salade:  { n: 'Salade du maraîcher', i: ['mache', 'radis'] },
+  verger:  { n: 'Salade du verger', i: ['mache', 'radis', 'pomme'] },
+  moules:  { n: 'Moules aux herbes', i: ['moules', 'herbes'] },
+  sandre:  { n: 'Sandre du passeur', i: ['sandre', 'herbes'] },
+  galette: { n: 'Galette à l’œuf', i: ['sarrasin', 'oeuf'] },
+  foret:   { n: 'Galette forestière', i: ['sarrasin', 'oeuf', 'champi'] },
+  pommes:  { n: 'Galette aux pommes', i: ['sarrasin', 'pomme'] },
+};
+
+/* Plan : . sol, = comptoir, ~ cale inondée à marée haute, u comptoir bas (la marée emporte ce qui y reste), D planche,
+   M B P cuissons, A bols, C compost, Q amarrage, w eau, _ passerelle (ouverte si une rive est vide), < > quais du bac,
+   1-4 départs, minuscules = caisses (CAISSES). maree : { p période, h durée haute }. but : écus pour 1, 2, 3 lanternes (2 joueurs). */
+const NIVEAUX = [
+  { n: 'Le ponton', txt: 'Des salades pour se faire la main.', duree: 150, plats: ['salade', 'salade', 'verger'], but: [80, 160, 240], plan: [
+    '=Q===Q===Q=',
+    '=.........=',
+    '=.1.....2.=',
+    'D...===...A',
+    'D...===...A',
+    '=.3.....4.=',
+    '=.........=',
+    '=a=r=C=p=D='] },
+  { n: 'La cale', txt: 'La marée monte et coupe la cuisine en deux.', duree: 180, plats: ['salade', 'moules', 'moules'], maree: { p: 34, h: 13 }, but: [70, 140, 220], plan: [
+    '=Q===Q===Q=',
+    'A...~~~...M',
+    '=.1.~~~.2.M',
+    '=...~~~...=',
+    'D...~~~...M',
+    'D.3.~~~.4.=',
+    '=...~~~...A',
+    '=h=a=r=C=m='] },
+  { n: 'La crêperie', txt: 'Billig et plancha : gare aux débordements.', duree: 180, plats: ['galette', 'foret', 'pommes'], but: [120, 240, 370], plan: [
+    '=Q===Q===Q=',
+    'A.........A',
+    '=.1.....2.=',
+    'B..=DCD=..P',
+    'B..=====..P',
+    '=.3.....4.=',
+    '=.........=',
+    '=s=p=s=o=c='] },
+  { n: 'Le bac', txt: 'Deux rives, un bac : passez-vous les plats.', duree: 180, plats: ['salade', 'moules', 'sandre'], but: [70, 140, 220], plan: [
+    '=Q==www=Q==',
+    'a.1.www.2.M',
+    'h...www...M',
+    'D...<w>...=',
+    'D...<w>...P',
+    'r.3.www.4.P',
+    'f...___...A',
+    '=m=C=====A='] },
+  { n: 'Grande marée', txt: 'Toute la carte, les pieds dans l’eau.', duree: 210, plats: ['salade', 'moules', 'sandre', 'galette', 'foret'], maree: { p: 28, h: 13 }, but: [80, 160, 250], plan: [
+    '=Q===Q===Q=',
+    'A...~~~...B',
+    '=.1.~~~.2.B',
+    'D...~u~...A',
+    'D...~u~...P',
+    '=.3.~~~.4.P',
+    'M...~~~...M',
+    '=arhfmCsoc='] },
+];
+
+/* Objets en main ou posés : chaînes « i:mache:0 » (0 cru, 1 coupé, 2 cuit) ou « b:mache,radis » (bol et contenu) */
+const ing = (k, s) => 'i:' + k + ':' + s;
+const estBol = o => !!o && o[0] === 'b';
+const contenu = o => o.length > 2 ? o.slice(2).split(',') : [];
+function lire(o) { const x = o.split(':'); return { k: x[1], s: +x[2] }; }
+function pret(o) { if (!o || estBol(o)) return false; const x = lire(o), d = INGR[x.k]; return x.s === (d.f ? 2 : d.c ? 1 : 0); }
+const aCouper = o => { if (!o || estBol(o)) return false; const x = lire(o); return !!INGR[x.k].c && x.s === 0; };
+function vaSur(o, poste) { if (!o || estBol(o)) return false; const x = lire(o), d = INGR[x.k]; return d.f === poste && x.s === (d.c ? 1 : 0); }
+const memes = (a, b) => a.length === b.length && a.slice().sort().join() === b.slice().sort().join();
+function possible(m, liste) { // le bol peut-il encore devenir un plat du niveau ?
+  return m.lv.plats.some(p => { const r = PLATS[p].i.slice(); return liste.every(k => { const j = r.indexOf(k); if (j < 0) return false; r.splice(j, 1); return true; }); });
+}
+
+const sigle = (m, x, y) => x < 0 || y < 0 || x >= COLS || y >= LIGNES ? 'w' : m.plan[y * COLS + x];
+function hasard(m) { m.rs = (m.rs + 0x6D2B79F5) | 0; let t = Math.imul(m.rs ^ (m.rs >>> 15), 1 | m.rs); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+
+/* Marée : hauteur 0 à 1 et secondes avant le prochain changement, déduites de l'horloge */
+function maree(m, t) {
+  const d = m.lv.maree; if (!d) return { h: 0, haute: false, avant: 0, alerte: false };
+  if (t == null) t = m.t;
+  const c = t % d.p, monte = d.p - d.h; // basse, puis haute en fin de période
+  let h = 0;
+  if (c >= monte - 1.5 && c < monte + 1.5) h = (c - monte + 1.5) / 3;
+  else if (c >= monte + 1.5 && c < d.p - 1.5) h = 1;
+  else if (c >= d.p - 1.5) h = 0.5 + (d.p - c) / 3;
+  else if (c < 1.5 && t >= d.p) h = 0.5 - c / 3;
+  const haute = c >= monte;
+  return { h, haute, avant: haute ? d.p - c : monte - c, alerte: !haute && monte - c < 4 };
+}
+/* Bac : 5 s à quai de chaque côté, 2,5 s de traversée. rive 0 gauche, 1 droite, -1 en route ; x position 0 à 1 */
+function bac(t) {
+  const c = t % 15;
+  if (c < 5) return { rive: 0, x: 0 };
+  if (c < 7.5) return { rive: -1, x: lisse((c - 5) / 2.5) };
+  if (c < 12.5) return { rive: 1, x: 1 };
+  return { rive: -1, x: 1 - lisse((c - 12.5) / 2.5) };
+}
+const lisse = x => x * x * (3 - 2 * x);
+
+function creerMonde(niveau, n, graine) {
+  const lv = NIVEAUX[niveau], plan = [], dep = [];
+  lv.plan.forEach((l, y) => [...l].forEach((c, x) => { if (c >= '1' && c <= '4') { dep[+c - 1] = [x + 0.5, y + 0.5]; c = '.'; } plan.push(c); }));
+  const m = {
+    niveau, lv, plan, n, t: 0, duree: lv.duree, ecus: 0, serie: 0, servis: 0, partis: 0, rs: graine | 0, fini: false, pont: false,
+    obj: new Array(COLS * LIGNES).fill(null), prog: {}, feux: {}, mousse: {}, bac: [null, null], ev: [], barques: [], prochaine: 1.2, nb: 0,
+    joueurs: [], marHaute: false,
+  };
+  plan.forEach((c, i) => { if ('MBP'.includes(c)) m.feux[i] = { k: null, t: 0, e: 0, g: 0, r: 0 }; if (c === 'Q') m.barques.push({ i, p: null }); });
+  for (let j = 0; j < n; j++) m.joueurs.push({ x: dep[j][0], y: dep[j][1], fx: 0, fy: 1, main: null, on: true, agit: -1, va: 0, ent: { x: 0, y: 0, b: 0 } });
+  return m;
+}
+
+/* ---------- Déplacement (même calcul dans la page, pour l'anticipation, et sur le serveur) ---------- */
+function bloque(m, x, y) { const c = sigle(m, x, y); return !(c === '.' || c === '~' || (c === '_' && m.pont)); }
+function avancer(m, j, dx, dy, dt) {
+  const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+  if (l > 0.15) { const q = Math.hypot(dx, dy); j.fx = dx / q; j.fy = dy / q; } else { dx = dy = 0; }
+  j.va = Math.min(1, Math.hypot(dx, dy));
+  const cx = Math.floor(j.x), cy = Math.floor(j.y);
+  let v = VITESSE, py = 0;
+  if (sigle(m, cx, cy) === '~' && maree(m).haute) { v *= 0.5; py = 1.5; }      // la cocotte flotte : elle rame et le courant l'emporte
+  if (m.mousse[cy * COLS + cx]) v *= 0.45;                                      // mousse : on s'englue
+  j.x += dx * v * dt; j.y += (dy * v + py) * dt;
+  for (let k = 0; k < 2; k++) for (let y = Math.floor(j.y - 0.5); y <= Math.floor(j.y + 0.5); y++) for (let x = Math.floor(j.x - 0.5); x <= Math.floor(j.x + 0.5); x++) {
+    if (!bloque(m, x, y)) continue;
+    const qx = Math.max(x, Math.min(x + 1, j.x)), qy = Math.max(y, Math.min(y + 1, j.y));
+    const ex = j.x - qx, ey = j.y - qy, d = Math.hypot(ex, ey);
+    if (d > 0 && d < RAYON) { j.x = qx + ex / d * RAYON; j.y = qy + ey / d * RAYON; }
+  }
+}
+
+/* ---------- Cible : la case utile la mieux placée devant la cocotte ---------- */
+const INERTES = '.~w#_';
+function distCase(j, i) {
+  const x = i % COLS, y = (i / COLS) | 0;
+  return Math.hypot(j.x - Math.max(x, Math.min(x + 1, j.x)), j.y - Math.max(y, Math.min(y + 1, j.y)));
+}
+function cible(m, j) {
+  let best = -1, bs = 0.3; const cx = Math.floor(j.x), cy = Math.floor(j.y);
+  for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) {
+    if (INERTES.includes(sigle(m, x, y))) continue;
+    const i = y * COLS + x, d = distCase(j, i); if (d > 0.7) continue;
+    const ex = x + 0.5 - j.x, ey = y + 0.5 - j.y, q = Math.hypot(ex, ey) || 1;
+    const s = (ex * j.fx + ey * j.fy) / q - d * 0.6;
+    if (s > bs) { bs = s; best = i; }
+  }
+  return best;
+}
+function cibleMousse(m, j) {
+  const a = Math.floor(j.y) * COLS + Math.floor(j.x); if (m.mousse[a]) return a;
+  const b = Math.floor(j.y + j.fy * 0.8) * COLS + Math.floor(j.x + j.fx * 0.8); return m.mousse[b] ? b : -1;
+}
+
+/* ---------- Objets posés ---------- */
+function poseBac(m, i) { // emplacement du bac pour une case de quai, -1 s'il n'est pas là
+  const c = m.plan[i], r = bac(m.t); if (r.rive !== (c === '<' ? 0 : 1)) return -1;
+  return sigle(m, i % COLS, ((i / COLS) | 0) - 1) === c ? 1 : 0;
+}
+const estQuai = c => c === '<' || c === '>';
+const porteObjet = c => c === '=' || c === 'D' || c === 'u' || estQuai(c);
+function objetEn(m, i) { if (estQuai(m.plan[i])) { const s = poseBac(m, i); return s < 0 ? null : m.bac[s]; } return m.obj[i]; }
+function poser(m, i, o) { if (estQuai(m.plan[i])) m.bac[poseBac(m, i)] = o; else m.obj[i] = o; delete m.prog[i]; }
+function ajouter(m, bol, o) { const l = contenu(bol).concat(lire(o).k); return pret(o) && possible(m, l) ? 'b:' + l.join() : null; }
+function dire(m, type, i, qui, x) { m.ev.push([type, i, qui, x == null ? 0 : x]); }
+
+/* Bouton « Prendre / Poser » */
+function prendre(m, q, g) {
+  const j = m.joueurs[q]; if (g < 0 || g >= m.plan.length || distCase(j, g) > 1.1) return;
+  const c = m.plan[g], h = j.main, non = w => dire(m, 'non', g, q, w || 0);
+  const ok = (main, type) => { j.main = main; dire(m, type || (main ? 'pris' : 'pose'), g, q); };
+  if (CAISSES[c]) { if (!h) return ok(ing(CAISSES[c], 0)); if (h === ing(CAISSES[c], 0)) return ok(null); return non(); }
+  if (c === 'A') { if (!h) return ok('b:'); if (h === 'b:') return ok(null); if (pret(h)) { const b = ajouter(m, 'b:', h); if (b) return ok(b); } return non(); }
+  if (c === 'C') { if (!h) return; return ok(estBol(h) && h !== 'b:' ? 'b:' : null, 'jete'); }
+  if (m.feux[g]) {
+    const f = m.feux[g];
+    if (f.e === 1) {
+      const o = ing(f.k, 2);
+      if (!h) { f.k = null; f.e = 0; return ok(o); }
+      if (estBol(h)) { const b = ajouter(m, h, o); if (b) { f.k = null; f.e = 0; return ok(b); } return non('bol'); }
+      return non();
+    }
+    if (!f.k && f.e === 0 && vaSur(h, c)) { f.k = lire(h).k; f.t = 0; return ok(null, 'cuit'); }
+    return non(f.e === 2 ? 'eponge' : aCouper(h) && INGR[lire(h).k].f === c ? 'couper' : 0);
+  }
+  if (c === 'Q') {
+    const b = m.barques.find(x => x.i === g).p; if (!estBol(h) || !b || b.e !== 0) return non();
+    if (!memes(contenu(h), PLATS[b.r].i)) return non(h === 'b:' ? 'vide' : 'commande');
+    const cuits = PLATS[b.r].i.filter(k => INGR[k].f).length, f = b.t / b.T;
+    const gain = 8 + 5 * PLATS[b.r].i.length + 4 * cuits + Math.round(8 * f) + Math.min(6, m.serie);
+    m.ecus += gain; m.serie++; m.servis++; b.e = 1; b.t = 0; m.prochaine = Math.min(m.prochaine, 4);
+    j.main = null; return dire(m, 'servi', g, q, gain);
+  }
+  if (porteObjet(c)) {
+    if (estQuai(c) && poseBac(m, g) < 0) return non('bac');
+    const o = objetEn(m, g);
+    if (!h) { if (!o) return; poser(m, g, null); return ok(o); }
+    if (!o) { poser(m, g, h); return ok(null); }
+    if (estBol(o) && !estBol(h)) { const b = ajouter(m, o, h); if (b) { poser(m, g, b); return ok(null, 'dresse'); } return non(pret(h) ? 'bol' : 'cru'); }
+    if (estBol(h) && !estBol(o)) { const b = ajouter(m, h, o); if (b) { poser(m, g, null); return ok(b, 'dresse'); } return non(pret(o) ? 'bol' : 'cru'); }
+    return non();
+  }
+}
+/* Bouton « Agir », maintenu : couper, arrêter un débordement, éponger */
+function agir(m, q, g, dt) {
+  const j = m.joueurs[q]; j.agit = -1;
+  if (g >= 0 && g < m.plan.length && distCase(j, g) <= 1.1) {
+    const f = m.feux[g];
+    if (f && f.e === 2) { j.agit = g; f.r += dt / 0.9; if (f.r >= 1) { f.e = 0; f.k = null; f.r = 0; dire(m, 'eteint', g, q); } return; }
+    if (m.plan[g] === 'D' && aCouper(m.obj[g])) {
+      j.agit = g; m.prog[g] = (m.prog[g] || 0) + dt / 1.7;
+      if (m.prog[g] >= 1) { delete m.prog[g]; m.obj[g] = ing(lire(m.obj[g]).k, 1); dire(m, 'coupe', g, q); }
+      return;
+    }
+  }
+  const e = cibleMousse(m, j);
+  if (e >= 0) { j.agit = e; m.mousse[e] -= dt / 0.7; if (m.mousse[e] <= 0) { delete m.mousse[e]; dire(m, 'eponge', e, q); } }
+}
+
+/* Mousse : gagne la case de sol libre la plus proche du poste */
+function mousser(m, i) {
+  const file = [i], vu = new Set(file);
+  while (file.length) {
+    const k = file.shift(), x = k % COLS, y = (k / COLS) | 0;
+    if (k !== i && !m.mousse[k]) { m.mousse[k] = 1; dire(m, 'mousse', k, -1); return; }
+    const v = [[1, 0], [-1, 0], [0, 1], [0, -1]]; if (hasard(m) < 0.5) v.reverse();
+    for (const [a, b] of v) { const z = (y + b) * COLS + x + a; if (!bloque(m, x + a, y + b) && !vu.has(z)) { vu.add(z); file.push(z); } }
+  }
+}
+const GRACE = 10; // secondes entre « cuit » et « ça déborde »
+
+/* Une étape de simulation. Chaque joueur porte ent = { x, y, b } (direction, bouton Agir) et file = [cases visées par « Prendre »] */
+function etape(m, dt) {
+  if (m.fini) return;
+  m.t += dt;
+  const ma = maree(m);
+  if (ma.haute !== m.marHaute) {
+    m.marHaute = ma.haute; dire(m, ma.haute ? 'haute' : 'basse', -1, -1);
+    if (ma.haute) m.plan.forEach((c, i) => { if (c === '~') delete m.mousse[i]; if (c === 'u' && m.obj[i]) { m.obj[i] = null; dire(m, 'emporte', i, -1); } });
+  }
+  if (!m.pont && m.plan.includes('_')) { const r = m.joueurs.filter(j => j.on).map(j => j.x < COLS / 2); if (r.length && r.every(z => z === r[0])) m.pont = true; }
+  m.joueurs.forEach((j, q) => {
+    const e = j.ent; avancer(m, j, j.on ? e.x : 0, j.on ? e.y : 0, dt);
+    if (j.on && e.b) agir(m, q, e.g == null ? cible(m, j) : e.g, dt); else j.agit = -1;
+  });
+  for (let a = 0; a < m.joueurs.length; a++) for (let b = a + 1; b < m.joueurs.length; b++) { // deux cocottes se repoussent doucement
+    const p = m.joueurs[a], q = m.joueurs[b], ex = q.x - p.x, ey = q.y - p.y, d = Math.hypot(ex, ey);
+    if (d >= 0.6) continue;
+    const f = (0.6 - d) * 0.25, ux = d ? ex / d : 1, uy = d ? ey / d : 0, g = p.va + q.va > 0 ? 0.7 : 0; // g : chacune glisse sur sa droite, pour se croiser sans se bloquer
+    for (const [j, s] of [[p, -1], [q, 1]]) { j.x += (ux - uy * g) * f * s; j.y += (uy + ux * g) * f * s; const v = j.va; avancer(m, j, 0, 0, 0); j.va = v; }
+  }
+  for (const i in m.feux) {
+    const f = m.feux[i];
+    if (f.k && f.e === 0) { f.t += dt; if (f.t >= INGR[f.k].d) { f.e = 1; f.t = 0; dire(m, 'cuitfini', +i, -1); } }
+    else if (f.e === 1) { f.t += dt; if (f.t >= GRACE) { f.e = 2; f.k = null; f.t = 0; f.g = 0; f.r = 0; dire(m, 'deborde', +i, -1); mousser(m, +i); mousser(m, +i); } }
+    else if (f.e === 2) { f.t += dt; if (f.t > 2.6 && f.g < 8) { f.t = 0; f.g++; mousser(m, +i); } }
+  }
+  /* Barques : e 0 à quai, 1 repart servie, 2 repart fâchée */
+  for (const q of m.barques) {
+    const b = q.p; if (!b) continue;
+    if (b.e === 0) { b.t -= dt; if (b.t <= 0) { b.e = 2; b.t = 0; m.serie = 0; m.partis++; const p = Math.min(m.ecus, 8); m.ecus -= p; dire(m, 'parti', q.i, -1, p); } }
+    else { b.t += dt; if (b.t > 1.6) q.p = null; }
+  }
+  m.prochaine -= dt;
+  const attente = m.barques.filter(q => q.p && q.p.e === 0).length;
+  if (!attente && m.prochaine > 2) m.prochaine = 2;
+  if (m.prochaine <= 0 && m.duree - m.t > 14) {
+    const libres = m.barques.filter(q => !q.p);
+    if (libres.length) {
+      const q = libres[Math.floor(hasard(m) * libres.length)], r = m.lv.plats[Math.floor(hasard(m) * m.lv.plats.length)], l = PLATS[r].i;
+      const T = (34 + 9 * l.length + 6 * l.filter(k => INGR[k].f).length) * [1.5, 1.2, 1.08, 1][m.n - 1];
+      q.p = { r, t: T, T, o: Math.floor(hasard(m) * 3), e: 0, a: m.t, id: ++m.nb };
+      dire(m, 'accoste', q.i, -1);
+      m.prochaine = [19, 12.5, 9.5, 8][m.n - 1];
+    } else m.prochaine = 1;
+  }
+  if (m.t >= m.duree) { m.t = m.duree; m.fini = true; dire(m, 'fin', -1, -1); }
+}
+
+/* Objectifs selon le nombre de joueurs */
+function buts(niveau, n) { const k = [0.62, 1, 1.3, 1.5][n - 1]; return NIVEAUX[niveau].but.map(b => Math.round(b * k / 5) * 5); }
+function lanternes(niveau, n, ecus) { return buts(niveau, n).filter(b => ecus >= b).length; }
+
+/* ---------- État envoyé aux navigateurs, et sa lecture ---------- */
+const r2 = v => Math.round(v * 100) / 100;
+function photo(m) {
+  return {
+    t: 's', h: r2(m.t), e: [m.ecus, m.serie, m.servis, m.partis], p: m.pont ? 1 : 0,
+    j: m.joueurs.map(j => [r2(j.x), r2(j.y), r2(j.fx), r2(j.fy), j.main, j.agit, r2(j.va), j.on ? 1 : 0, j.seq || 0]),
+    o: m.obj.map((o, i) => o ? [i, o] : 0).filter(Boolean), c: Object.keys(m.prog).map(i => [+i, r2(m.prog[i])]),
+    f: Object.keys(m.feux).filter(i => m.feux[i].k || m.feux[i].e).map(i => { const f = m.feux[i]; return [+i, f.k, r2(f.t), f.e, r2(f.r)]; }),
+    m: Object.keys(m.mousse).map(i => [+i, r2(m.mousse[i])]), b: m.barques.map(q => q.p ? [q.p.r, r2(q.p.t), r2(q.p.T), q.p.o, q.p.e, r2(q.p.a), q.p.id] : 0),
+    k: m.bac, z: m.fini ? 1 : 0,
+  };
+}
+function appliquer(m, s) {
+  m.t = s.h; [m.ecus, m.serie, m.servis, m.partis] = s.e; m.pont = !!s.p; m.bac = s.k; m.fini = !!s.z;
+  s.j.forEach((a, q) => { const j = m.joueurs[q]; [j.sx, j.sy, j.sfx, j.sfy, j.main, j.agit, j.sva] = a; j.on = !!a[7]; j.seq = a[8]; });
+  m.obj.fill(null); for (const [i, o] of s.o) m.obj[i] = o;
+  m.prog = {}; for (const [i, v] of s.c) m.prog[i] = v;
+  for (const i in m.feux) Object.assign(m.feux[i], { k: null, t: 0, e: 0, r: 0 });
+  for (const [i, k, t, e, r] of s.f) Object.assign(m.feux[i], { k, t, e, r });
+  m.mousse = {}; for (const [i, v] of s.m) m.mousse[i] = v;
+  s.b.forEach((b, q) => { m.barques[q].p = b ? { r: b[0], t: b[1], T: b[2], o: b[3], e: b[4], a: b[5], id: b[6] } : null; });
+}
+
+/* ===== Dessins : tout est tracé par le code, en unités de case (1 = une case), contour sombre et aplats ===== */
+const ENCRE = '#0e2730';
+const EMAIL = [ // les quatre cocottes : couleur, ombre, reflet, bouton de couvercle
+  { n: 'Safran', c: '#f4b02a', o: '#c67f12', r: '#ffd97a', b: 'boule' },
+  { n: 'Garance', c: '#dd4433', o: '#a52a22', r: '#ff8b73', b: 'anneau' },
+  { n: 'Faïence', c: '#3a82d6', o: '#2459a0', r: '#8fc0f7', b: 'bouchon' },
+  { n: 'Mousse', c: '#3f9d62', o: '#276d44', r: '#8bd6a2', b: 'feuille' },
+];
+function trait(g, w, c) { g.lineWidth = w || 0.05; g.strokeStyle = c || ENCRE; g.lineJoin = g.lineCap = 'round'; g.stroke(); }
+function plein(g, c, w) { g.fillStyle = c; g.fill(); if (w !== 0) trait(g, w); }
+function rond(g, x, y, r, r2) { g.beginPath(); g.ellipse(x, y, r, r2 == null ? r : r2, 0, 0, 7); }
+function pave(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r == null ? 0.08 : r); }
+function poly(g, p) { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); }
+
+const DESS = {
+  mache: [g => { // rosette de feuilles
+    for (let k = 0; k < 7; k++) { g.save(); g.rotate(k * 0.9); g.beginPath(); g.moveTo(0, 0.02); g.bezierCurveTo(-0.17, -0.12, -0.15, -0.4, 0, -0.42); g.bezierCurveTo(0.15, -0.4, 0.17, -0.12, 0, 0.02); plein(g, k % 2 ? '#7cbf4b' : '#5fa63a', 0.035); g.beginPath(); g.moveTo(0, -0.05); g.lineTo(0, -0.3); trait(g, 0.025, '#c5e88f'); g.restore(); }
+    rond(g, 0, 0, 0.08); plein(g, '#d6f0a0', 0.03);
+  }, g => {
+    [[-.2, .1, .3], [.18, .12, -.4], [0, .16, 1.2], [-.1, -.06, -.7], [.14, -.08, .8], [.02, .02, 2]].forEach(([x, y, a], k) => { g.save(); g.translate(x, y); g.rotate(a); rond(g, 0, 0, 0.2, 0.09); plein(g, k % 2 ? '#8fd05a' : '#66ad3f', 0.035); g.restore(); });
+  }],
+  radis: [g => {
+    g.save(); g.translate(0, -0.12); for (const a of [-0.6, 0, 0.6]) { g.save(); g.rotate(a); rond(g, 0, -0.2, 0.08, 0.18); plein(g, '#5fa63a', 0.035); g.restore(); } g.restore();
+    g.beginPath(); g.moveTo(0, 0.45); g.quadraticCurveTo(0.03, 0.34, 0.12, 0.28); g.bezierCurveTo(0.34, 0.14, 0.24, -0.16, 0, -0.14); g.bezierCurveTo(-0.24, -0.16, -0.34, 0.14, -0.12, 0.28); g.quadraticCurveTo(-0.03, 0.34, 0, 0.45); plein(g, '#e2407a');
+    g.beginPath(); g.moveTo(-0.12, 0.27); g.quadraticCurveTo(0, 0.33, 0.12, 0.27); g.quadraticCurveTo(0.03, 0.34, 0, 0.45); g.quadraticCurveTo(-0.03, 0.34, -0.12, 0.27); g.fillStyle = '#fff'; g.fill();
+    rond(g, -0.1, 0.02, 0.045, 0.07); g.fillStyle = '#ffb3cc'; g.fill();
+  }, g => { [[-.17, .1], [.17, .12], [0, -.12]].forEach(([x, y]) => { rond(g, x, y, 0.17, 0.15); plein(g, '#fff'); rond(g, x, y, 0.145, 0.125); trait(g, 0.045, '#e2407a'); }); }],
+  pomme: [g => {
+    g.beginPath(); g.moveTo(0, -0.18); g.bezierCurveTo(0.42, -0.36, 0.46, 0.3, 0.12, 0.38); g.quadraticCurveTo(0, 0.33, -0.12, 0.38); g.bezierCurveTo(-0.46, 0.3, -0.42, -0.36, 0, -0.18); plein(g, '#f0c93a');
+    g.beginPath(); g.ellipse(0.17, 0.05, 0.12, 0.2, 0.2, 0, 7); g.fillStyle = 'rgba(224,84,44,.55)'; g.fill();
+    g.beginPath(); g.moveTo(0, -0.17); g.lineTo(0.05, -0.36); trait(g, 0.055, '#6b4327'); g.save(); g.translate(0.15, -0.33); g.rotate(-0.4); rond(g, 0, 0, 0.12, 0.055); plein(g, '#5fa63a', 0.03); g.restore();
+  }, g => { [[-.2, .08, -.5], [.02, -.06, 0], [.2, .12, .5]].forEach(([x, y, a]) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.arc(0, -0.1, 0.24, 0.25, 2.9); g.closePath(); plein(g, '#fff3c4', 0.035); g.beginPath(); g.arc(0, -0.1, 0.24, 0.25, 2.9); trait(g, 0.06, '#e8b52e'); g.restore(); }); }],
+  herbes: [g => { // bouquet de persil noué
+    for (const a of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(0, 0.4); g.quadraticCurveTo(a * 0.1, 0.1, a * 0.55, -0.1); trait(g, 0.09); } for (const a of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(0, 0.4); g.quadraticCurveTo(a * 0.1, 0.1, a * 0.55, -0.1); trait(g, 0.045, '#6fb75a'); }
+    for (const [x, y, r] of [[-.27, -.06, .12], [.27, -.06, .12], [-.17, -.25, .13], [.17, -.25, .13], [0, -.12, .14], [0, -.34, .11]]) { g.beginPath(); for (let k = 0; k <= 14; k++) { const u = k / 14 * 6.283, q = r * (k % 2 ? 1.12 : 0.8); g.lineTo(x + Math.cos(u) * q, y + Math.sin(u) * q); } g.closePath(); plein(g, y < -0.2 ? '#4fb067' : '#3b9a55', 0.035); g.beginPath(); g.moveTo(x, y + r * 0.6); g.lineTo(x, y - r * 0.4); trait(g, 0.022, '#a9e09a'); }
+    pave(g, -0.1, 0.17, 0.2, 0.09, 0.03); plein(g, '#e9dfc4', 0.03);
+  }, g => { for (let k = 0; k < 16; k++) { const a = k * 2.4, r = 0.075 * Math.sqrt(k); g.save(); g.translate(Math.cos(a) * r, Math.sin(a) * r * 0.75 + 0.02); g.rotate(a * 3); g.fillStyle = k % 3 ? '#3fa35a' : '#8bd67a'; g.strokeStyle = ENCRE; g.lineWidth = 0.02; g.beginPath(); g.rect(-0.07, -0.035, 0.14, 0.07); g.fill(); g.stroke(); g.restore(); } }],
+  moules: [g => moule(g, 0), null, g => moule(g, 1)],
+  sarrasin: [g => { // pichet de pâte
+    g.beginPath(); g.arc(0.24, 0.04, 0.14, -1.4, 1.4); trait(g, 0.12); g.beginPath(); g.arc(0.24, 0.04, 0.14, -1.4, 1.4); trait(g, 0.055, '#e9dfc4');
+    g.beginPath(); g.moveTo(-0.24, -0.26); g.lineTo(-0.34, -0.33); g.lineTo(0.22, -0.3); g.lineTo(0.27, 0.32); g.quadraticCurveTo(0, 0.42, -0.27, 0.32); g.closePath(); plein(g, '#f6efdb');
+    rond(g, -0.02, -0.28, 0.23, 0.07); plein(g, '#a58f86', 0.035); g.beginPath(); g.moveTo(-0.25, 0.08); g.lineTo(0.25, 0.08); trait(g, 0.05, '#3a6fb5');
+  }, null, g => { // galette pliée en carré
+    g.save(); g.rotate(0.12); pave(g, -0.36, -0.3, 0.72, 0.6, 0.1); plein(g, '#a8703f'); g.fillStyle = '#7d4d29'; [[-.2, -.14], [.05, -.2], [.22, -.05], [-.08, .04], [.14, .15], [-.25, .14], [.26, .2], [-.02, .2]].forEach(([x, y]) => { rond(g, x, y, 0.035); g.fill(); });
+    g.beginPath(); g.moveTo(-0.36, -0.12); g.lineTo(-0.16, -0.3); g.moveTo(0.36, 0.12); g.lineTo(0.17, 0.3); trait(g, 0.03, '#5c3519'); g.restore();
+  }],
+  oeuf: [g => { g.beginPath(); g.moveTo(0, -0.36); g.bezierCurveTo(0.25, -0.34, 0.34, 0.32, 0, 0.32); g.bezierCurveTo(-0.34, 0.32, -0.25, -0.34, 0, -0.36); plein(g, '#f3d9b8'); rond(g, -0.09, -0.08, 0.045, 0.09); g.fillStyle = '#fff6e6'; g.fill(); },
+    null, g => { g.beginPath(); g.moveTo(-0.36, 0); g.bezierCurveTo(-0.4, -0.3, -0.08, -0.38, 0.08, -0.27); g.bezierCurveTo(0.36, -0.34, 0.48, 0, 0.32, 0.14); g.bezierCurveTo(0.28, 0.4, -0.04, 0.27, -0.12, 0.31); g.bezierCurveTo(-0.32, 0.34, -0.4, 0.18, -0.36, 0); plein(g, '#fff'); rond(g, 0, -0.01, 0.15, 0.14); plein(g, '#ffb21f', 0.03); rond(g, -0.05, -0.06, 0.04, 0.03); g.fillStyle = '#ffe9a8'; g.fill(); }],
+  champi: [g => { pave(g, -0.1, -0.05, 0.2, 0.38, 0.08); plein(g, '#fbf3e2'); g.beginPath(); g.moveTo(-0.36, 0.04); g.bezierCurveTo(-0.36, -0.46, 0.36, -0.46, 0.36, 0.04); g.quadraticCurveTo(0, 0.14, -0.36, 0.04); plein(g, '#d9b48a'); rond(g, -0.12, -0.17, 0.07, 0.045); g.fillStyle = '#f3dcbd'; g.fill(); },
+    g => tranches(g, '#fbf3e2', '#d9b48a'), g => tranches(g, '#d69a55', '#8a5426')],
+  sandre: [g => {
+    g.beginPath(); g.moveTo(0.24, 0); g.lineTo(0.44, -0.2); g.lineTo(0.4, 0); g.lineTo(0.44, 0.2); g.closePath(); plein(g, '#7f8f5a');
+    g.beginPath(); g.moveTo(-0.14, -0.14); g.lineTo(-0.02, -0.33); g.lineTo(0.14, -0.13); g.closePath(); plein(g, '#7f8f5a', 0.035);
+    g.beginPath(); g.moveTo(-0.45, 0.03); g.quadraticCurveTo(-0.08, -0.36, 0.3, 0); g.quadraticCurveTo(-0.08, 0.34, -0.45, 0.03); plein(g, '#a9b87a');
+    g.beginPath(); g.moveTo(-0.38, 0.08); g.quadraticCurveTo(-0.06, 0.26, 0.22, 0.03); g.quadraticCurveTo(-0.06, 0.14, -0.38, 0.08); g.fillStyle = '#eef0d2'; g.fill();
+    for (const x of [-0.08, 0.03, 0.14]) { g.beginPath(); g.moveTo(x, -0.13 + Math.abs(x) * 0.25); g.lineTo(x + 0.015, 0.03); trait(g, 0.035, '#66743f'); } rond(g, -0.27, -0.01, 0.04); g.fillStyle = ENCRE; g.fill();
+  }, g => filet(g, '#f7d9cb', '#e2a893'), g => filet(g, '#eab25c', '#8a5426')],
+};
+function moule(g, ouverte) {
+  for (const [x, y, a] of [[-.16, .1, -.5], [.17, .1, .5], [0, -.14, 0]]) {
+    g.save(); g.translate(x, y); g.rotate(a);
+    if (ouverte) { g.beginPath(); g.moveTo(0, -0.24); g.bezierCurveTo(0.34, -0.16, 0.28, 0.24, 0, 0.24); g.bezierCurveTo(-0.28, 0.24, -0.34, -0.16, 0, -0.24); plein(g, '#27325e', 0.035); rond(g, 0, 0.03, 0.15, 0.16); g.fillStyle = '#cfd8ef'; g.fill(); rond(g, 0, 0.05, 0.09, 0.11); plein(g, '#ff9d3c', 0.025); }
+    else { g.beginPath(); g.moveTo(0, -0.26); g.bezierCurveTo(0.24, -0.14, 0.2, 0.24, 0, 0.24); g.bezierCurveTo(-0.2, 0.24, -0.24, -0.14, 0, -0.26); plein(g, '#27325e', 0.035); g.beginPath(); g.moveTo(-0.05, -0.1); g.quadraticCurveTo(-0.1, 0.04, -0.04, 0.14); trait(g, 0.03, '#7d8fd0'); }
+    g.restore();
+  }
+}
+function tranches(g, chair, bord) { [[-.18, .08, -.3], [.17, .1, .3], [0, -.1, 0]].forEach(([x, y, a]) => { g.save(); g.translate(x, y); g.rotate(a); pave(g, -0.045, -0.02, 0.09, 0.2, 0.03); plein(g, chair, 0.035); g.beginPath(); g.moveTo(-0.17, 0.02); g.bezierCurveTo(-0.17, -0.22, 0.17, -0.22, 0.17, 0.02); g.closePath(); plein(g, chair, 0.035); g.beginPath(); g.moveTo(-0.13, 0); g.bezierCurveTo(-0.12, -0.16, 0.12, -0.16, 0.13, 0); trait(g, 0.045, bord); g.restore(); }); }
+function filet(g, chair, raie) { g.save(); g.rotate(-0.25); g.beginPath(); g.moveTo(-0.4, 0.04); g.bezierCurveTo(-0.3, -0.24, 0.24, -0.26, 0.4, -0.08); g.bezierCurveTo(0.42, 0.1, 0.1, 0.24, -0.12, 0.2); g.bezierCurveTo(-0.3, 0.2, -0.42, 0.14, -0.4, 0.04); plein(g, chair); for (const x of [-0.2, 0, 0.2]) { g.beginPath(); g.moveTo(x - 0.05, 0.12); g.lineTo(x + 0.05, -0.12); trait(g, 0.045, raie); } g.restore(); }
+
+function dessIng(g, k, s) { const d = DESS[k]; (d[s] || d[0])(g); }
+/* Bol à oreilles : le contenu est posé dessus */
+function dessBol(g, l) {
+  g.save(); g.translate(0, 0.08);
+  for (const s of [-1, 1]) { rond(g, s * 0.42, 0.02, 0.085, 0.06); plein(g, '#fff', 0.045); }
+  rond(g, 0, 0, 0.4, 0.17); plein(g, '#d9e4ee');
+  const n = l.length; l.forEach((k, i) => { g.save(); g.translate(n === 1 ? 0 : n === 2 ? (i ? 0.16 : -0.16) : [-0.21, 0.21, 0][i], n === 3 && i === 2 ? -0.17 : -0.07); const z = n === 1 ? 0.72 : 0.56; g.scale(z, z); dessIng(g, k, INGR[k].f ? 2 : INGR[k].c ? 1 : 0); g.restore(); });
+  g.beginPath(); g.moveTo(-0.4, 0.02); g.bezierCurveTo(-0.38, 0.36, -0.2, 0.38, 0, 0.38); g.bezierCurveTo(0.2, 0.38, 0.38, 0.36, 0.4, 0.02); g.bezierCurveTo(0.3, 0.2, -0.3, 0.2, -0.4, 0.02); plein(g, '#fff');
+  g.beginPath(); g.moveTo(-0.37, 0.14); g.bezierCurveTo(-0.24, 0.29, 0.24, 0.29, 0.37, 0.14); trait(g, 0.05, '#3a6fb5'); g.restore();
+}
+function dessObjet(g, o) { if (estBol(o)) dessBol(g, contenu(o)); else { const x = lire(o); dessIng(g, x.k, x.s); } }
+
+/* Images gardées en mémoire par taille, pour ne pas retracer à chaque image */
+const CACHE = new Map(); let DPR = 1;
+function image(cle, s, f, marge) {
+  const px = Math.max(4, Math.round(s * DPR)), id = cle + '@' + px; let c = CACHE.get(id);
+  if (!c) { const M = marge || 1.25; c = document.createElement('canvas'); c.width = c.height = Math.ceil(px * M); const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.scale(px, px); f(g); c.l = c.width / DPR; if (CACHE.size > 500) CACHE.clear(); CACHE.set(id, c); }
+  return c;
+}
+function coller(g, c, x, y) { g.drawImage(c, x - c.l / 2, y - c.l / 2, c.l, c.l); }
+const objet = (g, o, x, y, s) => coller(g, image(o, s, z => dessObjet(z, o)), x, y);
+const plat = (g, r, x, y, s) => objet(g, 'b:' + PLATS[r].i.join(), x, y, s);
+
+/* Pictogrammes des gestes : couteau, marmite, billig, plancha */
+const GESTE = {
+  c: g => { g.save(); g.rotate(-0.7); g.beginPath(); g.moveTo(-0.42, 0.02); g.lineTo(0.08, -0.13); g.lineTo(0.1, 0.1); g.quadraticCurveTo(-0.2, 0.14, -0.42, 0.02); plein(g, '#e8f0f2', 0.06); pave(g, 0.08, -0.09, 0.36, 0.17, 0.07); plein(g, '#8a5426', 0.06); g.restore(); },
+  M: g => { for (const s of [-1, 1]) { rond(g, s * 0.4, -0.03, 0.09, 0.07); trait(g, 0.08); } g.beginPath(); g.moveTo(-0.36, -0.14); g.lineTo(-0.3, 0.3); g.quadraticCurveTo(0, 0.42, 0.3, 0.3); g.lineTo(0.36, -0.14); g.closePath(); plein(g, '#55656d', 0.06); rond(g, 0, -0.14, 0.36, 0.12); plein(g, '#8fd3ea', 0.06); },
+  B: g => { rond(g, 0, 0.06, 0.44, 0.27); plein(g, '#3a464c', 0.06); rond(g, 0, 0, 0.34, 0.2); plein(g, '#b98a5c', 0.05); },
+  P: g => { pave(g, -0.42, -0.2, 0.84, 0.44, 0.1); plein(g, '#8d9ca3', 0.06); for (const x of [-0.2, 0, 0.2]) { g.beginPath(); g.moveTo(x, -0.1); g.lineTo(x, 0.14); trait(g, 0.055, '#55656d'); } },
+};
+const geste = (g, k, x, y, s) => coller(g, image('g' + k, s, GESTE[k]), x, y);
+
+/* Cocotte : corps en fonte émaillée, deux oreilles, couvercle ; f direction du regard, pas phase de marche, w agite le couvercle */
+function dessCocotte(g, e, fx, fy, pas, bouge, w, flotte) {
+  const E = EMAIL[e], b = bouge ? Math.abs(Math.sin(pas)) * 0.05 : 0, inc = bouge ? Math.sin(pas) * 0.05 : 0;
+  if (!flotte) { rond(g, 0, 0.3, 0.34, 0.12); g.fillStyle = 'rgba(8,24,30,.35)'; g.fill(); for (const s of [-1, 1]) { rond(g, s * 0.14, 0.27 - (bouge ? Math.max(0, Math.sin(pas) * s) * 0.07 : 0), 0.09, 0.065); plein(g, '#24363d', 0.03); } }
+  g.save(); g.translate(0, -b); g.rotate(inc);
+  for (const s of [-1, 1]) { pave(g, s * 0.36 - 0.07, -0.1, 0.14, 0.11, 0.05); plein(g, E.o, 0.045); }
+  g.beginPath(); g.moveTo(-0.34, -0.14); g.bezierCurveTo(-0.36, 0.16, -0.26, 0.26, 0, 0.26); g.bezierCurveTo(0.26, 0.26, 0.36, 0.16, 0.34, -0.14); g.closePath(); plein(g, E.c);
+  g.beginPath(); g.moveTo(-0.28, 0.08); g.bezierCurveTo(-0.2, 0.24, 0.2, 0.24, 0.28, 0.08); g.bezierCurveTo(0.24, 0.24, 0.1, 0.24, 0, 0.24); g.bezierCurveTo(-0.1, 0.24, -0.24, 0.24, -0.28, 0.08); g.fillStyle = E.o; g.fill();
+  rond(g, -0.24, 0, 0.035, 0.09); g.fillStyle = E.r; g.fill();
+  if (fy > -0.6) { // visage, sauf de dos
+    const dx = fx * 0.13, dy = fy * 0.03; for (const s of [-1, 1]) { const q = 1 - Math.max(0, s * fx) * 0.3; rond(g, dx + s * 0.105, 0.0 + dy, 0.062 * q, 0.075); plein(g, '#fff', 0.025); rond(g, dx + s * 0.105 + fx * 0.02, 0.01 + dy * 1.6, 0.032 * q, 0.042); g.fillStyle = ENCRE; g.fill(); }
+    g.beginPath(); if (w) { rond(g, dx, 0.125 + dy, 0.035, 0.028); g.fillStyle = ENCRE; g.fill(); } else { g.arc(dx, 0.095 + dy, 0.05, 0.3, 2.84); trait(g, 0.03); }
+  }
+  g.save(); g.translate(0, -0.15 - (w ? Math.abs(w) * 0.06 : 0)); g.rotate(w ? w * 0.13 : 0);
+  g.beginPath(); g.moveTo(-0.38, 0.03); g.bezierCurveTo(-0.34, -0.2, 0.34, -0.2, 0.38, 0.03); g.quadraticCurveTo(0, 0.1, -0.38, 0.03); plein(g, E.c); g.beginPath(); g.moveTo(-0.22, -0.07); g.quadraticCurveTo(-0.08, -0.13, 0.04, -0.12); trait(g, 0.035, E.r);
+  g.translate(0, -0.17);
+  if (E.b === 'boule') { rond(g, 0, 0, 0.07); plein(g, '#fff3cf', 0.04); }
+  else if (E.b === 'anneau') { rond(g, 0, -0.01, 0.075); trait(g, 0.1); rond(g, 0, -0.01, 0.075); trait(g, 0.04, '#e8eef0'); }
+  else if (E.b === 'bouchon') { pave(g, -0.065, -0.08, 0.13, 0.13, 0.03); plein(g, '#c99257', 0.04); }
+  else { g.rotate(0.4); rond(g, 0.02, -0.05, 0.05, 0.11); plein(g, '#c9ea8f', 0.035); }
+  g.restore(); g.restore();
+}
+
+/* Clients : canard, mouette, héron ; h humeur 1 content, 0 neutre, -1 fâché */
+function dessOiseau(g, k, h) {
+  const corps = ['#8a6a4a', '#f4f6f5', '#8fa3b0'][k], tete = ['#2f7d5b', '#ffffff', '#e8eef0'][k], bec = ['#f0b72f', '#f39b2a', '#e8a13a'][k], c = k === 2 ? -0.62 : -0.34;
+  g.beginPath(); g.ellipse(0, 0.12, 0.27, 0.22, 0, 0, 7); plein(g, corps);
+  if (k === 0) { pave(g, -0.13, -0.14, 0.26, 0.08, 0.03); plein(g, '#fff', 0.03); }
+  if (k === 1) { rond(g, 0.12, 0.14, 0.15, 0.1); plein(g, '#a9b8c0', 0.035); }
+  if (k === 2) { pave(g, -0.07, -0.55, 0.14, 0.56, 0.07); plein(g, '#e8eef0', 0.045); g.beginPath(); g.moveTo(0.1, c - 0.08); g.quadraticCurveTo(0.3, c - 0.06, 0.34, c + 0.1); trait(g, 0.05); }
+  rond(g, 0, c + 0.06, 0.18, 0.17); plein(g, tete);
+  g.beginPath(); if (k === 0) g.ellipse(-0.17, c + 0.11, 0.13, 0.055, -0.1, 0, 7); else { g.moveTo(-0.13, c + 0.02); g.lineTo(k === 2 ? -0.46 : -0.34, c + 0.12); g.lineTo(-0.12, c + 0.15); g.closePath(); } plein(g, bec, 0.035);
+  rond(g, -0.05, c + 0.02, 0.03); g.fillStyle = k === 0 ? '#fff' : ENCRE; g.fill();
+  if (h < 0) { g.beginPath(); g.moveTo(-0.13, c - 0.07); g.lineTo(0.02, c - 0.02); trait(g, 0.045); }
+  if (k === 1) { pave(g, -0.15, c - 0.16, 0.3, 0.09, 0.03); plein(g, '#3a6fb5', 0.035); }
+}
+/* Barque à fond plat, vue de trois quarts ; amarrée proue à gauche */
+function dessBarque(g) {
+  g.beginPath(); g.moveTo(-0.98, -0.12); g.lineTo(0.9, -0.12); g.lineTo(0.78, 0.26); g.quadraticCurveTo(0, 0.34, -0.72, 0.26); g.closePath(); plein(g, '#8b5a34');
+  g.beginPath(); g.moveTo(-0.88, 0.03); g.lineTo(0.85, 0.03); g.moveTo(-0.8, 0.15); g.lineTo(0.81, 0.15); trait(g, 0.03, '#5f3a1e');
+  g.beginPath(); g.moveTo(-0.98, -0.12); g.lineTo(0.9, -0.12); trait(g, 0.13); g.beginPath(); g.moveTo(-0.96, -0.12); g.lineTo(0.88, -0.12); trait(g, 0.07, '#c98f56');
+}
+
+/* ===== Rendu de la partie : rivière, cuisine, barques, mousse, cocottes, tickets de commande ===== */
+const C = { eau: '#12424f', eau2: '#1b5866', reflet: '#3d8b96', ardoise: '#4d6472', ardoise2: '#435866', joint: '#364954', tuffeau: '#e6dabb', tuffeau2: '#c9b98f', zinc: '#b7c6cc', zinc2: '#dbe6ea', bois: '#9a683c', bois2: '#6f4726', lampe: '#ffc94a', cale: '#6d6a5b', cale2: '#5d5b4e' };
+const VUE = { w: 0, h: 0, s: 32, ox: 0, oy: 0, portrait: true, tk: null };
+const FX = []; // effets passagers : { t, d, x, y, type, v }
+let fondCv = null, rangCv = [], fondCle = '';
+
+/* Place la cuisine (11 × 8 cases + 2 rangs de rivière) et les tickets selon l'écran */
+function cadrer(w, h, tactile, haut) {
+  VUE.w = w; VUE.h = h; VUE.portrait = h > w;
+  if (VUE.portrait) {
+    let tk = Math.min(92, h * 0.13); const bas = tactile ? Math.max(170, h * 0.24) : 20;
+    VUE.s = Math.floor(Math.min((w - 6) / COLS, (h - haut - tk - bas) / (LIGNES + 2.1)));
+    tk = Math.min(118, h - haut - bas - VUE.s * (LIGNES + 2.1)); // place restante : tickets plus grands
+    VUE.ox = (w - VUE.s * COLS) / 2; VUE.oy = haut + tk + VUE.s * 2.05;
+    const tw = Math.min(150, (w - 20) / 3); VUE.tk = { x: (w - tw * 3 - 8) / 2, y: haut + 4, w: tw, h: tk - 8, dx: tw + 4, dy: 0 };
+  } else {
+    const cote = tactile ? 150 : 225;
+    VUE.s = Math.floor(Math.min((w - cote * 2) / COLS, (h - 14) / (LIGNES + 2.1)));
+    VUE.ox = (w - VUE.s * COLS) / 2; VUE.oy = Math.max(4, (h - VUE.s * (LIGNES + 2.1)) / 2) + VUE.s * 2.05;
+    const tw = Math.min(190, VUE.ox - 16), th = Math.max(48, Math.min(96, (h - haut) * (tactile ? 0.17 : 0.2))); VUE.tk = { x: 8, y: haut + 6, w: tw, h: th, dx: 0, dy: th + 6 };
+  }
+}
+const X = x => VUE.ox + x * VUE.s, Y = y => VUE.oy + y * VUE.s;
+const HAUT = 0.26; // hauteur des meubles, en cases
+
+function toile(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w * DPR); c.height = Math.ceil(h * DPR); return c; }
+/* Parties fixes, dessinées une fois par niveau et par taille : sol, puis un calque de meubles par rangée */
+function preparer(m) {
+  const cle = [m.niveau, VUE.s, DPR].join(); if (cle === fondCle) return; fondCle = cle;
+  const s = VUE.s, neuf = (h) => { const c = toile((COLS + 2) * s, h * s), g = c.getContext('2d'); g.scale(DPR * s, DPR * s); g.translate(1, 1); return [c, g]; };
+  let g; [fondCv, g] = neuf(LIGNES + 2.4);
+  const eau = (x, y) => 'w_<>'.includes(sigle(m, x, y));
+  for (let y = 0; y < LIGNES; y++) for (let x = 0; x < COLS; x++) if (!eau(x, y) && (y === LIGNES - 1 || eau(x, y + 1))) { // mur de quai en tuffeau, dans l'eau
+    g.fillStyle = C.tuffeau2; g.fillRect(x, y + 1 - 0.01, 1, 0.42); g.strokeStyle = 'rgba(14,39,48,.35)'; g.lineWidth = 0.03; g.beginPath(); g.moveTo(x, y + 1.2); g.lineTo(x + 1, y + 1.2); g.moveTo(x + 0.5, y + 1); g.lineTo(x + 0.5, y + 1.2); g.moveTo(x, y + 1.2); g.lineTo(x, y + 1.41); g.stroke();
+    g.fillStyle = 'rgba(18,66,79,.55)'; g.fillRect(x, y + 1.27, 1, 0.16);
+  }
+  for (let y = 0; y < LIGNES; y++) for (let x = 0; x < COLS; x++) {
+    if (eau(x, y)) continue;
+    const cale = '~u'.includes(sigle(m, x, y));
+    g.fillStyle = cale ? ((x + y) % 2 ? C.cale : C.cale2) : (x + y) % 2 ? C.ardoise : C.ardoise2; g.fillRect(x, y, 1.01, 1.01);
+    g.strokeStyle = cale ? 'rgba(30,34,28,.4)' : C.joint; g.lineWidth = 0.025; g.strokeRect(x, y, 1, 1);
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.beginPath(); g.ellipse(x + 0.3 + (x * 7 + y * 3) % 5 * 0.08, y + 0.35, 0.16, 0.05, -0.4, 0, 7); g.fill();
+    if (cale) { g.fillStyle = 'rgba(94,140,84,.35)'; g.beginPath(); g.ellipse(x + 0.2 + (x * 5 + y * 11) % 7 * 0.09, y + 0.72, 0.13, 0.06, 0.3, 0, 7); g.fill(); }
+  }
+  rangCv = [];
+  for (let y = 0; y < LIGNES; y++) {
+    let c; [c, g] = neuf(3); // case (x, 0) de ce calque = case (x, y) du plan
+    for (let x = 0; x < COLS; x++) { const k = sigle(m, x, y); if ('.~w_<>'.includes(k)) continue; g.save(); g.translate(x, 0); meuble(g, m, k, x, y); g.restore(); }
+    rangCv.push(c);
+  }
+}
+function meuble(g, m, k, x, y) {
+  const H = k === 'u' ? 0.1 : HAUT, dessous = sigle(m, x, y + 1), face = '.~w_<>'.includes(dessous) || y === LIGNES - 1;
+  const caisse = CAISSES[k];
+  g.fillStyle = caisse ? C.bois : k === 'u' ? '#8d8874' : C.tuffeau; g.fillRect(0, -H, 1, 1 + (face ? H : 0));
+  if (face) { g.fillStyle = caisse ? C.bois2 : k === 'u' ? '#6f6b59' : C.tuffeau2; g.fillRect(0, 1 - H, 1, H); g.strokeStyle = 'rgba(14,39,48,.4)'; g.lineWidth = 0.03; g.beginPath(); g.moveTo(0, 1 - H); g.lineTo(1, 1 - H); if (caisse) { g.moveTo(0, 1 - H / 2); g.lineTo(1, 1 - H / 2); } g.stroke(); }
+  if (caisse) { // cagette : montants, puis l'ingrédient en grand
+    pave(g, 0.06, 0.06 - H, 0.88, 0.88, 0.06); g.fillStyle = '#5a3a20'; g.fill(); g.strokeStyle = '#c08a55'; g.lineWidth = 0.08; pave(g, 0.07, 0.07 - H, 0.86, 0.86, 0.06); g.stroke();
+    for (const [a, b, z] of [[0.33, 0.42, 0.5], [0.67, 0.42, 0.5], [0.5, 0.62, 0.72]]) { g.save(); g.translate(a, b - H); g.scale(z, z); dessIng(g, caisse, 0); g.restore(); }
+  } else {
+    g.fillStyle = k === 'u' ? '#a39e88' : C.zinc; pave(g, 0.03, 0.03 - H, 0.94, 0.94, 0.05); g.fill(); if (k !== 'u') { g.fillStyle = C.zinc2; pave(g, 0.08, 0.07 - H, 0.84, 0.1, 0.05); g.fill(); }
+    g.save(); g.translate(0.5, 0.5 - H);
+    if (k === 'D') { pave(g, -0.4, -0.3, 0.8, 0.62, 0.08); plein(g, '#d9a566', 0.04); g.beginPath(); g.moveTo(-0.3, -0.1); g.lineTo(0.3, -0.1); g.moveTo(-0.3, 0.12); g.lineTo(0.3, 0.12); trait(g, 0.02, '#b67f43'); g.save(); g.translate(0.31, -0.24); g.scale(0.5, 0.5); GESTE.c(g); g.restore(); }
+    if (k === 'A') for (let i = 0; i < 4; i++) { g.save(); g.translate(0, 0.17 - i * 0.1); rond(g, 0, 0.06, 0.34, 0.14); plein(g, i % 2 ? '#fff' : '#e4ecf2', 0.035); if (i === 3) { rond(g, 0, 0.02, 0.27, 0.09); plein(g, '#c9d6e2', 0.03); } g.restore(); }
+    if (k === 'C') { pave(g, -0.33, -0.3, 0.66, 0.66, 0.12); plein(g, '#4d7a45'); rond(g, 0, -0.2, 0.31, 0.14); plein(g, '#2b3d28', 0.04); g.save(); g.translate(0, 0.12); g.rotate(0.5); rond(g, 0, 0, 0.13, 0.065); plein(g, '#b6de86', 0.03); g.restore(); }
+    if (k === 'M') { rond(g, 0, 0.12, 0.42, 0.28); g.fillStyle = 'rgba(14,39,48,.3)'; g.fill(); for (const q of [-1, 1]) { rond(g, q * 0.4, -0.02, 0.08, 0.06); trait(g, 0.07); } g.beginPath(); g.moveTo(-0.38, -0.12); g.bezierCurveTo(-0.38, 0.4, 0.38, 0.4, 0.38, -0.12); g.closePath(); plein(g, '#34424a'); rond(g, 0, -0.12, 0.38, 0.19); plein(g, '#4a5b64'); rond(g, 0, -0.1, 0.31, 0.14); plein(g, '#6fb7cc', 0.03); }
+    if (k === 'B') { rond(g, 0, 0.09, 0.44, 0.33); plein(g, '#8b979c'); rond(g, 0, 0, 0.44, 0.33); plein(g, '#2c363b'); rond(g, 0, 0, 0.36, 0.26); trait(g, 0.02, '#4f5d64'); }
+    if (k === 'P') { pave(g, -0.43, -0.32, 0.86, 0.7, 0.07); plein(g, '#59666c'); pave(g, -0.37, -0.28, 0.74, 0.5, 0.05); plein(g, '#8d9ca3', 0.03); for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-0.28 + i * 0.14, -0.22); g.lineTo(-0.28 + i * 0.14, 0.16); trait(g, 0.03, '#6b7a81'); } }
+    if (k === 'Q') { pave(g, -0.1, -0.06, 0.2, 0.32, 0.06); plein(g, '#24363d', 0.03); rond(g, 0, -0.08, 0.17, 0.1); plein(g, '#3c525b', 0.035); g.beginPath(); g.ellipse(0, 0.12, 0.17, 0.07, 0, 0, 7); trait(g, 0.055, '#d9b67a'); }
+    g.restore();
+  }
+}
+
+const FANION = ['#ffc94a', '#ff7a59', '#7fd0e8'];
+function dessinerScene(g, m, moi, dt, noms) {
+  const s = VUE.s, t = m.t, ho = performance.now() / 1000, ma = maree(m);
+  preparer(m);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.fillStyle = C.eau; g.fillRect(0, 0, VUE.w, VUE.h);
+  vagues(g, ho, s);
+  /* reflet doré de la guirlande sur la rivière */
+  const hg = g.createLinearGradient(0, Y(-2.2), 0, Y(0)); hg.addColorStop(0, 'rgba(255,201,74,0)'); hg.addColorStop(1, 'rgba(255,201,74,.16)'); g.fillStyle = hg; g.fillRect(X(0), Y(-2.2), s * COLS, s * 2.2);
+  const bw = fondCv.width / DPR; g.drawImage(fondCv, X(-1), Y(-1), bw, fondCv.height / DPR);
+  if (m.pont) for (let i = 0; i < m.plan.length; i++) if (m.plan[i] === '_') { const x = i % COLS, y = (i / COLS) | 0; for (let k = 0; k < 3; k++) { g.fillStyle = k % 2 ? '#b07d4a' : C.bois; g.fillRect(X(x + k / 3), Y(y + 0.06), s / 3 - 1, s * 0.88); } }
+  /* cale : l'eau monte par-dessus le sol */
+  if (m.lv.maree) for (let i = 0; i < m.plan.length; i++) if (m.plan[i] === '~') {
+    const x = i % COLS, y = (i / COLS) | 0;
+    if (ma.h > 0) { g.fillStyle = `rgba(27,98,115,${0.78 * ma.h})`; g.fillRect(X(x), Y(y), s + 0.5, s + 0.5); g.globalAlpha = ma.h; g.strokeStyle = '#8fd8e0'; g.lineWidth = Math.max(1, s * 0.045); const d = (ho * 0.9 + x * 0.37) % 1; g.beginPath(); g.moveTo(X(x + 0.2), Y(y + d)); g.quadraticCurveTo(X(x + 0.35), Y(y + d) - s * 0.09, X(x + 0.5), Y(y + d)); g.quadraticCurveTo(X(x + 0.65), Y(y + d) + s * 0.09, X(x + 0.8), Y(y + d)); g.stroke(); g.globalAlpha = 1; }
+    if (ma.alerte && Math.sin(ho * 9) > 0) { g.fillStyle = 'rgba(143,216,224,.28)'; g.fillRect(X(x), Y(y), s + 0.5, s + 0.5); }
+  }
+  for (const i in m.mousse) dessMousse(g, X(i % COLS + 0.5), Y(((i / COLS) | 0) + 0.5), s, m.mousse[i], +i, ho);
+  guirlande(g, ho, s);
+  m.barques.forEach((q, n) => barque(g, m, q, n, ho));
+  if (m.plan.includes('<')) radeau(g, m, ho);
+  /* rangée par rangée, du fond vers l'avant : meubles, objets, cocottes */
+  const vise = moi >= 0 ? m.joueurs[moi].vise : -1;
+  for (let y = 0; y < LIGNES; y++) {
+    const c = rangCv[y]; g.drawImage(c, X(-1), Y(y - 1), c.width / DPR, c.height / DPR);
+    for (let x = 0; x < COLS; x++) {
+      const i = y * COLS + x, k = m.plan[i], cx = X(x + 0.5), cy = Y(y + 0.5 - (k === 'u' ? 0.1 : HAUT));
+      if (k === 'u' && ma.h > 0) { g.fillStyle = `rgba(27,98,115,${0.7 * ma.h})`; g.fillRect(X(x), Y(y - 0.1), s, s * 1.1); }
+      if (k === 'Q') { const n = m.barques.findIndex(q => q.i === i); fanion(g, cx + s * 0.3, cy - s * 0.05, s, n); }
+      if (m.obj[i]) objet(g, m.obj[i], cx, cy - s * 0.04, s * 0.78);
+      if (m.prog[i]) jauge(g, cx, cy + s * 0.38, s, m.prog[i], C.lampe);
+      if (m.feux[i]) feu(g, m.feux[i], k, cx, cy, s, ho);
+      if (i === vise && !(k === '<' || k === '>')) { g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, s * 0.07); g.beginPath(); g.roundRect(X(x) + 1, Y(y - (k === 'u' ? 0.1 : HAUT)) + 1, s - 2, s - 2, s * 0.12); g.stroke(); }
+    }
+    m.joueurs.forEach((j, q) => { if (j.on && Math.floor(j.y) === y) cocotte(g, m, j, q, q === moi, ma, ho, dt, noms); });
+  }
+  effets(g, dt, s);
+  tickets(g, m, ho);
+}
+function vagues(g, ho, s) {
+  g.lineWidth = Math.max(1.5, s * 0.05); g.lineCap = 'round';
+  const px = 74, py = 34, nx = Math.ceil(VUE.w / px) + 2, ny = Math.ceil(VUE.h / py) + 1;
+  for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) {
+    const k = (x * 73 + y * 151) % 11; if (k > 5) continue;
+    const a = 0.5 + 0.5 * Math.sin(ho * 0.8 + k * 1.7 + y); g.strokeStyle = k === 1 ? `rgba(255,201,74,${0.10 * a})` : `rgba(61,139,150,${0.12 + 0.3 * a})`;
+    const vx = ((x * px + (y % 2) * 37 + ho * 7) % (nx * px)) - px, vy = y * py + k * 3, l = 9 + k * 3; g.beginPath(); g.moveTo(vx, vy); g.quadraticCurveTo(vx + l / 2, vy - 4, vx + l, vy); g.stroke();
+  }
+}
+function dessMousse(g, x, y, s, v, i, ho) {
+  for (let k = 0; k < 7; k++) { const a = k * 0.9 + i, r = k ? 0.27 : 0, q = (0.17 + ((i * 7 + k * 5) % 4) * 0.025) * (0.55 + 0.45 * v) * (1 + 0.06 * Math.sin(ho * 3 + k + i)); g.beginPath(); g.arc(x + Math.cos(a) * r * s * v, y + Math.sin(a) * r * s * 0.85 * v + s * 0.03, q * s, 0, 7); g.fillStyle = '#b8d3d6'; g.fill(); }
+  for (let k = 0; k < 7; k++) { const a = k * 0.9 + i, r = k ? 0.27 : 0, q = (0.155 + ((i * 7 + k * 5) % 4) * 0.025) * (0.55 + 0.45 * v) * (1 + 0.06 * Math.sin(ho * 3 + k + i)); g.beginPath(); g.arc(x + Math.cos(a) * r * s * v, y + Math.sin(a) * r * s * 0.85 * v, q * s, 0, 7); g.fillStyle = '#f7fbfa'; g.fill(); }
+}
+function jauge(g, x, y, s, v, c) { const w = s * 0.74, h = Math.max(5, s * 0.15); g.fillStyle = ENCRE; g.beginPath(); g.roundRect(x - w / 2 - 1.5, y - h / 2 - 1.5, w + 3, h + 3, h); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, Math.max(h, w * Math.min(1, v)), h, h); g.fill(); }
+function feu(g, f, poste, x, y, s, ho) {
+  if (f.e === 2) { const q = 1 + 0.1 * Math.sin(ho * 14); dessMousse(g, x, y - s * 0.1, s * q, 1, 3, ho * 2); if (f.r) jauge(g, x, y + s * 0.38, s, f.r, '#7fd0e8'); bulle(g, x, y - s * 0.12, s, '!', '#dd4433'); return; }
+  if (!f.k) return;
+  const cuit = f.e === 1, d = INGR[f.k].d, alerte = cuit && f.t > GRACE - 5, tr = alerte ? Math.sin(ho * 30) * s * 0.03 : 0;
+  objet(g, ing(f.k, cuit ? 2 : f.k === 'sarrasin' ? 2 : INGR[f.k].c ? 1 : 0), x + tr, y - s * (poste === 'M' ? 0.12 : 0.02), s * (poste === 'M' ? 0.6 : 0.7) * (f.k === 'sarrasin' && !cuit ? 0.6 + 0.4 * f.t / d : 1));
+  for (let k = 0; k < 3; k++) { const a = (ho * 0.7 + k / 3) % 1; g.fillStyle = `rgba(255,255,255,${0.34 * (1 - a)})`; g.beginPath(); g.arc(x + Math.sin(ho * 2 + k * 2) * s * 0.12, y - s * (0.2 + a * 0.55), s * (0.06 + a * 0.08), 0, 7); g.fill(); }
+  if (!cuit) jauge(g, x, y + s * 0.38, s, f.t / d, '#8bd67a');
+  else if (alerte) { if (Math.sin(ho * 16) > -0.3) bulle(g, x + s * 0.27, y - s * 0.27, s * 1.15, '!', '#dd4433'); }
+  else bulle(g, x + s * 0.27, y - s * (0.27 + 0.03 * Math.sin(ho * 5)), s, '✓', '#2f8f55');
+}
+function bulle(g, x, y, s, txt, c) { g.beginPath(); g.arc(x, y, s * 0.2, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = Math.max(1.5, s * 0.05); g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#fff'; g.font = `800 ${s * 0.27}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, x, y + s * 0.015); }
+function fanion(g, x, y, s, n) { g.strokeStyle = ENCRE; g.lineWidth = Math.max(1.5, s * 0.05); g.beginPath(); g.moveTo(x, y + s * 0.25); g.lineTo(x, y - s * 0.35); g.stroke(); g.beginPath(); g.moveTo(x, y - s * 0.36); g.lineTo(x - s * 0.34, y - s * 0.22); g.lineTo(x, y - s * 0.08); g.closePath(); g.fillStyle = FANION[n]; g.fill(); g.stroke(); }
+
+function barque(g, m, q, n, ho) {
+  const b = q.p; if (!b) return; const s = VUE.s;
+  let dx = 0, h = 0; const age = m.t - b.a;
+  if (b.e === 0 && age < 1.3) dx = (1 - lisse(Math.max(0, age) / 1.3)) * (VUE.w / s); else if (b.e) { dx = -lisse(Math.min(1, b.t / 1.6)) * (VUE.w / s); h = b.e === 1 ? 1 : -1; }
+  const f = b.t / b.T; if (b.e === 0 && f < 0.3) h = -1;
+  const x = X(q.i % COLS + 0.5 + dx), y = Y(-0.62) + Math.sin(ho * 1.8 + n) * s * 0.04;
+  g.fillStyle = 'rgba(8,30,38,.4)'; g.beginPath(); g.ellipse(x, y + s * 0.33, s * 1.02, s * 0.16, 0, 0, 7); g.fill();
+  coller(g, image('oiseau' + b.o + h, s * 1.05, z => { z.translate(0, 0.2); dessOiseau(z, b.o, h); }, 1.7), x - s * 0.5, y - s * 0.38);
+  coller(g, image('barque', s, dessBarque, 2.2), x, y);
+  if (b.e === 0) { // bulle : le plat voulu
+    const r = s * 0.5, bx = x + s * 0.42, by = y - s * 0.72; g.fillStyle = '#fffdf5'; g.strokeStyle = f < 0.3 ? '#dd4433' : ENCRE; g.lineWidth = Math.max(1.5, s * 0.055);
+    g.beginPath(); g.roundRect(bx - r, by - r * 0.92, r * 2, r * 1.75, s * 0.2); g.fill(); g.stroke(); plat(g, b.r, bx, by - s * 0.02, s * 0.8);
+  }
+}
+function radeau(g, m, ho) {
+  const s = VUE.s, r = bac(m.t), ys = []; m.plan.forEach((c, i) => { if (c === '<') ys.push((i / COLS) | 0); });
+  const xg = m.plan.indexOf('<') % COLS, xd = m.plan.indexOf('>') % COLS, x = X(xg + (xd - xg) * r.x), y0 = Y(ys[0]) + Math.sin(ho * 2) * s * 0.03, h = ys.length * s;
+  g.strokeStyle = 'rgba(217,182,122,.7)'; g.lineWidth = Math.max(1.5, s * 0.05); g.beginPath(); g.moveTo(X(xg), y0 + h / 2); g.lineTo(X(xd + 1), y0 + h / 2); g.stroke();
+  g.fillStyle = 'rgba(8,30,38,.45)'; g.fillRect(x + 2, y0 + s * 0.16, s, h); g.fillStyle = C.bois2; g.beginPath(); g.roundRect(x, y0 - s * 0.05, s, h + s * 0.12, s * 0.1); g.fill();
+  for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#c08a55' : '#ae7947'; g.fillRect(x + s * (0.05 + k * 0.225), y0, s * 0.215, h); }
+  ys.forEach((_, k) => { g.strokeStyle = 'rgba(255,255,255,.65)'; g.setLineDash([s * 0.12, s * 0.09]); g.beginPath(); g.roundRect(x + s * 0.12, y0 + (k + 0.12) * s, s * 0.76, s * 0.76, s * 0.12); g.stroke(); g.setLineDash([]); if (m.bac[k]) objet(g, m.bac[k], x + s / 2, y0 + (k + 0.48) * s, s * 0.8); });
+  const j = m.joueurs[JEU.moi]; if (j && j.vise >= 0 && '<>'.includes(m.plan[j.vise]) && r.rive === (m.plan[j.vise] === '<' ? 0 : 1)) { const k = ((j.vise / COLS) | 0) - ys[0]; g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, s * 0.07); g.beginPath(); g.roundRect(x + 1, y0 + k * s + 1, s - 2, s - 2, s * 0.12); g.stroke(); }
+}
+function cocotte(g, m, j, q, moi, ma, ho, dt, noms) {
+  const s = VUE.s, x = X(j.x), i = Math.floor(j.y) * COLS + Math.floor(j.x), flotte = m.plan[i] === '~' && ma.haute, y = Y(j.y) - s * 0.16 + (flotte ? Math.sin(ho * 4 + q) * s * 0.04 : 0);
+  j.pas = (j.pas || 0) + dt * 13 * (j.va || 0);
+  if (moi) { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = Math.max(1.5, s * 0.05); g.beginPath(); g.ellipse(x, y + s * 0.34, s * 0.42, s * 0.19, 0, 0, 7); g.stroke(); }
+  g.save(); g.translate(x, y); g.scale(s, s); dessCocotte(g, q, j.fx, j.fy, j.pas, j.va > 0.1 && !flotte, j.agit >= 0 ? Math.sin(ho * 26) : 0, flotte); g.restore();
+  if (flotte) { g.strokeStyle = 'rgba(200,240,244,.85)'; g.lineWidth = Math.max(1.5, s * 0.06); g.beginPath(); g.ellipse(x, y + s * 0.22, s * 0.4, s * 0.12, 0, 0, Math.PI); g.stroke(); }
+  if (j.main) objet(g, j.main, x, y - s * 0.6 - Math.abs(Math.sin(j.pas)) * s * 0.05, s * 0.72);
+  if (j.agit >= 0 && m.mousse[j.agit]) jauge(g, x, y - s * (j.main ? 1.05 : 0.6), s, 1 - m.mousse[j.agit], '#7fd0e8');
+  if (noms && noms[q] && !moi) { g.font = `700 ${Math.max(10, s * 0.27)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 3; g.strokeStyle = 'rgba(14,39,48,.8)'; g.strokeText(noms[q], x, y + s * 0.56); g.fillStyle = '#fff'; g.fillText(noms[q], x, y + s * 0.56); }
+}
+function guirlande(g, ho, s) {
+  const n = 12, y0 = Y(-1.98), pts = []; g.strokeStyle = 'rgba(14,39,48,.8)'; g.lineWidth = Math.max(1, s * 0.035); g.beginPath();
+  for (let k = 0; k <= n; k++) { const u = k / n, x = X(u * COLS), y = y0 + Math.sin(((u * 3) % 1) * Math.PI) * s * 0.3 + Math.sin(ho + k) * s * 0.015; pts.push([x, y]); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+  pts.forEach(([x, y], k) => { g.fillStyle = 'rgba(255,201,74,.18)'; g.beginPath(); g.arc(x, y + s * 0.12, s * 0.34, 0, 7); g.fill(); g.fillStyle = k % 3 === 1 ? '#ff9d6b' : '#ffdf8c'; g.beginPath(); g.ellipse(x, y + s * 0.12, s * 0.09, s * 0.12, 0, 0, 7); g.fill(); });
+}
+
+/* Tickets : un par barque, avec la recette et les gestes de chaque ingrédient */
+function tickets(g, m, ho) {
+  const T = VUE.tk;
+  m.barques.forEach((q, n) => {
+    const x = T.x + T.dx * n, y = T.y + T.dy * n, b = q.p, f = b && b.e === 0 ? b.t / b.T : 0;
+    if (!b || b.e) { g.strokeStyle = 'rgba(255,255,255,.16)'; g.lineWidth = 1.5; g.setLineDash([5, 5]); g.beginPath(); g.roundRect(x + 1, y + 1, T.w - 2, T.h - 2, 8); g.stroke(); g.setLineDash([]); return; }
+    const urg = f < 0.3, dx = urg ? Math.sin(ho * 22) * 1.5 : 0;
+    g.fillStyle = '#fffdf5'; g.beginPath(); g.roundRect(x + dx, y, T.w, T.h, 7); g.fill();
+    g.fillStyle = FANION[n]; g.beginPath(); g.roundRect(x + dx, y, 9, T.h, [7, 0, 0, 7]); g.fill();
+    const l = PLATS[b.r].i, iw = (T.w - 14) / Math.max(2, l.length), z = Math.min(iw * 0.96, T.h * 0.56);
+    l.forEach((k, i) => {
+      const cx = x + dx + 11 + iw * (i + 0.5), cy = y + z * 0.54 + 1; objet(g, ing(k, 0), cx, cy, z);
+      const ge = [INGR[k].c ? 'c' : 0, INGR[k].f || 0].filter(Boolean), gz = Math.min(iw * 0.48, T.h * 0.3); ge.forEach((a, u) => geste(g, a, cx + (u - (ge.length - 1) / 2) * gz * 1.05, y + T.h * 0.7, gz));
+    });
+    const bw = T.w - 18; g.fillStyle = '#d5dbd6'; g.beginPath(); g.roundRect(x + dx + 13, y + T.h - 9, bw, 5, 3); g.fill(); g.fillStyle = urg ? '#dd4433' : f < 0.55 ? '#f0a020' : '#2f8f55'; g.beginPath(); g.roundRect(x + dx + 13, y + T.h - 9, Math.max(5, bw * f), 5, 3); g.fill();
+  });
+}
+
+/* Effets passagers : gains, éclaboussures, éclats */
+function ajouterFx(type, i, v, d) { FX.push({ type, x: i % COLS + 0.5, y: ((i / COLS) | 0) + 0.3, v, t: 0, d: d || 0.9 }); if (FX.length > 60) FX.shift(); }
+function effets(g, dt, s) {
+  for (let k = FX.length - 1; k >= 0; k--) {
+    const e = FX[k]; e.t += dt; const u = e.t / e.d; if (u >= 1) { FX.splice(k, 1); continue; }
+    const x = X(e.x), y = Y(e.y); g.globalAlpha = Math.min(1, 2 * (1 - u));
+    if (e.type === 'texte') { g.font = `800 ${Math.max(15, s * (e.v[2] || 0.52))}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; g.lineJoin = 'round'; g.strokeStyle = ENCRE; const tx = Math.max(60, Math.min(VUE.w - 60, x)); g.strokeText(e.v[0], tx, y - u * s * 0.9); g.fillStyle = e.v[1]; g.fillText(e.v[0], tx, y - u * s * 0.9); }
+    else for (let i = 0; i < 9; i++) { const a = i * 0.7 + e.x, r = s * (0.15 + u * 0.75); g.fillStyle = e.v; g.beginPath(); g.arc(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8 + u * u * s * 0.4, s * 0.075 * (1.2 - u), 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+  }
+}
+
+/* ===== Sons et musique : synthèse Web Audio, aucun fichier. La valse est improvisée par le code sur une grille d'accords ===== */
+const SON = { ctx: null, sfx: null, mus: null, coupe: lsLire('ca-deborde.muet') === '1', pas: 0, quand: 0, tempo: 0, rs: 7, deg: 4 };
+function lsLire(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
+function lsEcrire(k, v) { try { localStorage.setItem(k, v); } catch (_) { } }
+function sonPret() {
+  if (SON.ctx) { if (SON.ctx.state === 'suspended') SON.ctx.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  const c = SON.ctx = new A(); SON.sortie = c.createGain(); SON.sortie.gain.value = SON.coupe ? 0 : 1; SON.sortie.connect(c.destination);
+  SON.sfx = c.createGain(); SON.sfx.gain.value = 0.5; SON.sfx.connect(SON.sortie); SON.mus = c.createGain(); SON.mus.gain.value = 0.16; SON.mus.connect(SON.sortie);
+}
+function muet(v) { SON.coupe = v; lsEcrire('ca-deborde.muet', v ? '1' : '0'); if (SON.ctx) SON.sortie.gain.value = v ? 0 : 1; }
+function note(f, t, d, type, vol, bus, f2) { const c = SON.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + 0.02); }
+function souffle(t, d, f, vol) { const c = SON.ctx, n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * d, c.sampleRate), a = b.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = Math.random() * 2 - 1; n.buffer = b; const q = c.createBiquadFilter(); q.type = 'bandpass'; q.frequency.value = f; const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); n.connect(q); q.connect(g); g.connect(SON.sfx); n.start(t); }
+function bruit(k) {
+  if (!SON.ctx || SON.coupe) return; const t = SON.ctx.currentTime, S = SON.sfx, N = (f, a, d, y, v, z) => note(f, t + a, d, y, v, S, z);
+  switch (k) {
+    case 'pris': N(420, 0, 0.09, 'triangle', 0.5, 640); break;
+    case 'pose': N(300, 0, 0.09, 'triangle', 0.5, 190); break;
+    case 'tac': souffle(t, 0.05, 2400, 0.5); N(190, 0, 0.05, 'square', 0.12); break;
+    case 'coupe': N(660, 0, 0.09, 'triangle', 0.4); N(880, 0.07, 0.12, 'triangle', 0.4); break;
+    case 'cuit': souffle(t, 0.4, 3200, 0.3); break;
+    case 'cuitfini': N(1175, 0, 0.3, 'sine', 0.5); N(1568, 0.09, 0.4, 'sine', 0.4); break;
+    case 'dresse': N(740, 0, 0.1, 'sine', 0.5); N(988, 0.06, 0.14, 'sine', 0.4); break;
+    case 'servi': [523, 659, 784, 1047].forEach((f, i) => N(f, i * 0.07, 0.25, 'triangle', 0.45)); break;
+    case 'parti': N(330, 0, 0.22, 'sawtooth', 0.2, 240); N(247, 0.2, 0.35, 'sawtooth', 0.2, 150); break;
+    case 'accoste': N(196, 0, 0.16, 'square', 0.12, 220); N(262, 0.17, 0.25, 'square', 0.12); break;
+    case 'deborde': souffle(t, 0.7, 700, 0.8); N(140, 0, 0.6, 'sine', 0.5, 420); break;
+    case 'eponge': souffle(t, 0.12, 1500, 0.35); break;
+    case 'haute': case 'basse': souffle(t, 1.3, k === 'haute' ? 500 : 900, 0.6); break;
+    case 'non': N(170, 0, 0.1, 'square', 0.16); N(140, 0.1, 0.13, 'square', 0.16); break;
+    case 'jete': N(260, 0, 0.18, 'triangle', 0.4, 90); break;
+    case 'top': N(880, 0, 0.12, 'square', 0.15); break;
+    case 'fin': [784, 659, 523, 392].forEach((f, i) => N(f, i * 0.13, 0.4, 'triangle', 0.45)); break;
+  }
+}
+/* Valse à trois temps : basse, deux accords, et une mélodie tirée au sort parmi les notes de l'accord et leurs voisines */
+const GRILLE = [[0, 3, 7], [0, 3, 7], [5, 8, 12], [0, 3, 7], [8, 12, 15], [3, 7, 10], [2, 5, 11], [7, 11, 14]], GAMME = [0, 2, 3, 5, 7, 8, 11, 12, 14, 15, 17, 19];
+const hz = n => 146.83 * Math.pow(2, n / 12);
+function musique(vite) {
+  const c = SON.ctx; if (!c || SON.coupe) return; if (SON.quand < c.currentTime) SON.quand = c.currentTime + 0.05;
+  while (SON.quand < c.currentTime + 0.25) {
+    const T = vite ? 0.27 : 0.36, k = SON.pas % 3, a = GRILLE[((SON.pas / 3) | 0) % GRILLE.length], t = SON.quand;
+    if (k === 0) note(hz(a[0] - 12), t, T * 1.6, 'triangle', 0.9, SON.mus); else for (const n of a) note(hz(n), t, T * 0.45, 'square', 0.13, SON.mus);
+    SON.rs = (SON.rs * 16807) % 2147483647; const h = SON.rs / 2147483647;
+    if (k === 0 || h < 0.62) { SON.deg = Math.max(2, Math.min(GAMME.length - 1, SON.deg + [-2, -1, -1, 1, 1, 2][(h * 997 | 0) % 6])); let n = GAMME[SON.deg]; if (k === 0) n = a.map(z => z + 12 * Math.round((n - z) / 12)).sort((p, q) => Math.abs(p - n) - Math.abs(q - n))[0]; note(hz(n + 12), t, T * (h < 0.3 ? 1.8 : 0.9), 'sawtooth', 0.2, SON.mus); }
+    SON.quand += T; SON.pas++;
+  }
+}
+
+/* ===== Boucle de jeu, commandes, affichage de la partie ===== */
+const $ = id => document.getElementById(id);
+const JEU = { m: null, moi: 0, mode: null, pause: false, niveau: 0, noms: null, tactile: matchMedia('(pointer: coarse)').matches, acc: 0, fini: false, tac: 0, dernierTop: 0 };
+const CMD = { x: 0, y: 0, b: false, touches: {}, doigt: null };
+let scene = null, dernier = 0;
+
+function commencer(m, moi, mode, noms) {
+  Object.assign(JEU, { m, moi, mode, noms: noms || null, pause: false, fini: false, acc: 0, niveau: m.niveau, dernierTop: 0 });
+  CMD.b = false; CMD.x = CMD.y = 0; CMD.doigt = null; FX.length = 0; document.body.classList.add('enjeu'); montrer(null); taille(); sonPret();
+  $('hud').hidden = false; $('touches').hidden = !JEU.tactile; $('maree').hidden = !m.lv.maree; $('astuce').hidden = true; messageJeu('');
+  annonce(m.lv.n); jalons();
+}
+function jouerSolo(niveau) { commencer(creerMonde(niveau, 1, (Math.random() * 2 ** 31) | 0), 0, 'solo'); }
+function quitterPartie() { JEU.m = null; JEU.mode = null; document.body.classList.remove('enjeu'); $('hud').hidden = true; $('touches').hidden = true; $('astuce').hidden = true; }
+
+/* ---------- Commandes ---------- */
+const CLAVES = { ArrowUp: 'h', KeyW: 'h', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'g', KeyA: 'g', ArrowRight: 'd', KeyD: 'd' }; // positions de touches : ZQSD sur un clavier français
+addEventListener('keydown', e => {
+  if (!JEU.m || JEU.fini) return;
+  if (e.code === 'Escape' || e.code === 'KeyP') { basculePause(); return; }
+  if (JEU.pause) return;
+  if (CLAVES[e.code]) { CMD.touches[CLAVES[e.code]] = 1; e.preventDefault(); }
+  else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) appuiPrendre(); }
+  else if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'Enter') { e.preventDefault(); CMD.b = true; }
+});
+addEventListener('keyup', e => { if (CLAVES[e.code]) delete CMD.touches[CLAVES[e.code]]; if (['KeyE', 'ShiftLeft', 'ShiftRight', 'Enter'].includes(e.code)) CMD.b = false; });
+addEventListener('blur', () => { CMD.touches = {}; CMD.b = false; });
+function lireCommandes() { const k = CMD.touches; let x = (k.d ? 1 : 0) - (k.g ? 1 : 0), y = (k.b ? 1 : 0) - (k.h ? 1 : 0); if (!x && !y) { x = CMD.x; y = CMD.y; } const l = Math.hypot(x, y); return l > 1 ? [x / l, y / l] : [x, y]; }
+function appuiPrendre() {
+  const m = JEU.m; if (!m || JEU.pause || m.fini) return; const g = cible(m, m.joueurs[JEU.moi]);
+  if (JEU.mode === 'solo') prendre(m, JEU.moi, g); else resEnvoyer({ t: 'p', g });
+}
+function brancherTactile() {
+  const c = $('scene'), R = 52;
+  c.addEventListener('pointerdown', e => {
+    if (!JEU.m || JEU.pause) return; if (e.pointerType === 'touch' && !JEU.tactile) { JEU.tactile = true; $('touches').hidden = false; taille(); }
+    if (e.pointerType === 'mouse' || CMD.doigt) return; CMD.doigt = { id: e.pointerId, x: e.clientX, y: e.clientY }; const m = $('manette'); m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.classList.add('actif'); c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener('pointermove', e => { const d = CMD.doigt; if (!d || d.id !== e.pointerId) return; let x = e.clientX - d.x, y = e.clientY - d.y; const l = Math.hypot(x, y); if (l > R) { d.x += x * (1 - R / l); d.y += y * (1 - R / l); x *= R / l; y *= R / l; const m = $('manette'); m.style.left = d.x + 'px'; m.style.top = d.y + 'px'; } $('manche').style.transform = `translate(${x}px,${y}px)`; const v = Math.min(1, l / 30); CMD.x = l < 8 ? 0 : x / Math.max(1, Math.hypot(x, y)) * v; CMD.y = l < 8 ? 0 : y / Math.max(1, Math.hypot(x, y)) * v; });
+  const fin = e => { if (!CMD.doigt || CMD.doigt.id !== e.pointerId) return; CMD.doigt = null; CMD.x = CMD.y = 0; const m = $('manette'); m.classList.remove('actif'); m.style.left = m.style.top = ''; $('manche').style.transform = ''; };
+  c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
+  const p = $('t-prendre'), a = $('t-agir'); p.addEventListener('pointerdown', e => { e.preventDefault(); appuiPrendre(); });
+  a.addEventListener('pointerdown', e => { e.preventDefault(); a.setPointerCapture(e.pointerId); CMD.b = true; }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) a.addEventListener(t, () => { CMD.b = false; });
+  for (const b of [p, a, c]) b.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+/* ---------- Boucle ---------- */
+function boucle(ms) {
+  requestAnimationFrame(boucle);
+  const dt = Math.min(0.1, (ms - dernier) / 1000 || 0); dernier = ms; const m = JEU.m;
+  if (!m) { if (!$('menu').hidden) dessinerAffiche(ms / 1000); return; }
+  if (!JEU.pause && !JEU.fini) {
+    const [x, y] = lireCommandes(), j = m.joueurs[JEU.moi];
+    if (JEU.mode === 'solo') { j.ent.x = x; j.ent.y = y; j.ent.b = CMD.b ? 1 : 0; JEU.acc += dt; while (JEU.acc >= 1 / 60) { JEU.acc -= 1 / 60; etape(m, 1 / 60); } }
+    else resAnticiper(m, x, y, dt);
+    j.vise = cible(m, j); evenements(m); sonsContinus(m, dt); musique(m.duree - m.t < 30); tableau(m, j);
+    if (m.fini) terminer();
+  }
+  dessinerScene(scene, m, JEU.moi, JEU.pause ? 0 : dt, JEU.noms);
+}
+const REFUS = { bol: 'Cet ingrédient ne complète aucun plat du menu.', cru: 'À préparer d’abord : couper ou cuire.', couper: 'À couper avant la cuisson.', commande: 'Ce n’est pas sa commande.', vide: 'Le bol est vide.', bac: 'Attendez que le bac accoste.', eponge: 'Maintenez « Agir » pour arrêter le débordement.' };
+function evenements(m) {
+  for (const [type, i, qui, x] of m.ev) {
+    const moi = qui === JEU.moi;
+    if (type === 'non') { if (moi) { bruit('non'); if (REFUS[x]) messageJeu(REFUS[x]); } continue; }
+    bruit(type); if (moi && JEU.tactile && ['pris', 'pose', 'dresse', 'servi'].includes(type)) try { navigator.vibrate && navigator.vibrate(type === 'servi' ? 40 : 12); } catch (_) { }
+    if (type === 'servi') { ajouterFx('texte', i, ['+' + x, '#ffc94a'], 1.3); ajouterFx('eclats', i, '#ffc94a'); if (m.serie > 1) ajouterFx('texte', i + COLS, ['Série de ' + m.serie, '#ffffff', 0.4], 1.5); }
+    else if (type === 'parti') { ajouterFx('texte', i, [x ? '−' + x : 'Parti !', '#ff8b73'], 1.4); messageJeu('Un client est reparti sans manger.'); }
+    else if (type === 'coupe') ajouterFx('eclats', i, '#c5e88f', 0.5);
+    else if (type === 'deborde') { ajouterFx('texte', i, ['Ça déborde !', '#ffffff', 0.5], 1.6); ajouterFx('eclats', i, '#f7fbfa'); }
+    else if (type === 'mousse' || type === 'eponge') ajouterFx('eclats', i, '#d8ecee', 0.5);
+    else if (type === 'haute') annonce('Marée haute'); else if (type === 'basse') annonce('Marée basse');
+    else if (type === 'emporte') { ajouterFx('texte', i, ['Emporté !', '#8fd8e0', 0.42], 1.3); }
+  }
+  m.ev.length = 0;
+}
+function sonsContinus(m, dt) { JEU.tac -= dt; if (JEU.tac > 0) return; for (const j of m.joueurs) if (j.agit >= 0) { bruit(m.plan[j.agit] === 'D' ? 'tac' : 'eponge'); JEU.tac = 0.17; return; } }
+
+/* ---------- Tableau de bord ---------- */
+const ecrire = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+function tableau(m, j) {
+  const reste = Math.max(0, Math.ceil(m.duree - m.t)); ecrire($('temps'), ((reste / 60) | 0) + ':' + String(reste % 60).padStart(2, '0')); $('temps').classList.toggle('vite', reste <= 30);
+  if (reste <= 10 && reste !== JEU.dernierTop && reste > 0) { JEU.dernierTop = reste; bruit('top'); }
+  ecrire($('ecus'), String(m.ecus));
+  const b = JEU.buts, n = b.filter(v => m.ecus >= v).length; [...$('jalons').children].forEach((e, i) => e.classList.toggle('allume', i < n)); ecrire($('prochain'), n < 3 ? '/ ' + b[n] : '');
+  if (m.lv.maree) { const a = maree(m); $('niveau-eau').style.height = (12 + 88 * a.h) + '%'; ecrire($('maree-txt'), (a.haute ? 'Haute ' : 'Basse ') + Math.ceil(a.avant) + ' s'); $('maree').classList.toggle('alerte', a.alerte); }
+  const g = j.vise, c = g >= 0 ? m.plan[g] : '', o = g >= 0 ? objetEn(m, g) : null, f = m.feux[g];
+  ecrire($('l-prendre'), j.main ? (c === 'Q' ? 'Servir' : c === 'C' ? 'Jeter' : f && vaSur(j.main, c) ? 'Cuire' : 'Poser') : 'Prendre');
+  const acte = f && f.e === 2 ? 'Arrêter' : c === 'D' && aCouper(o) ? 'Couper' : cibleMousse(m, j) >= 0 ? 'Éponger' : ''; ecrire($('l-agir'), acte || 'Agir'); $('t-agir').classList.toggle('utile', !!acte); $('t-prendre').classList.toggle('utile', g >= 0 && !!(j.main || o || CAISSES[c] || c === 'A' || (f && f.e === 1)));
+  const as = JEU.mode === 'solo' && m.niveau === 0 && m.servis < 2 ? astuce(m, j, o, c) : ''; $('astuce').hidden = !as; if (as) ecrire($('astuce'), as);
+}
+function jalons() { JEU.buts = buts(JEU.niveau, JEU.m.n); }
+/* Première cuisine : une phrase dit quoi faire selon ce que tient la cocotte */
+function astuce(m, j, o, c) {
+  const h = j.main, attend = m.barques.filter(q => q.p && q.p.e === 0), B = JEU.tactile ? 'le bouton bleu' : 'E';
+  if (h && estBol(h)) { const l = contenu(h), a = attend.find(q => memes(PLATS[q.p.r].i, l)); if (a) return 'Bol complet : portez-le devant la barque qui l’attend, au bord de la rivière.'; const v = attend.find(q => l.every(k => PLATS[q.p.r].i.includes(k))); if (v) return 'Il manque : ' + PLATS[v.p.r].i.filter(k => !l.includes(k)).map(k => INGR[k].n).join(', ') + '. Posez le bol sur un comptoir en attendant.'; return 'Gardez ce bol sur un comptoir pour une prochaine barque.'; }
+  if (h) return aCouper(h) ? 'Posez-le sur une planche à découper.' : 'Mettez-le dans un bol, sur la pile ou déjà posé.';
+  if (c === 'D' && aCouper(o)) return 'Devant la planche, maintenez ' + B + ' pour couper.';
+  if (m.obj.some((v, i) => m.plan[i] === 'D' && v && pret(v))) return 'C’est coupé : reprenez l’ingrédient.';
+  if (m.obj.some((v, i) => m.plan[i] === 'D' && aCouper(v))) return 'Placez-vous devant la planche pour couper.';
+  return attend.length ? 'Le ticket montre les ingrédients : prenez-en un dans une cagette, en bas.' : 'Une barque arrive…';
+}
+let tMsg = 0, tAnn = 0;
+function messageJeu(t) { const e = $('message'); e.textContent = t; e.hidden = !t; clearTimeout(tMsg); if (t) tMsg = setTimeout(() => { e.hidden = true; }, 2600); }
+function annonce(t) { const e = $('annonce'); e.textContent = t; e.hidden = false; e.classList.remove('va'); void e.offsetWidth; e.classList.add('va'); clearTimeout(tAnn); tAnn = setTimeout(() => { e.hidden = true; }, 1700); }
+
+/* ---------- Pause et fin ---------- */
+function basculePause() { if (!JEU.m || JEU.fini) return; const ligne = JEU.mode === 'ligne', v = $('pause').hidden; if (!ligne) JEU.pause = v; $('p-titre').textContent = ligne ? 'La partie continue' : 'Pause'; $('p-refaire').hidden = ligne; $('p-quitter').textContent = ligne ? 'Quitter le salon' : 'Quitter la cuisine'; montrer(v ? 'pause' : null); CMD.b = false; CMD.touches = {}; }
+document.addEventListener('visibilitychange', () => { if (document.hidden && JEU.m && JEU.mode === 'solo' && !JEU.pause && !JEU.fini) basculePause(); });
+function records() { try { return JSON.parse(lsLire('ca-deborde.records')) || {}; } catch (_) { return {}; } }
+function terminer() {
+  JEU.fini = true; const m = JEU.m, n = lanternes(m.niveau, m.n, m.ecus), b = buts(m.niveau, m.n), r = records(), av = r[m.niveau] || { e: 0, l: 0 };
+  const record = m.ecus > av.e; r[m.niveau] = { e: Math.max(av.e, m.ecus), l: Math.max(av.l, n) }; lsEcrire('ca-deborde.records', JSON.stringify(r));
+  $('f-titre').textContent = ['La cuisine a coulé', 'Service assuré', 'Beau service', 'Service éclatant'][n]; $('f-ecus').textContent = m.ecus + ' écus';
+  $('f-lanternes').replaceChildren(...lampes(n)); $('f-lanternes').setAttribute('aria-label', n + ' lanterne' + (n > 1 ? 's' : '') + ' sur 3');
+  $('f-detail').textContent = `${m.servis} client${m.servis > 1 ? 's' : ''} servi${m.servis > 1 ? 's' : ''}, ${m.partis} reparti${m.partis > 1 ? 's' : ''} le ventre vide.` + (n < 3 ? ` Prochaine lanterne à ${b[n]} écus.` : '') + (record && av.e ? ' Nouveau record !' : '');
+  const ligne = JEU.mode === 'ligne'; $('f-suivant').hidden = ligne || m.niveau >= NIVEAUX.length - 1; $('f-refaire').hidden = ligne; $('f-cuisines').textContent = ligne ? 'Retour au salon' : 'Choisir une cuisine';
+  setTimeout(() => { if (JEU.fini) { montrer('fin'); $('touches').hidden = true; } }, 900);
+}
+function lampes(n) { return [0, 1, 2].map(i => { const e = document.createElement('i'); e.className = 'lanterne' + (i < n ? ' allume' : ''); return e; }); }
+
+function taille() {
+  DPR = Math.min(2.5, devicePixelRatio || 1); const c = $('scene'), w = innerWidth, h = innerHeight; c.width = Math.round(w * DPR); c.height = Math.round(h * DPR); scene = c.getContext('2d');
+  cadrer(w, h, JEU.tactile, $('barre').offsetHeight || 50); fondCle = ''; document.body.classList.toggle('paysage', w >= h);
+  const bas = VUE.oy + VUE.s * (LIGNES + 0.45); document.documentElement.style.setProperty('--bas', (VUE.portrait ? Math.min(bas, h - 170) : h * 0.45) + 'px');
+}
+addEventListener('resize', taille);
+
+/* ===== Jeu en ligne : connexion au serveur du site, salon, anticipation de sa propre cocotte ===== */
+const RES = { ws: null, veut: false, essais: 0, jeton: lsLire('ca-deborde.jeton'), salon: null, hote: false, code: null, seq: 0, hist: [], envoi: 0, dern: '' };
+const surSite = location.protocol === 'https:' || location.protocol === 'http:';
+function resAdresse() { return lsLire('ca-deborde.serveur') || new URL('ws', location.href).href.replace(/^http/, 'ws').split('#')[0].split('?')[0]; }
+function monNom() { return $('nom').value.trim().slice(0, 14) || 'Cocotte'; }
+function resEtat(t, ok) { $('res-etat').textContent = t; $('creer').disabled = $('rejoindre').disabled = !ok; }
+function resMsg(t) { const e = $('res-msg'); e.textContent = t || ''; e.hidden = !t; }
+function resOuvrir() {
+  RES.veut = true; if (RES.ws && RES.ws.readyState <= 1) return;
+  if (!surSite) { resEtat('Jeu en ligne indisponible dans la page téléchargée : ouvrez le jeu sur le site.', false); return; }
+  resEtat('Connexion au serveur de jeu…', false); let ws; try { ws = new WebSocket(resAdresse()); } catch (_) { return; } RES.ws = ws;
+  ws.onopen = () => { RES.essais = 0; resEtat('Connecté au serveur de jeu.', true); resEnvoyer({ t: 'hi', nom: monNom(), jeton: RES.jeton, v: VERSION_JEU }); };
+  ws.onmessage = e => { let d; try { d = JSON.parse(e.data); } catch (_) { return; } resRecu(d); };
+  ws.onclose = () => {
+    if (RES.ws === ws) RES.ws = null; if (!RES.veut) return; RES.essais++;
+    if (JEU.mode === 'ligne') messageJeu('Connexion perdue, nouvel essai…');
+    resEtat(RES.essais > 2 ? 'Pas de serveur de jeu joignable sur ce site : le jeu en ligne y est indisponible pour l’instant.' : 'Connexion interrompue, nouvel essai…', false);
+    setTimeout(() => { if (RES.veut) resOuvrir(); }, Math.min(8000, 600 * 2 ** RES.essais));
+  };
+}
+function resFermer() { RES.veut = false; if (RES.ws) RES.ws.close(); RES.ws = null; RES.salon = null; }
+function resEnvoyer(o) { if (RES.ws && RES.ws.readyState === 1) RES.ws.send(JSON.stringify(o)); }
+function resRecu(d) {
+  if (d.t === 's') return resPhoto(d);
+  if (d.t === 'bonjour') { RES.jeton = d.jeton; lsEcrire('ca-deborde.jeton', d.jeton); if (RES.code) { resEnvoyer({ t: 'rejoindre', code: RES.code }); RES.code = null; } }
+  else if (d.t === 'salon') { const neuf = !RES.salon; RES.salon = d; RES.hote = d.hote; if (neuf) resMsg(''); if (JEU.mode !== 'ligne') { montrer('salon'); dessinerSalon(); } else if (!$('fin').hidden) dessinerSalon(); }
+  else if (d.t === 'dehors') { const etait = !!RES.salon || JEU.mode === 'ligne'; RES.salon = null; if (JEU.mode === 'ligne') quitterPartie(); if (etait) { montrer('ligne'); if (d.msg) resMsg(d.msg); } }
+  else if (d.t === 'err') { if (JEU.mode === 'ligne') messageJeu(d.msg); else { resMsg(d.msg); $('salon-msg').textContent = d.msg; } }
+  else if (d.t === 'info') { if (JEU.mode === 'ligne') messageJeu(d.msg); else $('salon-msg').textContent = d.msg; }
+  else if (d.t === 'debut') { const m = creerMonde(d.niveau, d.n, 1); RES.hist = []; RES.seq = 0; m.joueurs.forEach(j => { j.buf = []; }); commencer(m, d.moi, 'ligne', d.noms); if (d.s) resPhoto(d.s); }
+}
+/* État reçu 15 fois par seconde. Ma cocotte avance sans attendre le serveur ; l'écart constaté est rattrapé en douceur */
+function resPhoto(s) {
+  const m = JEU.m; if (JEU.mode !== 'ligne' || !m || JEU.fini) return; appliquer(m, s); if (s.ev) m.ev.push(...s.ev);
+  const ho = performance.now();
+  m.joueurs.forEach((j, q) => {
+    if (q !== JEU.moi) { j.buf.push([ho, j.sx, j.sy, j.sfx, j.sfy, j.sva]); if (j.buf.length > 12) j.buf.shift(); return; }
+    const i = RES.hist.findIndex(h => h[0] === j.seq); let ex = j.sx - j.x, ey = j.sy - j.y;
+    if (i >= 0) { ex = j.sx - RES.hist[i][1]; ey = j.sy - RES.hist[i][2]; RES.hist.splice(0, i); }
+    const f = Math.hypot(ex, ey) > 1.2 ? 1 : 0.2; if (i < 0 && f < 1 && j.va > 0) return;
+    j.x += ex * f; j.y += ey * f; for (const h of RES.hist) { h[1] += ex * f; h[2] += ey * f; }
+  });
+}
+function resAnticiper(m, x, y, dt) {
+  const j = m.joueurs[JEU.moi], ho = performance.now(); m.t = Math.min(m.duree, m.t + dt); avancer(m, j, x, y, dt);
+  const b = CMD.b ? 1 : 0, g = b ? cible(m, j) : -1, cle = [x.toFixed(2), y.toFixed(2), b, g].join();
+  if (ho - RES.envoi > (cle === RES.dern ? 66 : 30)) { RES.envoi = ho; RES.dern = cle; RES.seq++; RES.hist.push([RES.seq, j.x, j.y]); if (RES.hist.length > 60) RES.hist.shift(); resEnvoyer({ t: 'i', n: RES.seq, x: +x.toFixed(2), y: +y.toFixed(2), b, g }); }
+  m.joueurs.forEach((o, q) => { // les autres : affichés avec 110 ms de retard, entre deux états reçus
+    if (q === JEU.moi || !o.buf.length) return; const t = ho - 110, B = o.buf; let k = B.length - 1; while (k > 0 && B[k][0] > t) k--;
+    const a = B[k], c = B[Math.min(k + 1, B.length - 1)], u = c === a ? 1 : Math.max(0, Math.min(1, (t - a[0]) / (c[0] - a[0]))); o.x = a[1] + (c[1] - a[1]) * u; o.y = a[2] + (c[2] - a[2]) * u; o.fx = c[3]; o.fy = c[4]; o.va = c[5];
+  });
+}
+
+/* ===== Écrans : accueil, choix de la cuisine, en ligne, salon ===== */
+const ECRANS = ['menu', 'cuisines', 'ligne', 'salon', 'aide', 'pause', 'fin'];
+let retourAide = 'menu';
+function montrer(id) { for (const e of ECRANS) $(e).hidden = e !== id; if (id) { const f = $(id).querySelector('h2'); if (f) f.focus({ preventScroll: true }); $(id).scrollTop = 0; } if (id === 'cuisines') listeCuisines($('liste'), -1, jouerSolo, 1); }
+
+/* Vignette : le plan de la cuisine en petit */
+function vignette(n) {
+  const c = document.createElement('canvas'), z = 9 * 2; c.width = COLS * z; c.height = (LIGNES + 1) * z; const g = c.getContext('2d'); g.fillStyle = '#1b5866'; g.fillRect(0, 0, c.width, c.height);
+  NIVEAUX[n].plan.forEach((l, y) => [...l].forEach((k, x) => { const col = k === '~' || k === 'u' ? '#5fb4c2' : 'w<>'.includes(k) ? null : k === '_' ? '#7d5a38' : /[.1-4]/.test(k) ? '#4d6472' : CAISSES[k] ? '#c08a55' : k === 'Q' ? '#ffc94a' : k === 'M' || k === 'B' || k === 'P' ? '#dd4433' : '#dbe6ea'; if (col) { g.fillStyle = col; g.fillRect(x * z, (y + 1) * z, z - 1, z - 1); } }));
+  return c;
+}
+function listeCuisines(el, choisi, clic, n) {
+  const r = records();
+  el.replaceChildren(...NIVEAUX.map((lv, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'cuisine' + (i === choisi ? ' choisie' : ''); if (choisi >= 0) b.setAttribute('aria-pressed', i === choisi);
+    const t = document.createElement('span'); t.className = 'c-txt'; const h = document.createElement('b'); h.textContent = lv.n; const p = document.createElement('span'); p.textContent = lv.txt; t.append(h, p);
+    if (choisi < 0) { const s = document.createElement('span'); s.className = 'c-score'; const la = document.createElement('span'); la.className = 'lampes'; la.append(...lampes(r[i] ? r[i].l : 0)); s.append(la); if (r[i]) s.append(' Record : ' + r[i].e + ' écus'); else s.append(' Première lanterne à ' + buts(i, n)[0] + ' écus'); t.append(s); }
+    b.append(vignette(i), t); b.disabled = !clic; if (clic) b.onclick = () => { sonPret(); bruit('pris'); clic(i); }; return b;
+  }));
+}
+function dessinerSalon() {
+  const s = RES.salon; if (!s) return; $('s-code').textContent = s.code;
+  $('s-joueurs').replaceChildren(...[0, 1, 2, 3].map(i => { const li = document.createElement('li'), c = document.createElement('canvas'), z = 58; c.width = c.height = z * 2; const g = c.getContext('2d'), j = s.joueurs[i]; g.translate(z, z * 1.12); g.scale(z * 1.75, z * 1.75); if (!j || !j.on) g.globalAlpha = 0.25; dessCocotte(g, i, 0, 1, 0, false, 0, false); const n = document.createElement('span'); n.textContent = j ? j.nom + (j.hote ? ' (hôte)' : '') + (j.on ? '' : ', absent') : 'Place libre'; if (j && i === s.vous) n.className = 'moi'; li.append(c, n); return li; }));
+  listeCuisines($('s-cuisines'), s.niveau, s.hote ? i => resEnvoyer({ t: 'niveau', niveau: i }) : null, Math.max(1, s.joueurs.length));
+  $('s-lancer').hidden = !s.hote; $('s-lancer').disabled = s.cours; $('s-attente').hidden = s.hote && !s.cours; $('s-attente').textContent = s.cours ? 'Un service est en cours : vous entrerez au prochain.' : 'L’hôte choisit la cuisine et lance le service.';
+}
+const lienSalon = () => location.origin + location.pathname + '#' + RES.salon.code;
+async function partager() { const url = lienSalon(); try { if (navigator.share && JEU.tactile) { await navigator.share({ title: 'Ça déborde !', text: 'Rejoins ma cuisine (code ' + RES.salon.code + ')', url }); return; } await navigator.clipboard.writeText(url); $('salon-msg').textContent = 'Lien copié : envoyez-le à vos amis.'; } catch (e) { if (!e || e.name !== 'AbortError') $('salon-msg').textContent = url; } }
+
+/* Affiche de l'accueil : la plaque émaillée qui déborde, les quatre cocottes et une barque */
+let afficheT = -1; const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function dessinerAffiche(t) {
+  if (calme) { if (afficheT === innerWidth) return; afficheT = innerWidth; t = 2; }
+  const c = $('affiche'), w = c.clientWidth, h = c.clientHeight, d = Math.min(2.5, devicePixelRatio || 1); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const g = c.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  const u = Math.min(w / 6.4, 92), q = h - u * 0.62; // u : une case
+  for (let y = 0; y < 5; y++) { g.strokeStyle = `rgba(61,139,150,${0.5 - y * 0.05})`; g.lineWidth = 2; for (let x = -1; x < w / 60 + 1; x++) { const vx = x * 60 + (y % 2) * 30 + Math.sin(t * 0.7 + y) * 6, vy = q + u * 0.18 + y * 11; g.beginPath(); g.moveTo(vx, vy); g.quadraticCurveTo(vx + 10, vy - 5, vx + 20, vy); g.stroke(); } }
+  /* plaque */
+  const pw = Math.min(w - 36, u * 5.4), ph = pw * 0.25, px = (w - pw) / 2, py = h * 0.17; g.save(); g.translate(w / 2, py + ph / 2); g.rotate(-0.025);
+  g.fillStyle = 'rgba(8,24,30,.45)'; g.beginPath(); g.roundRect(-pw / 2 + 4, -ph / 2 + 7, pw, ph, 10); g.fill();
+  g.fillStyle = '#1f4e9e'; g.beginPath(); g.roundRect(-pw / 2, -ph / 2, pw, ph, 10); g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.beginPath(); g.roundRect(-pw / 2 + 6, -ph / 2 + 6, pw - 12, ph - 12, 6); g.stroke();
+  g.fillStyle = 'rgba(255,255,255,.10)'; g.beginPath(); g.ellipse(-pw * 0.22, -ph * 0.2, pw * 0.3, ph * 0.13, -0.06, 0, 7); g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${ph * 0.6}px "Avenir Next Condensed","sans-serif-condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif`; g.fillText('Ça déborde !', 0, ph * 0.045, pw - 34);
+  for (const x of [-1, 1]) for (const y of [-1, 1]) { g.beginPath(); g.arc(x * (pw / 2 - 14), y * (ph / 2 - 14), 2.6, 0, 7); g.fillStyle = '#c9b98f'; g.fill(); }
+  for (const [cx, n] of [[-0.44, 7], [0.36, 9]]) for (const co of ['#b8d3d6', '#f7fbfa']) for (let k = 0; k < n; k++) { const r = ph * (0.1 + ((k * 5) % 4) * 0.022) * (1 + 0.05 * Math.sin(t * 1.6 + k * 2)), x = pw * cx + (k - n / 2) * ph * 0.125, y = -ph / 2 + Math.sin(k * 2.1) * ph * 0.05 + (k % 3 === 1 ? ph * 0.13 : 0); g.beginPath(); g.arc(x, y + (co === '#b8d3d6' ? 3 : 0), r, 0, 7); g.fillStyle = co; g.fill(); }
+  g.restore();
+  /* ponton et cocottes */
+  const n = 4, lw = u * 3.7, x0 = Math.max(10, w / 2 - u * 2.95); g.fillStyle = C.bois2; g.fillRect(x0, q, lw, u * 0.16); g.fillStyle = '#b07d4a'; g.fillRect(x0, q - 4, lw, u * 0.1); for (const x of [0.2, 1.8, 3.4]) { g.fillStyle = C.bois2; g.fillRect(x0 + u * x, q, u * 0.12, u * 0.45); }
+  for (let k = 0; k < n; k++) { g.save(); g.translate(x0 + u * (0.5 + k * 0.9), q - u * 0.36); g.scale(u, u); dessCocotte(g, k, Math.sin(t * 0.5 + k) * 0.6, 0.6, t * 3 + k, false, k === ((t / 3) | 0) % 4 ? Math.sin(t * 22) : 0, false); g.restore(); }
+  g.save(); g.translate(x0 + lw + u * 1.12, q + u * 0.02 + Math.sin(t * 1.5) * 3); g.scale(u, u); g.save(); g.translate(-0.1, -0.22); dessOiseau(g, 2, 1); g.restore(); dessBarque(g); g.restore();
+}
+
+function demarrer() {
+  brancherTactile(); taille(); $('nom').value = lsLire('ca-deborde.nom') || '';
+  const clic = (id, f) => { $(id).addEventListener('click', () => { sonPret(); f(); }); };
+  clic('b-solo', () => montrer('cuisines')); clic('b-ligne', () => { montrer('ligne'); resOuvrir(); }); clic('b-aide', () => { retourAide = 'menu'; montrer('aide'); });
+  for (const b of document.querySelectorAll('[data-retour]')) b.addEventListener('click', () => { const o = b.dataset.retour; if (o === 'aide') { if (retourAide === 'pause') { montrer('pause'); return; } montrer('menu'); } else { if (o === 'ligne') resFermer(); montrer('menu'); } });
+  clic('creer', () => { resMsg(''); resEnvoyer({ t: 'creer' }); }); clic('rejoindre', () => { const c = $('code').value.trim().toUpperCase(); if (c.length !== 4) { resMsg('Le code a quatre lettres.'); return; } resMsg(''); resEnvoyer({ t: 'rejoindre', code: c }); });
+  $('code').addEventListener('keydown', e => { if (e.key === 'Enter') $('rejoindre').click(); }); $('nom').addEventListener('change', () => { lsEcrire('ca-deborde.nom', $('nom').value.trim()); resEnvoyer({ t: 'nom', nom: monNom() }); });
+  clic('s-lancer', () => resEnvoyer({ t: 'go' })); clic('s-inviter', partager); const quitterSalon = () => { resEnvoyer({ t: 'quitter' }); RES.salon = null; quitterPartie(); montrer('ligne'); }; clic('s-quitter', quitterSalon);
+  clic('b-pause', basculePause); clic('p-reprendre', basculePause); clic('p-aide', () => { retourAide = 'pause'; montrer('aide'); }); clic('p-refaire', () => jouerSolo(JEU.niveau)); clic('p-quitter', () => { if (JEU.mode === 'ligne') quitterSalon(); else { quitterPartie(); montrer('cuisines'); } });
+  clic('f-refaire', () => jouerSolo(JEU.niveau)); clic('f-suivant', () => jouerSolo(JEU.niveau + 1)); clic('f-cuisines', () => { const l = JEU.mode === 'ligne'; quitterPartie(); if (l && RES.salon) { montrer('salon'); $('salon-msg').textContent = ''; dessinerSalon(); } else montrer(l ? 'ligne' : 'cuisines'); });
+  const son = () => { for (const b of document.querySelectorAll('.b-son')) { b.textContent = SON.coupe ? 'Son coupé' : 'Son activé'; b.setAttribute('aria-pressed', !SON.coupe); } }; for (const b of document.querySelectorAll('.b-son')) b.addEventListener('click', () => { muet(!SON.coupe); sonPret(); son(); }); son();
+  const recettes = $('a-plats'); recettes.replaceChildren(...Object.keys(PLATS).map(r => { const li = document.createElement('li'), c = document.createElement('canvas'); c.width = c.height = 120; const g = c.getContext('2d'); g.translate(60, 56); g.scale(104, 104); dessBol(g, PLATS[r].i); const s = document.createElement('span'), b = document.createElement('b'); b.textContent = PLATS[r].n; s.append(b, PLATS[r].i.map(k => INGR[k].n + ' (' + [INGR[k].c ? 'couper' : '', INGR[k].f ? { M: 'marmite', B: 'billig', P: 'plancha' }[INGR[k].f] : ''].filter(Boolean).join(', ') + ')').join(' + ')); li.append(c, s); return li; }));
+  const code = (location.hash || '').slice(1).toUpperCase(); if (/^[A-Z]{4}$/.test(code)) { history.replaceState(null, '', location.pathname + location.search); $('code').value = code; RES.code = code; montrer('ligne'); resOuvrir(); } else montrer('menu');
+  requestAnimationFrame(boucle);
+}
+demarrer();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<canvas id="scene" aria-label="Cuisine du jeu"></canvas>
+
+<div id="hud" hidden>
+  <div id="barre">
+    <div class="h-ecus"><i class="ecu" aria-hidden="true"></i><b id="ecus">0</b><span id="prochain"></span><span id="jalons" aria-hidden="true"><i class="lanterne"></i><i class="lanterne"></i><i class="lanterne"></i></span></div>
+    <div id="maree" hidden><span class="echelle" aria-hidden="true"><i id="niveau-eau"></i></span><span id="maree-txt"></span></div>
+    <b id="temps">0:00</b>
+    <button id="b-pause" type="button" aria-label="Pause">II</button>
+  </div>
+  <p id="astuce" hidden></p>
+  <p id="message" role="status" hidden></p>
+  <div id="annonce" hidden></div>
+</div>
+<div id="touches" hidden>
+  <div id="manette" aria-hidden="true"><i id="manche"></i></div>
+  <button id="t-agir" class="rond bleu" type="button"><span id="l-agir">Agir</span></button>
+  <button id="t-prendre" class="rond jaune" type="button"><span id="l-prendre">Prendre</span></button>
+</div>
+
+<section id="menu" class="ecran">
+  <h1 class="cache">Ça déborde !</h1>
+  <canvas id="affiche" aria-hidden="true"></canvas>
+  <div class="corps">
+    <p class="accroche">Quatre cocottes tiennent une guinguette sur la Loire. Les oiseaux accostent, la marée monte, et les cuissons oubliées débordent.</p>
+    <div class="pile">
+      <button id="b-solo" class="plaque jaune" type="button">Jouer seul</button>
+      <button id="b-ligne" class="plaque" type="button">Jouer à plusieurs</button>
+      <button id="b-aide" class="plaque creuse" type="button">Comment jouer</button>
+    </div>
+    <p class="liens">
+      <a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bca-deborde%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20ca-deborde%0A%0A**Ma%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A**%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+      <a href="index.html" download="ca-deborde.html" title="Enregistrer le jeu (le mode seul fonctionne hors ligne)">⬇️ Télécharger la page</a>
+    </p>
+    <div class="fonct" id="fonctionnement">
+      <h2>Fonctionnement et sources</h2>
+      <h3>Fonctionnement</h3>
+      <ul>
+        <li><b>Seul</b> : tout tourne dans le navigateur ; les commandes arrivent moins vite et les clients attendent plus longtemps.</li>
+        <li><b>À plusieurs</b> : le serveur de jeu du site calcule la partie 30 fois par seconde ; chaque navigateur envoie ses gestes et reçoit l’état 15 fois par seconde.</li>
+        <li><b>Marée et bac</b> : horaires fixes, déduits du temps de service ; ils n’ont aucun rapport avec la vraie marée.</li>
+        <li><b>Écus</b> : prix du plat selon les ingrédients et les cuissons, plus un pourboire de rapidité et une prime de série. Un client reparti coûte 8 écus.</li>
+      </ul>
+      <h3>Sources de données</h3>
+      <ul>
+        <li><b>Aucune donnée externe</b> : dessins, musique et sons sont générés par le code, sans bibliothèque.</li>
+        <li><b>Serveur de jeu</b>, à plusieurs seulement : il reçoit votre surnom et vos gestes ; rien n’est gardé après la partie.</li>
+        <li><b>Jeu original</b> : univers, personnages, cuisines et musique créés pour ce jeu.</li>
+      </ul>
+      <h3>Limites</h3>
+      <ul>
+        <li>Quatre joueurs au maximum. Le jeu à plusieurs demande un site doté du serveur de jeu.</li>
+        <li>Une connexion lente fait glisser les autres cocottes ; un joueur absent laisse la sienne de côté jusqu’à son retour.</li>
+        <li>Les records restent dans ce navigateur : effacer ses données les efface.</li>
+      </ul>
+    </div>
+<p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+  </div>
+</section>
+
+<section id="cuisines" class="ecran" hidden><div class="corps">
+  <button class="retour" type="button" data-retour="menu">Retour</button>
+  <h2 tabindex="-1">Choisir une cuisine</h2>
+  <div id="liste" class="cuisines"></div>
+</div></section>
+
+<section id="ligne" class="ecran" hidden><div class="corps">
+  <button class="retour" type="button" data-retour="ligne">Retour</button>
+  <h2 tabindex="-1">Jouer à plusieurs</h2>
+  <p id="res-etat" class="doux" role="status"></p>
+  <label>Votre surnom<input id="nom" maxlength="14" autocomplete="nickname" placeholder="Cocotte"></label>
+  <button id="creer" class="plaque jaune" type="button" disabled>Créer un salon</button>
+  <div class="rejoindre"><label>Code d’un salon<input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="ABCD"></label><button id="rejoindre" class="plaque" type="button" disabled>Rejoindre</button></div>
+  <p id="res-msg" class="alerte" role="alert" hidden></p>
+</div></section>
+
+<section id="salon" class="ecran" hidden><div class="corps">
+  <button id="s-quitter" class="retour" type="button">Quitter le salon</button>
+  <h2 tabindex="-1">Salon <span id="s-code"></span></h2>
+  <ul id="s-joueurs"></ul>
+  <button id="s-inviter" class="plaque creuse" type="button">Inviter avec un lien</button>
+  <p id="salon-msg" class="doux" role="status"></p>
+  <div id="s-cuisines" class="cuisines"></div>
+  <p id="s-attente" class="doux"></p>
+  <button id="s-lancer" class="plaque jaune colle" type="button">Lancer le service</button>
+</div></section>
+
+<section id="aide" class="ecran" hidden><div class="corps">
+  <button class="retour" type="button" data-retour="aide">Retour</button>
+  <h2 tabindex="-1">Comment jouer</h2>
+  <ol class="etapes">
+    <li>Une barque accroche son fanion à un bollard. Son ticket montre les ingrédients et les gestes à faire.</li>
+    <li>Prenez un ingrédient dans une cagette, coupez-le sur une planche, cuisez-le si le ticket le demande.</li>
+    <li>Réunissez le tout dans un bol, puis donnez le bol à la barque avant que le client se lasse.</li>
+  </ol>
+  <h3>Commandes</h3>
+  <ul>
+    <li><b>Au doigt</b> : glissez à gauche pour marcher. Bouton jaune pour prendre, poser et servir ; bouton bleu, maintenu, pour couper et éponger.</li>
+    <li><b>Au clavier</b> : flèches ou ZQSD pour marcher, Espace pour prendre et poser, E ou Maj maintenue pour agir, Échap pour la pause.</li>
+  </ul>
+  <h3>Les ennuis</h3>
+  <ul>
+    <li><b>Ça déborde</b> : dix secondes après la fin de cuisson, le poste mousse. Arrêtez-le puis épongez : la mousse ralentit.</li>
+    <li><b>Marée haute</b> : la cale se remplit. Les cocottes y flottent, lentement et poussées par le courant ; l’eau emporte ce qui traîne sur les comptoirs bas, mais nettoie la mousse.</li>
+    <li><b>Le bac</b> : il attend cinq secondes sur chaque rive. Posez-y vos ingrédients pour l’autre équipe. Une passerelle s’ouvre si une rive est déserte.</li>
+  </ul>
+  <h3>La carte</h3>
+  <ul id="a-plats"></ul>
+</div></section>
+
+<section id="pause" class="ecran voile" hidden><div class="boite" role="dialog" aria-modal="true" aria-labelledby="p-titre">
+  <h2 id="p-titre" tabindex="-1">Pause</h2>
+  <button id="p-reprendre" class="plaque jaune" type="button">Reprendre</button>
+  <button id="p-refaire" class="plaque" type="button">Recommencer</button>
+  <button id="p-aide" class="plaque creuse" type="button">Comment jouer</button>
+  <button class="b-son plaque creuse" type="button">Son activé</button>
+  <button id="p-quitter" class="plaque creuse" type="button">Quitter la cuisine</button>
+</div></section>
+
+<section id="fin" class="ecran voile" hidden><div class="boite" role="dialog" aria-modal="true" aria-labelledby="f-titre">
+  <h2 id="f-titre" tabindex="-1">Service terminé</h2>
+  <div id="f-lanternes" class="lampes grandes" role="img"></div>
+  <p id="f-ecus"></p>
+  <p id="f-detail"></p>
+  <button id="f-suivant" class="plaque jaune" type="button">Cuisine suivante</button>
+  <button id="f-refaire" class="plaque" type="button">Recommencer</button>
+  <button id="f-cuisines" class="plaque creuse" type="button">Choisir une cuisine</button>
+</div></section>
