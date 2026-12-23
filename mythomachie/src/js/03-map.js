@@ -73,14 +73,14 @@ function setupGame(opts) {
   for (let i = 0; i < N; i++) updBlk(i);
 
   // Joueurs
-  const names = { zeus: 'Olympe', odin: 'Asgard', ra: 'Héliopolis' };
+  const names = { zeus: 'Olympe', odin: 'Asgard', ra: 'Héliopolis', nitro: 'Néopolis' };
   if (opts.players) opts.players.forEach((p, i) => G.pl.push(makePlayer(i, P[p.patron] ? p.patron : 'zeus', !!p.ai, opts.diff, String(p.name || ('Joueur ' + (i + 1))).slice(0, 20), p.team)));
   else {
     G.pl.push(makePlayer(0, opts.patron, false, opts.diff, 'Vous'));
     const pool = shuffle(PATRONS.filter(p => p !== opts.patron), r);
     const used = {};
     for (let i = 1; i < nP; i++) {
-      const pat = i - 1 < pool.length ? pool[i - 1] : PATRONS[Math.floor(r() * 3)];
+      const pat = i - 1 < pool.length ? pool[i - 1] : PATRONS[Math.floor(r() * PATRONS.length)];
       used[pat] = (used[pat] || 0) + 1;
       G.pl.push(makePlayer(i, pat, true, opts.diff, names[pat] + (used[pat] > 1 || pat === opts.patron ? ' II' : '')));
     }

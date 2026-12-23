@@ -313,13 +313,13 @@ function buildSelPanel() {
   if (units.length > 1) {
     const counts = {}; for (const u of units) counts[u.t] = (counts[u.t] || 0) + 1;
     let h = '<div class="multi">';
-    for (const t in counts) h += '<button class="chip" data-a="only:' + t + '" title="Ne garder que : ' + esc(U[t].plural) + '"><img src="' + unitIcon(t, G.pl[G.me].color, myStyle()) + '" alt=""><b>' + counts[t] + '</b></button>';
+    for (const t in counts) h += '<button class="chip" data-a="only:' + t + '" title="Ne garder que : ' + esc(unitLook(t, G.pl[G.me].patron).plural) + '"><img src="' + unitIcon(t, G.pl[G.me].color, myStyle()) + '" alt=""><b>' + counts[t] + '</b></button>';
     h += '</div><p class="sub">' + units.length + ' unités sélectionnées</p>';
     el.innerHTML = desel + h; return;
   }
   const e = one || units[0]; if (!e) { el.innerHTML = ''; return; }
   const owner = e.o >= 0 ? G.pl[e.o] : null;
-  let name = e.k === 'u' ? U[e.t].name : e.k === 'b' ? B[e.t].name : RES_ENT_NAME[e.t];
+  let name = e.k === 'u' ? unitLook(e.t, owner.patron).name : e.k === 'b' ? B[e.t].name : RES_ENT_NAME[e.t];
   let h = '<div class="one"><img class="por" src="' + portrait(e) + '" alt=""><div class="info">';
   h += '<div class="nm">' + esc(name) + (owner && e.o !== G.me ? ' <span class="own" style="color:' + owner.color + '">· ' + esc(owner.name) + '</span>' : '') + '</div>';
   if (e.k !== 'r') h += '<div class="hp"><i id="sp-hpf"></i><span id="sp-hpt"></span></div>';
@@ -364,7 +364,7 @@ function updateSelPanel() {
         if (d.gate) parts.push('Ouverte à votre camp, fermée aux ennemis');
         if (e.t === 'farm') parts.push(e.farmer && (G.mp || G.byId.get(e.farmer)) ? 'Cultivée' : 'Libre');
         const it = e.q[0];
-        if (it && e.o === G.me) parts.unshift((it.blocked ? 'Population maximale : bâtissez des maisons' : (it.k === 'u' ? U[it.id].name : R[it.id].name) + ' ' + Math.floor(it.p * 100) + ' %'));
+        if (it && e.o === G.me) parts.unshift((it.blocked ? 'Population maximale : bâtissez des maisons' : (it.k === 'u' ? unitLook(it.id, G.pl[G.me].patron).name : R[it.id].name) + ' ' + Math.floor(it.p * 100) + ' %'));
         s = parts.join(' · ');
       }
     } else s = Math.ceil(e.amt) + ' ' + (e.t === 'gold' ? 'or' : 'nourriture') + ' restants';
@@ -391,7 +391,7 @@ function buildCmdPanel() {
     const b = selBld();
     if (b) {
       if (b.built) {
-        for (const t of trainable(b)) { const lk = !unlocked(pl, U[t]); h += cmdBtn('train:' + t, unitIcon(t, pl.color, sty), U[t].name, U[t].cost, U[t].name + ' — ' + U[t].desc + ' (' + U[t].time + ' s, population ' + U[t].pop + ')' + (lk ? lockTip(U[t]) : ''), lk ? 'lock' : '', lk ? ageBadge(U[t]) : ''); }
+        for (const t of trainable(b)) { const lk = !unlocked(pl, U[t]), lo = unitLook(t, pl.patron); h += cmdBtn('train:' + t, unitIcon(t, pl.color, sty), lo.name, U[t].cost, lo.name + ' — ' + lo.desc + ' (' + U[t].time + ' s, population ' + U[t].pop + ')' + (lk ? lockTip(U[t]) : ''), lk ? 'lock' : '', lk ? ageBadge(U[t]) : ''); }
         for (const r of (B[b.t].research || [])) {
           if (pl.tech[r]) continue;
           const queued = G.blds.some(x => !x.dead && x.o === G.me && x.q.some(it => it.k === 'r' && it.id === r));
@@ -737,9 +737,9 @@ function refreshContinue() {
 function renderGods() {
   const el = $('gods'); let h = '';
   for (const pid of PATRONS) {
-    const p = P[pid], m = U[p.myth];
+    const p = P[pid];
     h += '<button class="god" data-god="' + pid + '" aria-pressed="' + (MENU.patron === pid) + '"><canvas width="144" height="144" aria-hidden="true"></canvas><span class="gn">' + p.name + '</span><span class="gr">' + p.realm + ' · ' + p.people + '</span>' +
-      '<span class="gl"><b>Créature</b> ' + m.name + '</span><span class="gl"><b>Pouvoirs</b> ' + p.powers.map(x => GP[x].name + (GP[x].age ? ' (âge ' + AGES[GP[x].age].short + ')' : '')).join(' · ') + '</span><span class="gl"><b>Bienfait</b> ' + p.bonus + '</span></button>';
+      '<span class="gl"><b>' + (p.myth2 ? 'Créatures' : 'Créature') + '</b> ' + mythsOf({ patron: pid }).map(t => U[t].name).join(' · ') + '</span><span class="gl"><b>Pouvoirs</b> ' + p.powers.map(x => GP[x].name + (GP[x].age ? ' (âge ' + AGES[GP[x].age].short + ')' : '')).join(' · ') + '</span><span class="gl"><b>Bienfait</b> ' + p.bonus + '</span></button>';
   }
   el.innerHTML = h;
   for (const b of el.querySelectorAll('.god')) { const c = b.querySelector('canvas').getContext('2d'); c.scale(2, 2); drawEmblem(c, b.dataset.god, 72); }

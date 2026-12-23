@@ -80,7 +80,7 @@
         <ul>
           <li><b>Aucune donnée externe</b> : cartes, graphismes et sons sont générés par le code, sans bibliothèque chargée.</li>
           <li><b>Serveur de jeu</b> du site consulté (WebSocket ; peeksoumi.com pour la page téléchargée), en ligne seulement : reçoit votre nom et vos ordres, rien n’est gardé après la partie.</li>
-          <li><b>Mythologies</b> grecque, nordique et égyptienne (domaine public) ; jeu original.</li>
+          <li><b>Mythologies</b> grecque, nordique et égyptienne (domaine public) ; Nitro et Néopolis sont inventés pour ce jeu original.</li>
         </ul>
         <h3>Limites</h3>
         <ul>
@@ -121,7 +121,7 @@
     <div class="card" role="dialog" aria-modal="true" aria-labelledby="h-online">
       <div class="row between"><h2 id="h-online">Jouer en ligne</h2><span id="net-state" class="netstate off">Hors ligne</span></div>
       <div class="row"><label class="ol" for="mp-name">Votre nom</label><input id="mp-name" class="field" maxlength="20" autocomplete="nickname" placeholder="Votre nom"></div>
-      <div class="row"><span class="ol" id="l-mpgod">Votre dieu</span><div class="seg" id="mp-god" role="group" aria-labelledby="l-mpgod"><button type="button" data-v="zeus">Zeus</button><button type="button" data-v="odin">Odin</button><button type="button" data-v="ra">Râ</button></div></div>
+      <div class="row"><span class="ol" id="l-mpgod">Votre dieu</span><div class="seg" id="mp-god" role="group" aria-labelledby="l-mpgod"><button type="button" data-v="zeus">Zeus</button><button type="button" data-v="odin">Odin</button><button type="button" data-v="ra">Râ</button><button type="button" data-v="nitro">Nitro</button></div></div>
       <div id="mp-room" hidden>
         <div class="row between"><p class="roomcode">Code du salon <b id="mp-roomcode">----</b></p><button id="mp-copy" class="btn gold" type="button">Inviter un ami</button></div>
         <div class="row"><input id="mp-link" class="field link" readonly aria-label="Lien d’invitation à envoyer"></div>
@@ -187,7 +187,8 @@
           <ul>
             <li>Le peltaste domine les archers mais craint les cavaliers ; le champion est un fantassin lourd ; le prêtre soigne le plus blessé autour de lui.</li>
             <li>Béliers, catapultes et créatures abattent vite les bâtiments ; les archers y sont peu efficaces. La catapulte tire de plus loin que les tours.</li>
-            <li>Une muraille arrête tout le monde, vous compris : posez-y une porte, qui ne s’ouvre qu’à votre camp et à vos alliés. Phénix et projectiles passent au-dessus.</li>
+            <li>Une muraille arrête tout le monde, vous compris : posez-y une porte, qui ne s’ouvre qu’à votre camp et à vos alliés. Phénix, hélicos et projectiles passent au-dessus.</li>
+            <li>Nitro, dieu moderne, a deux engins : le char, lent et blindé, dont les obus touchent une zone, et l’hélico, rapide, qui survole tout. Ses vigiles, tireurs et motards valent les hoplites, archers et cavaliers des autres peuples.</li>
             <li>Le temple produit la Foi : dépensez-la en pouvoirs (boutons ronds) et en créatures.</li>
             <li>Un camp est vaincu quand il n’a plus ni cité, caserne, temple, ni citoyen.</li>
           </ul>

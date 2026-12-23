@@ -1,10 +1,12 @@
 /* ===== Jeu en ligne : ordres validés et états par joueur (serveur), application des états (navigateur) =====
    Code sans DOM, partagé par la page, le serveur (server/server.js) et les tests. */
-const NET_VERSION = 2; // à augmenter quand une page plus ancienne ne peut plus suivre une partie (nouvelle unité, nouveau bâtiment…)
+const NET_VERSION = 3; // à augmenter quand une page plus ancienne ne peut plus suivre une partie (nouvelle unité, nouveau bâtiment…)
 const NET_UT = Object.keys(U), NET_BT = Object.keys(B), NET_ST = ['idle', 'move', 'attack', 'gather', 'build'], NET_RT = [null, 'food', 'wood', 'gold'];
-const NET_PK = ['arrow', 'fire', 'jav', 'holy', 'stone'];
-const NET_FX = ['bolt', 'scorch', 'cast', 'dome', 'frost', 'bless', 'summon', 'spawn', 'vanish', 'boom', 'rubble', 'corpse'];
-const NET_FX_LIFE = { bolt: 0.5, scorch: 5, cast: 1.1, dome: 1.4, frost: 6, bless: 1.6, summon: 1.2, spawn: 1, vanish: 0.8, boom: 0.5, rubble: 8, corpse: 5 };
+const NET_PK = ['arrow', 'fire', 'jav', 'holy', 'stone', 'bullet', 'grenade', 'shell'];
+const NET_FX = ['bolt', 'scorch', 'cast', 'dome', 'frost', 'bless', 'summon', 'spawn', 'vanish', 'boom', 'rubble', 'corpse', 'jet', 'turbo', 'blast'];
+const NET_FX_ALL = ['cast', 'bolt', 'frost', 'dome', 'bless', 'summon', 'jet', 'turbo']; // pouvoirs : vus de tous, même hors de vue
+const NET_FX_R = ['cast', 'frost', 'dome', 'bless', 'jet', 'turbo']; // effets transmis avec leur rayon
+const NET_FX_LIFE = { bolt: 0.5, scorch: 5, cast: 1.1, dome: 1.4, frost: 6, bless: 1.6, summon: 1.2, spawn: 1, vanish: 0.8, boom: 0.5, rubble: 8, corpse: 5, jet: 2.4, turbo: 1.2, blast: 0.7 };
 function netIndex(a) { const m = {}; a.forEach((v, i) => { m[v] = i; }); return m; }
 const NET_UTI = netIndex(NET_UT), NET_BTI = netIndex(NET_BT), NET_STI = netIndex(NET_ST), NET_FXI = netIndex(NET_FX);
 
@@ -85,7 +87,7 @@ function teamView(team) {
   for (let i = 0; i < N; i++) if (vis[i]) ex[i] = 1;
   return tv;
 }
-function netView() { return { sent: new Map(), lastT: -1, gift: G.giftN }; } // gift : dernier envoi entre alliés déjà annoncé
+function netView() { return { sent: new Map(), lastT: -1, fx: new WeakSet(), gift: G.giftN }; } // gift : dernier envoi entre alliés déjà annoncé
 function netInit(slot) {
   const pl = G.pl[slot], tv = teamView(pl.team);
   return {
@@ -106,7 +108,7 @@ function netSnapshot(slot, view) {
   for (const u of G.units) {
     if (u.dead || (G.pl[u.o].team !== team && !seen(u.x, u.y))) continue;
     const work = (u.st === 'gather' && u.sub === 'work') || (u.st === 'build' && !u.moving && !u.path);
-    const fl = (u.moving ? 1 : 0) | (u.atkAnim > 0 ? 2 : 0) | (work ? 4 : 0) | (u.frozen > G.time ? 8 : 0) | (u.shield > G.time ? 16 : 0) | (u.buff > G.time ? 32 : 0) | (u.sub === 'drop' ? 64 : 0);
+    const fl = (u.moving ? 1 : 0) | (u.atkAnim > 0 ? 2 : 0) | (work ? 4 : 0) | (u.frozen > G.time ? 8 : 0) | (u.shield > G.time ? 16 : 0) | (u.buff > G.time ? 32 : 0) | (u.sub === 'drop' ? 64 : 0) | (u.turbo > G.time ? 128 : 0);
     put(u.id, [u.id, NET_UTI[u.t], u.o, Math.round(u.x), Math.round(u.y), Math.ceil(u.hp), u.mhp, NET_STI[u.st] | 0, u.face, fl,
       Math.max(0, NET_RT.indexOf(u.carry.type)), Math.floor(u.carry.amt), Math.max(0, NET_RT.indexOf(u.lastType)), u.expire ? Math.round(u.expire) : 0], out.u);
   }
@@ -120,11 +122,11 @@ function netSnapshot(slot, view) {
   for (const id of sent.keys()) if (!cur.has(id)) { out.rm.push(id); sent.delete(id); }
   for (const [t, i] of G.netTrees) if (t > view.lastT) out.tg.push(i);
   for (const f of G.fx) {
-    if (f.t0 <= view.lastT || NET_FXI[f.k] == null) continue;
-    const power = f.k === 'cast' || f.k === 'bolt' || f.k === 'frost' || f.k === 'dome' || f.k === 'bless' || f.k === 'summon';
-    if (!power && !seen(f.x, f.y)) continue;
+    if (view.fx.has(f) || NET_FXI[f.k] == null) continue; // déjà traité (l'heure ne suffit pas : un pouvoir peut partir au même instant qu'un état)
+    view.fx.add(f);
+    if (!NET_FX_ALL.includes(f.k) && !seen(f.x, f.y)) continue;
     const e = [NET_FXI[f.k], Math.round(f.x), Math.round(f.y)];
-    if (f.k === 'cast' || f.k === 'frost' || f.k === 'dome' || f.k === 'bless') e.push(Math.round(f.r));
+    if (NET_FX_R.includes(f.k)) e.push(Math.round(f.r));
     if (f.k === 'cast') e.push(f.color);
     if (f.k === 'bolt') e.push(+f.seed.toFixed(2));
     if (f.k === 'rubble') e.push(f.size);
@@ -172,7 +174,7 @@ function netUnit(r) {
   const t = NET_UT[ti];
   if (!u || u.k !== 'u') {
     u = netAdd({ k: 'u', id, t, o, x, y, nx: x, ny: y, hp, mhp, st: 'idle', face, anim: Math.random() * 10, atkAnim: 0, work: 0, carry: { type: null, amt: 0 },
-      frozen: 0, shield: 0, buff: 0, hitT: -9, skin: SKINS[(id * 7 + o) % SKINS.length], moving: false, path: null, sub: null, lastType: null, expire: 0, cd: 0 });
+      frozen: 0, shield: 0, buff: 0, turbo: 0, hitT: -9, skin: SKINS[(id * 7 + o) % SKINS.length], moving: false, path: null, sub: null, lastType: null, expire: 0, cd: 0 });
     if (!G.netFirst && o === G.me) H.sfx(U[t].cls === 'myth' ? 'summon' : 'train');
   } else if (hp < u.hp - 0.5) { u.hitT = G.time; if (o === G.me) alertAttacked(u); }
   u.nx = x; u.ny = y;
@@ -182,7 +184,7 @@ function netUnit(r) {
   if ((fl & 2) && !u.netAtk) { u.atkAnim = 0.3; if (!U[t].proj) H.sfxAt(U[t].cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8); }
   u.netAtk = !!(fl & 2);
   u.sub = (fl & 4) ? 'work' : (fl & 64) ? 'drop' : null;
-  u.frozen = (fl & 8) ? G.time + 1 : 0; u.shield = (fl & 16) ? G.time + 1 : 0; u.buff = (fl & 32) ? G.time + 1 : 0;
+  u.frozen = (fl & 8) ? G.time + 1 : 0; u.shield = (fl & 16) ? G.time + 1 : 0; u.buff = (fl & 32) ? G.time + 1 : 0; u.turbo = (fl & 128) ? G.time + 1 : 0;
   u.carry.type = NET_RT[ct] || null; u.carry.amt = ca; u.lastType = NET_RT[lt] || null; u.expire = exp;
 }
 function netBld(r) {
@@ -209,15 +211,18 @@ function netRes(r) {
 function netFx(f) {
   const k = NET_FX[f[0]]; if (!k) return;
   const e = { k, x: f[1], y: f[2], t0: G.time, life: NET_FX_LIFE[k] };
-  if (k === 'cast' || k === 'frost' || k === 'dome' || k === 'bless') e.r = f[3];
+  if (NET_FX_R.includes(k)) e.r = f[3];
   if (k === 'cast') e.color = f[4];
   if (k === 'bolt') { e.seed = f[3]; H.sfxAt('thunder', e.x, e.y, 1, true); addParts(e.x, e.y, 10, '#dff1ff', 18, 60, 0.4, 2.5, 0); }
   if (k === 'rubble') { e.size = f[3]; H.sfxAt('collapse', e.x, e.y, 1); addParts(e.x, e.y, 26, '#a89a86', e.size * T, 50, 1.4, 5, -10); H.onScorch({ id: (e.x * 31 + e.y) | 0, tx: Math.round(e.x / T - e.size / 2), ty: Math.round(e.y / T - e.size / 2), size: e.size }); }
-  if (k === 'corpse') { e.t = NET_UT[f[3]]; e.o = f[4]; e.face = f[5]; e.skin = SKINS[f[6]] || SKINS[1]; H.sfxAt('die', e.x, e.y, 0.5); }
+  if (k === 'corpse') { e.t = NET_UT[f[3]]; e.o = f[4]; e.face = f[5]; e.skin = SKINS[f[6]] || SKINS[1]; if (!U[e.t].boom) H.sfxAt('die', e.x, e.y, 0.5); }
   if (k === 'frost') H.sfxAt('frost', e.x, e.y, 1, true);
   if (k === 'bless') H.sfxAt('heal', e.x, e.y, 1, true);
   if (k === 'dome') H.sfxAt('aegis', e.x, e.y, 1, true);
   if (k === 'summon') H.sfxAt('summon', e.x, e.y, 1, true);
+  if (k === 'jet') H.sfxAt('jet', e.x, e.y, 1, true);
+  if (k === 'turbo') H.sfxAt('turbo', e.x, e.y, 1, true);
+  if (k === 'blast') { H.sfxAt('blast', e.x, e.y, 1); addParts(e.x, e.y, 12, '#5d5850', 28, 70, 0.9, 3.4, -14); }
   if (k === 'boom') addParts(e.x, e.y, 6, '#ffb347', 14, 40, 0.5, 3, 0);
   G.fx.push(e);
 }

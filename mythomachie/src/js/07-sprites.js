@@ -103,6 +103,7 @@ const STY = {
   greek: { wall: '#efe8da', wallD: '#d8cfbd', roofL: '#c8663d', roofR: '#9a4628', stone: '#cfc6b2', stoneTop: '#e6e0d2', dark: '#4d3b2c', trim: '#e2b850', edge: 'rgba(58,38,26,0.55)', crop: '#d9b54a' },
   norse: { wall: '#7c5435', wallD: '#5f3f27', roofL: '#7f8c46', roofR: '#5c6935', stone: '#8f8b82', stoneTop: '#aaa69c', dark: '#24180f', trim: '#c9a46a', edge: 'rgba(28,16,8,0.6)', crop: '#c7b259' },
   egypt: { wall: '#e3c48c', wallD: '#c9a76c', roofL: '#ecd5a4', roofR: '#cdb07a', stone: '#d6bb85', stoneTop: '#efdcae', dark: '#4e3820', trim: '#2f63b0', edge: 'rgba(80,55,25,0.55)', crop: '#7fb24a' },
+  modern: { wall: '#c9ced8', wallD: '#a3abba', roofL: '#59627b', roofR: '#434c69', stone: '#868d9e', stoneTop: '#a9b0be', dark: '#1a1f30', trim: '#ff4fb0', edge: 'rgba(16,18,34,0.6)', crop: '#7fc95a' }, // dessins dans 07-modern.js
 };
 function gable(c, x, y, w, d, h, rh, o, wall, wallD, roofL, roofR, edge) {
   const yF = y + d - h, yB = y - h, mx = x + w / 2;
@@ -141,6 +142,7 @@ function shadowBox(c, x, y, w, d, h) { P_(c, [x + 4, y + d, x + w + 4, y + d, x 
 
 function drawBuildingArt(c, t, style, col, fx, fy) {
   const S = STY[style], s = B[t].size * T, e = S.edge;
+  if (style === 'modern' && t === 'farm') { modernFarm(c, col, fx, fy, s); return; }
   if (t === 'farm') {
     RR_(c, fx + 3, fy + 3, s - 6, s - 6, 4, '#7a5a37', 'rgba(50,30,15,0.6)', 1);
     for (let i = 0; i < 8; i++) { const y = fy + 9 + i * 10.5; L_(c, fx + 7, y, fx + s - 7, y, '#5f4428', 2.5); for (let k = 0; k < 10; k++) { const x = fx + 10 + k * 8 + (i % 2) * 3; P_(c, [x - 2, y - 1, x, y - 6, x + 2, y - 1], S.crop); } }
@@ -151,6 +153,7 @@ function drawBuildingArt(c, t, style, col, fx, fy) {
     return;
   }
   if (t === 'wall' || t === 'gate') { drawWallArt(c, t, style, col, fx, fy, 6, false); return; }
+  if (style === 'modern') { drawModernBuilding(c, t, col, fx, fy); return; }
   if (t === 'market') { drawMarketArt(c, style, col, fx, fy); return; }
   if (style === 'greek') {
     if (t === 'house') {
@@ -344,7 +347,7 @@ function wallMask(tx, ty, o, extra) {
   return m;
 }
 function drawWallArt(c, t, style, col, fx, fy, m, open) {
-  const S = STY[style], e = S.edge, h = 20, cx = fx + 16, cy = fy + 18, wood = style === 'norse';
+  const S = STY[style], e = S.edge, h = 20, cx = fx + 16, cy = fy + 18, wood = style === 'norse', mod = style === 'modern';
   const face = wood ? S.wall : style === 'greek' ? S.stone : S.wall, top = wood ? '#a07a50' : S.stoneTop;
   // pan de mur du centre vers le bord (dx, dy) ; face visible au sud, dessus clair, créneaux ou pieux
   const arm = (dx, dy, x0, y0) => {
@@ -356,6 +359,11 @@ function drawWallArt(c, t, style, col, fx, fy, m, open) {
       if (!wood) L_(c, x0 + nx, y0 + ny - h * 0.5, x1 + nx, y1 + ny - h * 0.5, 'rgba(40,25,12,0.22)', 0.8);
     } else P_(c, [x0 - nx, y1 - h, x0 + nx, y1 - h, x0 + nx, y1, x0 - nx, y1], shade(face, -0.14), null);
     P_(c, [x0 + nx, y0 + ny - h, x1 + nx, y1 + ny - h, x1 - nx, y1 - ny - h, x0 - nx, y0 - ny - h], top, e, 0.8);
+    if (mod) { // béton : bande de couleur et barbelés
+      if (ny > 0.5) L_(c, x0 + nx, y0 + ny - h * 0.62, x1 + nx, y1 + ny - h * 0.62, '#f2c12e', 1.8);
+      for (let k = 0; k < 4; k++) { const f = (k + 0.5) / 4; c.beginPath(); c.arc(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f - h - 2.6, 2.7, 0, TAU); c.strokeStyle = '#4d5468'; c.lineWidth = 0.8; c.stroke(); }
+      return;
+    }
     for (const f of [0.35, 0.8]) {
       const x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f - h;
       if (wood) P_(c, [x - 2.4, y + 2, x + 2.4, y + 2, x + 2.4, y - 3, x, y - 7, x - 2.4, y - 3], S.wall, e, 0.7);
@@ -365,6 +373,7 @@ function drawWallArt(c, t, style, col, fx, fy, m, open) {
   const pillar = (x, y, w, ph) => {
     R_(c, x - w / 2, y - ph - 5, w, 11, top, e, 0.9); R_(c, x - w / 2, y + 6 - ph, w, ph, face, e, 0.9);
     if (wood) { for (let k = 0; k < 3; k++) { const a = x - w / 2 + k * w / 3; P_(c, [a, y + 8 - ph, a + w / 3, y + 8 - ph, a + w / 3, y + 2 - ph, a + w / 6, y - 3 - ph, a, y + 2 - ph], '#8d6641', e, 0.7); } }
+    else if (mod) { R_(c, x - w / 2, y + 9 - ph, w, 2.6, '#f2c12e'); C_(c, x, y - ph, 1.9, '#ff5a4a'); }
     else { for (const k of [-1, 1]) R_(c, x + k * w * 0.3 - 2.2, y + 2 - ph, 4.4, 5, face, e, 0.7); L_(c, x - w / 2 + 1, y + 6 - ph * 0.45, x + w / 2 - 1, y + 6 - ph * 0.45, 'rgba(40,25,12,0.25)', 0.8); }
     if (style === 'egypt') R_(c, x - w / 2, y + 8 - ph, w, 2, S.trim);
   };
@@ -375,13 +384,14 @@ function drawWallArt(c, t, style, col, fx, fy, m, open) {
   if (!gate) pillar(cx, cy, 13, h + 3);
   else if (side) {
     pillar(cx, cy - 10, 13, h + 8);
-    if (!open) { R_(c, cx - 2.5, cy - 9, 5, 18, '#5a3a20', e, 0.8); R_(c, cx - 2.5, cy - 9 - 12, 5, 18, '#7a5330', e, 0.8); }
+    if (!open) { R_(c, cx - 2.5, cy - 9, 5, 18, mod ? '#59627b' : '#5a3a20', e, 0.8); R_(c, cx - 2.5, cy - 9 - 12, 5, 18, mod ? '#8d96a8' : '#7a5330', e, 0.8); }
     P_(c, [cx - 5, cy - 8 - h - 5, cx + 5, cy - 8 - h - 5, cx + 5, cy + 6 - h - 5, cx - 5, cy + 6 - h - 5], col, e, 0.9);
     pillar(cx, cy + 9, 13, h + 8);
   } else {
-    R_(c, cx - 9, cy + 6 - 22, 18, 22, open ? 'rgba(25,16,8,0.72)' : '#6b4526', e, 0.9);
+    R_(c, cx - 9, cy + 6 - 22, 18, 22, open ? 'rgba(25,16,8,0.72)' : mod ? '#6b7590' : '#6b4526', e, 0.9);
     if (!open) { L_(c, cx, cy - 15, cx, cy + 5, 'rgba(20,10,4,0.7)', 1.2); for (const y of [cy - 10, cy]) L_(c, cx - 8, y, cx + 8, y, '#2f2a26', 1.6); C_(c, cx - 2.6, cy - 4, 1, '#e0b23e'); C_(c, cx + 2.6, cy - 4, 1, '#e0b23e'); }
-    else for (const k of [-1, 1]) P_(c, [cx + k * 9, cy - 16, cx + k * 5.5, cy - 13, cx + k * 5.5, cy + 9, cx + k * 9, cy + 6], '#7a5330', e, 0.7);
+    else for (const k of [-1, 1]) P_(c, [cx + k * 9, cy - 16, cx + k * 5.5, cy - 13, cx + k * 5.5, cy + 9, cx + k * 9, cy + 6], mod ? '#8d96a8' : '#7a5330', e, 0.7);
+    if (mod && !open) for (let k = 0; k < 4; k++) P_(c, [cx - 8 + k * 4.4, cy - 4, cx - 5.8 + k * 4.4, cy - 4, cx - 7.4 + k * 4.4, cy, cx - 9 + k * 4.4, cy], '#f2c12e');
     pillar(cx - 12, cy, 8, h + 10); pillar(cx + 12, cy, 8, h + 10);
     R_(c, cx - 13, cy - h - 5, 26, 6, face, e, 0.9); R_(c, cx - 8, cy - h - 4, 16, 4, col);
   }
@@ -398,7 +408,7 @@ function bldSprite(t, style, col) {
 function bldAnchor(t) { return { ox: 10, oy: BLD_H[t] + 14 }; }
 
 /* ----- Unités ----- */
-const HAIR = { greek: '#4a3020', norse: '#d9b45a', egypt: '#1d1712' };
+const HAIR = { greek: '#4a3020', norse: '#d9b45a', egypt: '#1d1712', modern: '#2a2230' };
 function legs(c, s, walk, col) {
   c.strokeStyle = col; c.lineWidth = 2.3 * s; c.lineCap = 'round';
   c.beginPath(); c.moveTo(-1.7 * s, -6.5 * s); c.lineTo(-1.7 * s + walk * 2.4 * s, -0.5 * s);
@@ -422,6 +432,7 @@ function helmet(c, s, style, col, kind) {
 function drawUnitBody(c, u, col, style, ghost) {
   const t = u.t, walk = u.moving ? Math.sin(u.anim * 13) : 0, atk = u.atkAnim > 0 ? Math.sin((0.3 - u.atkAnim) / 0.3 * Math.PI) : 0;
   const skin = ghost ? '#bff7ff' : (u.skin || SKINS[1]);
+  if (style === 'modern' && drawModernUnit(c, u, col, walk, atk, skin)) return;
   if (t === 'villager') {
     legs(c, 1, walk, '#4a3626');
     if (u.carry && u.carry.amt > 0) { const cc = { wood: '#8b5a2b', gold: '#f2c94c', food: '#c0392b' }[u.carry.type] || '#999'; RR_(c, -8, -16, 5, 8, 1.5, cc, 'rgba(0,0,0,0.4)', 0.6); }
@@ -585,6 +596,7 @@ function drawUnitAt(c, u, x, y, col, style) {
     for (let k = 0; k < 3; k++) { const a = k * 2.1 + 0.4; L_(c, x + Math.cos(a) * (d.r), y - d.h * 0.4 + Math.sin(a) * 6 + bob, x + Math.cos(a) * (d.r + 5), y - d.h * 0.4 + Math.sin(a) * 9 + bob, '#ffffff', 1.2); }
   }
   if (G && u.shield > G.time) { c.beginPath(); c.ellipse(x, y - d.h * 0.4 + bob, d.r + 6, d.h * 0.6, 0, 0, TAU); c.strokeStyle = 'rgba(255,214,90,' + (0.5 + Math.sin(G.time * 5) * 0.2) + ')'; c.lineWidth = 1.6; c.stroke(); }
+  if (G && u.turbo > G.time && u.moving && Math.random() < 0.5) addParts(x - u.face * d.r, y - 3 + (fly ? bob - 10 : 0), 1, Math.random() < 0.5 ? '#ff4fb0' : '#3fe0ff', 5, 12, 0.45, 2.6, 0);
   if (G && u.buff > G.time && Math.random() < 0.15) addParts(x, y - d.h * 0.5 + bob, 1, '#ffe27a', d.r * 2, 30, 0.6, 2, -10);
 }
 
@@ -600,10 +612,10 @@ function iconURL(key, draw, size) {
 }
 function unitIcon(t, col, style) {
   return iconURL('u:' + t + col + style, c => {
-    const d = U[t]; const big = d.h > 30 ? 0.95 : 1.55;
+    const d = U[t]; const big = d.h > 30 || d.r > 13 ? 0.95 : 1.55;
     c.translate(32, 54); c.scale(big, big);
     const fake = { t, id: 1, anim: 0.4, moving: false, atkAnim: 0, carry: { amt: 0 }, skin: SKINS[1], st: 'idle', face: 1 };
-    if (t === 'phoenix') c.translate(0, 10);
+    if (t === 'phoenix') c.translate(0, 10); else if (t === 'heli' || t === 'tank') c.translate(-3, -6);
     drawUnitBody(c, fake, col, style, t === 'einherjar');
   });
 }
@@ -624,6 +636,12 @@ function glyph(c, kind, color) {
     case 'einherjar': c.beginPath(); c.arc(32, 32, 17, Math.PI, 0); c.lineTo(49, 44); c.lineTo(38, 44); c.lineTo(38, 56); c.lineTo(26, 56); c.lineTo(26, 44); c.lineTo(15, 44); c.closePath(); c.fill(); R_(c, 30, 28, 4, 24, 'rgba(0,40,50,0.55)'); L_(c, 18, 36, 46, 36, 'rgba(0,40,50,0.55)', 3); break;
     case 'sun': C_(c, 32, 32, 13, color); for (let k = 0; k < 12; k++) { const a = k * TAU / 12; P_(c, [32 + Math.cos(a - 0.12) * 16, 32 + Math.sin(a - 0.12) * 16, 32 + Math.cos(a) * 27, 32 + Math.sin(a) * 27, 32 + Math.cos(a + 0.12) * 16, 32 + Math.sin(a + 0.12) * 16], color); } C_(c, 32, 32, 7, '#fff1b8'); break;
     case 'blessing': c.lineWidth = 6; c.beginPath(); c.ellipse(32, 19, 8, 11, 0, 0, TAU); c.stroke(); L_(c, 32, 30, 32, 58, color, 6); L_(c, 16, 34, 48, 34, color, 6); break;
+    case 'strike': // avion en piqué et bombes
+      c.save(); c.translate(30, 24); c.rotate(0.35); P_(c, [26, 0, 14, -4, 2, -4, -10, -20, -16, -20, -9, -4, -18, -4, -23, -10, -27, -10, -24, 0, -27, 10, -23, 10, -18, 4, -9, 4, -16, 20, -10, 20, 2, 4, 14, 4], color, 'rgba(0,0,0,0.35)', 1.2); c.restore();
+      for (const [x, y] of [[22, 50], [38, 55]]) { E_(c, x, y, 3.4, 5.4, '#ffd98a'); P_(c, [x - 3, y - 8, x + 3, y - 8, x, y - 3], '#ffd98a'); } break;
+    case 'turbo': // compteur dans le rouge
+      c.lineWidth = 6; c.beginPath(); c.arc(32, 38, 21, Math.PI * 0.9, Math.PI * 1.72); c.strokeStyle = '#3fe0ff'; c.stroke(); c.beginPath(); c.arc(32, 38, 21, Math.PI * 1.76, Math.PI * 2.1); c.strokeStyle = color; c.stroke();
+      P_(c, [29, 35, 47, 24, 35, 41], '#ffffff'); C_(c, 32, 38, 5, color); break;
     case 'tools2': case 'tools': c.save(); c.translate(32, 32); c.rotate(-0.7); R_(c, -3, -22, 6, 44, '#8a5a30'); R_(c, -12, -24, 24, 9, color); c.restore(); c.save(); c.translate(32, 32); c.rotate(0.7); R_(c, -2.5, -20, 5, 42, '#a0703c'); c.beginPath(); c.moveTo(-14, -14); c.quadraticCurveTo(0, -26, 14, -14); c.lineWidth = 5; c.strokeStyle = color; c.stroke(); c.restore(); break;
     case 'walls': for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) R_(c, 8 + k * 12 + (r % 2) * 6 - 3, 22 + r * 9, 11, 8, color, 'rgba(0,0,0,0.3)'); for (let k = 0; k < 4; k++) R_(c, 8 + k * 13, 12, 8, 9, color); break;
     case 'iron': c.save(); c.translate(32, 32); c.rotate(0.78); P_(c, [-3.5, -26, 3.5, -26, 3.5, 12, 0, 18, -3.5, 12], color); R_(c, -11, 10, 22, 5, '#8a6a3a'); R_(c, -2.5, 15, 5, 12, '#6b4a2b'); c.restore(); break;
@@ -653,13 +671,13 @@ function glyph(c, kind, color) {
     case 'pop': C_(c, 32, 20, 10, color); c.beginPath(); c.moveTo(12, 58); c.quadraticCurveTo(12, 34, 32, 34); c.quadraticCurveTo(52, 34, 52, 58); c.closePath(); c.fill(); break;
   }
 }
-const GLYPH_COL = { tools2: '#9fb8d0', forge: '#9aa3ad', age1: '#f3dd92', age2: '#ffd35a', bolt: '#cfe6ff', aegis: '#ffd35a', frost: '#bdf0ff', einherjar: '#8ff0e0', sun: '#ffae42', blessing: '#c8ff7a', tools: '#c9ccd0', walls: '#d8cbb0', iron: '#d7dde3', shields: '#c99a3f', rites: '#ffb347', blood: '#d0283c', stop: '#f2e6c4', amove: '#f2e6c4', rally: '#f2e6c4', del: '#ff8a7a', chat: '#f2e6c4', army: '#f2e6c4', idle: '#f2e6c4', box: '#f2e6c4', city: '#f2e6c4', food: '#e3b23c', wood: '#d9b07a', gold: '#f4cf4a', foi: '#cdb8ff', pop: '#e8e1cf' };
+const GLYPH_COL = { tools2: '#9fb8d0', forge: '#9aa3ad', age1: '#f3dd92', age2: '#ffd35a', bolt: '#cfe6ff', aegis: '#ffd35a', frost: '#bdf0ff', einherjar: '#8ff0e0', sun: '#ffae42', blessing: '#c8ff7a', strike: '#ff7a4a', turbo: '#ff4fb0', tools: '#c9ccd0', walls: '#d8cbb0', iron: '#d7dde3', shields: '#c99a3f', rites: '#ffb347', blood: '#d0283c', stop: '#f2e6c4', amove: '#f2e6c4', rally: '#f2e6c4', del: '#ff8a7a', chat: '#f2e6c4', army: '#f2e6c4', idle: '#f2e6c4', box: '#f2e6c4', city: '#f2e6c4', food: '#e3b23c', wood: '#d9b07a', gold: '#f4cf4a', foi: '#cdb8ff', pop: '#e8e1cf' };
 function glyphIcon(kind, color) { return iconURL('g:' + kind + (color || ''), c => glyph(c, kind, color || GLYPH_COL[kind] || '#fff')); }
 /* Emblèmes des dieux (menu) */
 function drawEmblem(c, patron, size) {
   const r = size / 2; c.save(); c.translate(r, r);
   const g = c.createRadialGradient(0, -r * 0.3, r * 0.1, 0, 0, r);
-  const pal = { zeus: ['#33407e', '#141a3d'], odin: ['#2a4a66', '#0e1c2c'], ra: ['#7a3a1a', '#2c1208'] }[patron];
+  const pal = { zeus: ['#33407e', '#141a3d'], odin: ['#2a4a66', '#0e1c2c'], ra: ['#7a3a1a', '#2c1208'], nitro: ['#6a1f7a', '#160a30'] }[patron];
   g.addColorStop(0, pal[0]); g.addColorStop(1, pal[1]);
   c.fillStyle = g; c.beginPath(); c.arc(0, 0, r - 2, 0, TAU); c.fill();
   c.strokeStyle = '#d9b552'; c.lineWidth = 2; c.beginPath(); c.arc(0, 0, r - 3, 0, TAU); c.stroke();
@@ -670,6 +688,11 @@ function drawEmblem(c, patron, size) {
   else if (patron === 'odin') {
     c.lineWidth = 5; c.strokeStyle = '#cfe6ff'; c.lineCap = 'round';
     L_(c, 26, 12, 26, 54, '#cfe6ff', 5); L_(c, 26, 14, 40, 24, '#cfe6ff', 5); L_(c, 26, 26, 40, 36, '#cfe6ff', 5);
+  } else if (patron === 'nitro') { // soleil couchant rayé sur l'asphalte
+    c.save(); c.beginPath(); c.arc(32, 29, 17, 0, TAU); c.clip(); const sg = c.createLinearGradient(0, 12, 0, 46); sg.addColorStop(0, '#ffe066'); sg.addColorStop(0.55, '#ff8a4a'); sg.addColorStop(1, '#ff4fb0'); c.fillStyle = sg; c.fillRect(14, 12, 36, 36);
+    for (let q = 0; q < 5; q++) R_(c, 14, 27 + q * 4, 36, 0.9 + q * 0.5, '#2a1048'); c.restore();
+    P_(c, [27, 42, 37, 42, 47, 58, 17, 58], '#23263a'); for (const [y, w, h] of [[44, 1.2, 3], [49, 1.8, 3.4], [55, 2.6, 3]]) R_(c, 32 - w / 2, y, w, h, '#ffe066');
+    L_(c, 11, 42, 53, 42, '#3fe0ff', 1.6);
   } else {
     C_(c, 32, 32, 10, '#f5c74a'); C_(c, 32, 32, 6, '#ffe9a0');
     for (const s of [-1, 1]) { c.beginPath(); c.moveTo(32 + s * 10, 30); c.quadraticCurveTo(32 + s * 24, 20, 32 + s * 28, 24); c.quadraticCurveTo(32 + s * 22, 30, 32 + s * 26, 32); c.quadraticCurveTo(32 + s * 20, 36, 32 + s * 10, 35); c.closePath(); c.fillStyle = '#e0b23e'; c.fill(); }

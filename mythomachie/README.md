@@ -4,7 +4,8 @@ Jeu de stratégie en temps réel mythologique, 100 % navigateur (un seul `index.
 bâtir une cité, récolter nourriture, bois et or, former une armée et invoquer son dieu contre 1 à 3 adversaires.
 Seul, le jeu fonctionne hors ligne ; en ligne, jusqu'à 4 camps (joueurs et ordinateurs) s'affrontent via le serveur de jeu du site.
 
-- Dieux : Zeus (Cyclope ; Foudre, Égide), Odin (Valkyrie ; Fimbulvetr, Einherjar), Râ (Phénix ; Soleil ardent, Bénédiction).
+- Dieux : Zeus (Cyclope ; Foudre, Égide), Odin (Valkyrie ; Fimbulvetr, Einherjar), Râ (Phénix ; Soleil ardent, Bénédiction), Nitro, dieu moderne (Char et Hélico ; Frappe aérienne, Plein gaz).
+- Nitro : univers original (Néopolis) ; ses unités communes ont leur nom, leur dessin (`src/js/07-modern.js`) et leurs projectiles, mais les mêmes caractéristiques que celles des autres peuples.
 - Unités : citoyen, hoplite, archer, peltaste (contre les archers), cavalier, champion, prêtre (soins), bélier, catapulte, créature du dieu. Cycle : hoplite › cavalier › archer › hoplite. Population : 150 au maximum.
 - Murailles (tracées d'un geste) et portes, ouvertes au camp et à ses alliés seulement ; une armée perce les murs qui enferment sa cible.
 - Ordinateur : il ne connaît que ce que son camp a exploré (un éclaireur part dès le début) et entoure sa cité d'une enceinte avec portes à partir de l'âge II, qu'il entretient.

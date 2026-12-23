@@ -58,6 +58,13 @@ async def main():
             const t = document.querySelector('#cmdp [data-a="build:temple"]'); const c = G.blds.find(b => b.o === 0 && b.t === 'city'); setSel([c.id]);
             return [ageOf(G.pl[0]), document.querySelector('#age-badge b').textContent, t.classList.contains('lock'), !!document.querySelector('#cmdp [data-a="res:age2"]'), !!document.querySelector('#cmdp [data-a="res:walls"]:not(.lock)')]; })()""")
         assert aged == [1, "II", False, True, True], ("passage à l'Âge des Cités", aged)
+        # dieu moderne : noms propres, char et hélico au temple, dessins de tous les styles
+        nitro = await pg.evaluate("""(() => { const G = MYTH.G, pl = G.pl[0], old = pl.patron; pl.patron = 'nitro'; const c = G.blds.find(b => b.o === 0 && b.t === 'city'); let s = null;
+            for (let r = 5; r < 14 && !s; r++) forRing(c.tx, c.ty, r, (x, y) => { if (!s && canPlace('temple', 0, x, y, false)) s = [x, y]; });
+            const b = makeBuilding('temple', 0, s[0], s[1], true); setSel([b.id]); refreshPanels(true); const names = [...document.querySelectorAll('#cmdp [data-a^="train:"] .cn')].map(e => e.textContent).join();
+            for (const g of PATRONS) { for (const t in U) unitIcon(t, '#3f7fe8', P[g].style); for (const t in B) bldIcon(t, P[g].style, '#3f7fe8'); for (const p of P[g].powers) glyphIcon(p); }
+            kill(b, null, true); pl.patron = old; setSel([]); return [names, document.querySelectorAll('#gods .god').length]; })()""")
+        assert nitro == ["Char,Hélico,Secouriste", 4], ("dieu moderne", nitro)
         # muraille tracée à la souris, puis porte posée dessus
         await pg.evaluate("setSel(MYTH.G.units.filter(u => u.o === 0 && u.t === 'villager').map(u => u.id))")
         await pg.click('#cmdp [data-a="build:wall"]')

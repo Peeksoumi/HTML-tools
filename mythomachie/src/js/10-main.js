@@ -41,6 +41,11 @@ function sfx(name, vol) {
       case 'hit': noiseB(0.06, 0.22 * vol, 'bandpass', 2600, 1.2); tone('triangle', 240, 120, 0.05, 0.08 * vol); break;
       case 'thud': noiseB(0.12, 0.28 * vol, 'lowpass', 500, 0.7); tone('sine', 110, 60, 0.12, 0.18 * vol); break;
       case 'arrow': noiseB(0.1, 0.1 * vol, 'highpass', 3200, 0.7); break;
+      case 'gun': noiseB(0.05, 0.13 * vol, 'highpass', 1800, 0.7); tone('square', 190, 80, 0.04, 0.03 * vol); break;
+      case 'cannon': noiseB(0.16, 0.26 * vol, 'lowpass', 900, 0.7); tone('sine', 130, 45, 0.18, 0.2 * vol); break;
+      case 'blast': noiseB(0.05, 0.22 * vol, 'highpass', 1500, 0.7); noiseB(0.7, 0.34 * vol, 'lowpass', 420, 0.7, 0.02); tone('sine', 95, 35, 0.45, 0.18 * vol); break;
+      case 'jet': noiseB(1.7, 0.2 * vol, 'bandpass', 1100, 0.8); tone('sawtooth', 320, 120, 1.5, 0.03 * vol); break;
+      case 'turbo': tone('sawtooth', 90, 340, 0.6, 0.07 * vol); tone('sawtooth', 135, 510, 0.6, 0.035 * vol, 0.04); noiseB(0.35, 0.1 * vol, 'highpass', 2200, 0.7, 0.35); break;
       case 'fire': noiseB(0.4, 0.18 * vol, 'bandpass', 900, 0.6); break;
       case 'build': noiseB(0.04, 0.16 * vol, 'bandpass', 1400, 3); tone('triangle', 300, 200, 0.05, 0.06 * vol); break;
       case 'die': tone('sawtooth', 220, 90, 0.18, 0.04 * vol); break;

@@ -136,7 +136,7 @@ function stAttack(u, dt, d) {
   if (ed <= range) {
     u.path = null; u.stuckT = 0; u.lastX = u.x; u.lastY = u.y;
     if (Math.abs(t.x - u.x) > 2) u.face = t.x < u.x ? -1 : 1;
-    if (u.cd <= 0) { doAttack(u, t, d); u.cd = d.rate; u.atkAnim = 0.3; }
+    if (u.cd <= 0) { doAttack(u, t, d); u.cd = d.rate / (u.turbo > G.time ? 1.5 : 1); u.atkAnim = 0.3; }
     return;
   }
   if (!u.cmd && !u.brk && ed > (d.sight + 4) * T) { endAttack(u); return; }
@@ -163,7 +163,7 @@ function endAttack(u) {
 function doAttack(u, t, d) {
   if (d.proj) {
     spawnProj(u.x + u.face * 6, u.y - (d.fly ? 34 : 14), t, u.o, d.cls, atkOf(u), d.proj, d.splash || 0, u.id);
-    H.sfxAt(PROJ[d.proj].sfx, u.x, u.y, 0.7);
+    H.sfxAt(PROJ[projOf(u.o, d.proj)].sfx, u.x, u.y, 0.7);
   } else {
     hit(t, u.o, d.cls, atkOf(u), u, d.splash || 0, d.bBonus || 1);
     H.sfxAt(t.k === 'b' || d.cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8);
@@ -230,7 +230,7 @@ function kill(e, ko, silent) {
       if (pl) pl.stats.lost++;
       if (ko != null && ko >= 0 && G.pl[ko]) G.pl[ko].stats.kills++;
       G.fx.push({ k: 'corpse', x: e.x, y: e.y, t: e.t, o: e.o, face: e.face, skin: e.skin, t0: G.time, life: 5 });
-      H.sfxAt('die', e.x, e.y, 0.5);
+      if (U[e.t].boom) blast(e.x, e.y - (U[e.t].fly ? 22 : 8)); else H.sfxAt('die', e.x, e.y, 0.5);
     } else G.fx.push({ k: 'vanish', x: e.x, y: e.y - 10, t0: G.time, life: 0.8 });
     if (e.gt && e.gt.kind === 'ent') { const f = G.byId.get(e.gt.id); if (f && f.farmer === e.id) f.farmer = 0; }
   } else if (e.k === 'b') {
@@ -405,7 +405,7 @@ function updateBuilding(b, dt) {
     b.cd -= dt;
     if (b.cd <= 0) {
       const t = findTargetFromBuilding(b, d.shoot.range * T);
-      if (t) { spawnProj(b.x, b.ty * T + 2, t, b.o, 'tower', d.shoot.atk + (pl.tech.walls ? 3 : 0), 'arrow', 0, b.id); b.cd = d.shoot.rate; H.sfxAt('arrow', b.x, b.y, 0.5); }
+      if (t) { spawnProj(b.x, b.ty * T + 2, t, b.o, 'tower', d.shoot.atk + (pl.tech.walls ? 3 : 0), 'arrow', 0, b.id); b.cd = d.shoot.rate; H.sfxAt(PROJ[projOf(b.o, 'arrow')].sfx, b.x, b.y, 0.5); }
       else b.cd = 0.4;
     }
   }
@@ -500,10 +500,13 @@ function collideTiles(u) {
 }
 
 /* ----- Projectiles ----- */
-const PROJ = { arrow: { sp: 420, sfx: 'arrow' }, fire: { sp: 280, sfx: 'fire' }, jav: { sp: 380, sfx: 'arrow' }, holy: { sp: 300, sfx: 'arrow' }, stone: { sp: 260, sfx: 'thud' } };
+const PROJ = { arrow: { sp: 420, sfx: 'arrow' }, fire: { sp: 280, sfx: 'fire' }, jav: { sp: 380, sfx: 'arrow' }, holy: { sp: 300, sfx: 'arrow' }, stone: { sp: 260, sfx: 'thud' },
+  bullet: { sp: 760, sfx: 'gun' }, grenade: { sp: 320, sfx: 'arrow' }, shell: { sp: 520, sfx: 'cannon' } };
+/* Projectile réellement tiré : un peuple peut avoir les siens */
+function projOf(o, kind) { const m = P[G.pl[o].patron].proj; return (m && m[kind]) || kind; }
 function projAim(t) { return t.k === 'u' ? t.y - U[t.t].h * 0.4 - (U[t.t].fly ? 22 : 0) : t.y; }
 function spawnProj(x, y, t, o, acls, atk, kind, splash, srcId) {
-  const tx = t.x, ty = projAim(t);
+  const tx = t.x, ty = projAim(t); kind = projOf(o, kind);
   G.proj.push({ t0: G.time, x, y, sx: x, sy: y, tid: t.id, tx, ty, o, acls, atk, kind, splash, src: srcId, sp: PROJ[kind].sp, d0: Math.max(1, Math.hypot(tx - x, ty - y)), dead: false });
 }
 function updateProjectiles(dt) {
@@ -517,6 +520,7 @@ function updateProjectiles(dt) {
       const src = G.byId.get(p.src) || null;
       if (t && !t.dead) hit(t, p.o, p.acls, p.atk, src, p.splash, 1);
       else if (p.splash) splashAt(p.tx, p.ty, p.o, p.acls, p.atk * 0.5, p.splash, src, null);
+      if (p.kind === 'shell' || p.kind === 'grenade') { G.fx.push({ k: 'boom', x: p.tx, y: p.ty, t0: G.time, life: 0.5 }); addParts(p.tx, p.ty, 7, '#8a8580', 14, 45, 0.7, 3.5, -10); H.sfxAt('blast', p.tx, p.ty, 0.5); }
       if (p.kind === 'fire') { G.fx.push({ k: 'boom', x: p.tx, y: p.ty, t0: G.time, life: 0.5 }); addParts(p.tx, p.ty, 6, '#ffb347', 14, 40, 0.5, 3, 0); }
       if (p.kind === 'stone') { addParts(p.tx, p.ty, 10, '#9a9184', 18, 45, 0.8, 3.5, 60); H.sfxAt('thud', p.tx, p.ty, 0.9); }
     } else { p.x += dx / dd * step; p.y += dy / dd * step; }
@@ -549,6 +553,12 @@ function castPower(o, pid, x, y) {
   else if (pid === 'blessing') {
     unitsNear(x, y, r, v => { if (v.o === o && U[v.t].cls !== 'siege') { v.hp = v.mhp; v.buff = G.time + 12; } });
     G.fx.push({ k: 'bless', x, y, r, t0: G.time, life: 1.6 }); H.sfxAt('heal', x, y, 1, true);
+  } else if (pid === 'strike') { // l'avion passe d'ouest en est ; les bombes suivent sa course, en quinconce
+    for (let i = 0; i < 8; i++) G.timers.push({ at: G.time + 0.8 + i * 0.11, k: 'bomb', o, x: x + (i / 7 * 2 - 1) * r * 0.85, y: y + (i % 2 ? 0.38 : -0.38) * r });
+    G.fx.push({ k: 'jet', x, y, r, t0: G.time, life: 2.4 }); H.sfxAt('jet', x, y, 1, true);
+  } else if (pid === 'turbo') {
+    unitsNear(x, y, r, v => { if (v.o === o) v.turbo = G.time + 12; });
+    G.fx.push({ k: 'turbo', x, y, r, t0: G.time, life: 1.2 }); H.sfxAt('turbo', x, y, 1, true);
   }
   pl.stats.powers = (pl.stats.powers || 0) + 1;
   if (o !== G.me && G.me >= 0) { H.toast(pl.name + ' invoque ' + gp.name + ' !', 'warn', { x, y }); H.ping(x, y, gp.color); }
@@ -556,7 +566,7 @@ function castPower(o, pid, x, y) {
 }
 function updateTimers() {
   if (!G.timers.length) return;
-  for (const tm of G.timers) { if (tm.at > G.time) continue; tm.done = true; if (tm.k === 'bolt') boltStrike(tm); }
+  for (const tm of G.timers) { if (tm.at > G.time) continue; tm.done = true; if (tm.k === 'bolt') boltStrike(tm); else if (tm.k === 'bomb') bombHit(tm); }
   G.timers = G.timers.filter(t => !t.done);
 }
 function boltStrike(tm) {
@@ -575,6 +585,13 @@ function boltStrike(tm) {
   unitsNear(px, py, 26, v => { if (v !== tgt && isEnemy(tm.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 25, null, tm.o); });
   addParts(px, py, 10, '#dff1ff', 18, 60, 0.4, 2.5, 0);
   H.sfxAt('thunder', px, py, 1, true);
+}
+function blast(x, y) { G.fx.push({ k: 'blast', x, y, t0: G.time, life: 0.7 }); addParts(x, y, 12, '#5d5850', 28, 70, 0.9, 3.4, -14); H.sfxAt('blast', x, y, 1); }
+function bombHit(tm) {
+  const r = 1.3 * T;
+  blast(tm.x, tm.y); G.fx.push({ k: 'scorch', x: tm.x, y: tm.y, t0: G.time, life: 5 });
+  unitsNear(tm.x, tm.y, r, v => { if (isEnemy(tm.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 60, null, tm.o); });
+  for (const b of G.blds) if (!b.dead && isEnemy(tm.o, b.o) && distToRect(tm.x, tm.y, b.tx, b.ty, b.size) < r) dealDamage(b, 60, null, tm.o);
 }
 function updateZones() {
   if (!G.zones.length) return;
