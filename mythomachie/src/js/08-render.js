@@ -131,7 +131,7 @@ function drawBuilding(c, b, ghostAlpha) {
   const spr = B[b.t].wall ? wallSprite(b.t, style, pl.color, wallMask(b.tx, b.ty, b.o, b.ghosts), OPEN_GATES.has(b.id)) : bldSprite(b.t, style, pl.color), an = bldAnchor(b.t);
   const x0 = b.tx * T - an.ox, y0 = b.ty * T - an.oy;
   if (ghostAlpha) { c.globalAlpha = ghostAlpha; c.drawImage(spr.cv, x0, y0, spr.w, spr.h); c.globalAlpha = 1; return; }
-  if (b.built) c.drawImage(spr.cv, x0, y0, spr.w, spr.h);
+  if (b.built) { c.drawImage(spr.cv, x0, y0, spr.w, spr.h); if (b.t === 'city' && ageSeen(pl) >= 3) drawCityHalo(c, b); }
   else {
     const s = b.size * T;
     R_(c, b.tx * T + 2, b.ty * T + 2, s - 4, s - 4, 'rgba(110,90,60,0.35)', 'rgba(235,215,165,0.7)', 1.2);
@@ -151,7 +151,7 @@ function drawTree(c, tx, ty, v) { const s = treeSprite(v); c.drawImage(s.cv, tx 
 function drawCorpse(c, f, a) {
   const pl = G.pl[f.o]; if (!pl) return; const style = P[pl.patron].style;
   c.save(); c.globalAlpha = a; c.translate(f.x, f.y);
-  if (f.t === 'phoenix' || f.t === 'einherjar') { c.restore(); return; }
+  if (f.t === 'phoenix' || f.t === 'einherjar' || (U[f.t].avatar && !U[f.t].boom)) { c.restore(); return; }
   if (U[f.t].boom || (style === 'modern' && U[f.t].cls === 'siege')) { // épave : l'engin reste debout, noirci, et fume
     if ((f.face || 1) < 0) c.scale(-1, 1);
     drawUnitBody(c, { t: f.t, id: 1, anim: 0, moving: false, atkAnim: 0, carry: { amt: 0 }, st: 'idle', face: 1 }, '#3a3632', style, false); c.restore();
@@ -168,6 +168,7 @@ function jagged(c, x, y, seed, len) {
 function drawFxGround(c, vx0, vy0, vx1, vy1) {
   for (const z of G.zones) {
     if (z.x + z.r < vx0 || z.x - z.r > vx1 || z.y + z.r < vy0 || z.y - z.r > vy1) continue;
+    if (z.k === 'storm') { E_(c, z.x, z.y, z.r, z.r * 0.8, 'rgba(12,16,40,0.32)'); continue; }
     const a = 0.32 + Math.sin(G.time * 9 + z.x) * 0.06;
     const g = c.createRadialGradient(z.x, z.y, 4, z.x, z.y, z.r); g.addColorStop(0, 'rgba(255,220,120,' + (a + 0.25) + ')'); g.addColorStop(0.6, 'rgba(255,120,30,' + a + ')'); g.addColorStop(1, 'rgba(255,80,0,0)');
     c.fillStyle = g; c.beginPath(); c.ellipse(z.x, z.y, z.r, z.r * 0.8, 0, 0, TAU); c.fill();
@@ -232,6 +233,14 @@ function drawFxAir(c, vx0, vy0, vx1, vy1) {
         c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y - p * 8, s, 0, TAU); c.fill(); c.beginPath(); c.ellipse(f.x, f.y, s * 1.25, s * 0.62, 0, 0, TAU); c.strokeStyle = 'rgba(255,225,170,' + 0.6 * (1 - p) + ')'; c.lineWidth = 2; c.stroke(); break;
       }
       case 'jet': drawJet(c, f, age); break;
+      case 'arc': drawArc(c, f, p); break;
+      case 'ray': drawRay(c, f, p); break;
+      case 'spark': drawSpark(c, f, p); break;
+      case 'loot': drawLoot(c, f, p); break;
+      case 'avatar': drawAvatarFx(c, f, p); break;
+      case 'bifrost': drawBifrost(c, f, p); break;
+      case 'cargo': drawCargo(c, f, age); break;
+      case 'chute': drawChute(c, f, p); break;
       case 'turbo': { for (let k = 0; k < 3; k++) { const q = clamp(p * 1.5 - k * 0.2, 0, 1); if (q <= 0 || q >= 1) continue; c.beginPath(); c.ellipse(f.x, f.y, f.r * q, f.r * 0.8 * q, 0, 0, TAU); c.strokeStyle = rgba(k % 2 ? '#3fe0ff' : '#ff4fb0', 0.85 * (1 - q)); c.lineWidth = 3.5; c.stroke(); } break; }
       case 'boom': { const g = c.createRadialGradient(f.x, f.y, 1, f.x, f.y, 6 + p * 20); g.addColorStop(0, 'rgba(255,240,170,' + (1 - p) + ')'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, 6 + p * 20, 0, TAU); c.fill(); break; }
     }
@@ -254,6 +263,9 @@ function drawProj(c) {
     else if (p.kind === 'bullet') { const l = Math.max(1, d); L_(c, p.x - (p.tx - p.x) / l * 15, p.y - (p.ty - p.y) / l * 15, p.x, p.y, 'rgba(255,214,110,0.9)', 1.7); C_(c, p.x, p.y, 1.3, '#fffbe6'); }
     else if (p.kind === 'shell') { const l = Math.max(1, d), lx = (p.tx - p.x) / l, ly = (p.ty - p.y) / l; L_(c, p.x - lx * 20, p.y - ly * 20, p.x, p.y, 'rgba(255,150,60,0.45)', 4); L_(c, p.x - lx * 7, p.y - ly * 7, p.x, p.y, '#2b2f3d', 3.6); if (Math.random() < 0.6) addParts(p.x - lx * 12, p.y - ly * 12, 1, '#b5aea6', 3, 6, 0.5, 2.4, -4); }
     else if (p.kind === 'grenade') { C_(c, x, y - arc * 0.6, 2.9, '#3f4630', 'rgba(0,0,0,0.6)', 0.7); C_(c, x + 1, y - arc * 0.6 - 2.6, 1.1, '#c3cad3'); }
+    else if (p.kind === 'axe') { c.save(); c.translate(x, y - arc * 0.4); c.rotate(G.time * 22); L_(c, 0, 5, 0, -5, '#6b4a2b', 1.6); P_(c, [0, -6, 5, -7, 5.6, -2.6, 0, -2], '#d5dbe4', 'rgba(40,40,50,0.6)', 0.6); c.restore(); }
+    else if (p.kind === 'rune') { C_(c, x, y, 5.5, 'rgba(140,240,224,0.35)'); P_(c, [x, y - 4, x + 2.6, y, x, y + 4, x - 2.6, y], '#c9fff4'); }
+    else if (p.kind === 'pebble') { C_(c, x, y - arc * 0.4, 2.3, '#8f877a', 'rgba(40,35,30,0.7)', 0.7); }
     else if (p.kind === 'stone') { C_(c, x, y - arc, 4.6, '#6d655a'); C_(c, x - 1.2, y - arc - 1.3, 2.4, '#a39a8c'); }
     else {
       const vx = p.tx - p.x, vy = (p.ty - p.y) - Math.cos(prog * Math.PI) * Math.min(42, p.d0 * 0.22) * 2.2, l = Math.hypot(vx, vy) || 1;
@@ -334,14 +346,16 @@ function render() {
   for (const u of fly) { const pl = G.pl[u.o]; drawUnitAt(c, u, u.x, u.y, pl.color, P[pl.patron].style); }
   drawProj(c);
   drawFxAir(c, vx0, vy0, vx1, vy1);
+  for (const z of G.zones) if (z.k === 'storm') drawStorm(c, z);
   // brouillard
   if (!rv) { refreshFog(); c.imageSmoothingEnabled = true; c.drawImage(G.fogCv, 0, 0, G.W, G.H, 0, 0, mw, mh); }
+  drawEclipse(c, vx0, vy0, vx1, vy1);
   // barres de vie
   for (const u of G.units) {
     if (u.dead || u.x < vx0 - 30 || u.x > vx1 + 30 || u.y < vy0 - 10 || u.y > vy1 + 60) continue;
     if (u.o !== G.me && !rv && !visibleAt(u.x, u.y)) continue;
     const d = U[u.t];
-    if (sel.has(u.id) || (u.hp < u.mhp && G.time - u.hitT < 5)) hpBar(c, u.x, u.y - d.h - (d.fly ? 28 : d.t === 'valkyrie' ? 6 : 4) - 4, d.cls === 'myth' ? 30 : 20, u.hp / u.mhp);
+    if (sel.has(u.id) || (u.hp < u.mhp && G.time - u.hitT < 5)) hpBar(c, u.x, u.y - d.h - (d.fly ? 28 : d.t === 'valkyrie' ? 6 : 4) - 4, d.avatar ? 50 : d.cls === 'myth' ? 30 : 20, u.hp / u.mhp);
   }
   for (const b of G.blds) {
     if (b.dead || b.t === 'farm' && !sel.has(b.id)) continue;
@@ -389,7 +403,7 @@ function drawModeOverlay(c) {
       c.fillStyle = good ? 'rgba(120,255,140,0.28)' : 'rgba(255,80,70,0.42)'; c.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
     }
     drawBuilding(c, fake, ok ? 0.75 : 0.4);
-  } else if (UI.mode === 'power' && UI.ptarget) {
+  } else if (UI.mode === 'power' && UI.ptarget && GP[UI.powerId].r) {
     const gp = GP[UI.powerId], r = gp.r * T, p = UI.ptarget;
     c.beginPath(); c.ellipse(p.x, p.y, r, r * 0.8, 0, 0, TAU); c.fillStyle = rgba(gp.color, 0.16); c.fill();
     c.setLineDash([8, 6]); c.lineDashOffset = -performance.now() / 40; c.strokeStyle = rgba(gp.color, 0.9); c.lineWidth = 2; c.stroke(); c.setLineDash([]);
@@ -415,7 +429,7 @@ function drawMini() {
   for (const u of G.units) {
     if (u.dead) continue;
     if (u.o !== G.me && !G.revealAll && !visibleAt(u.x, u.y)) continue;
-    c.fillStyle = G.pl[u.o].color; const s = U[u.t].cls === 'myth' ? 3 : 2;
+    c.fillStyle = G.pl[u.o].color; const s = U[u.t].avatar ? 5 : U[u.t].cls === 'myth' ? 3 : 2;
     c.fillRect(ox + u.x / T * k - s / 2, oy + u.y / T * k - s / 2, s, s);
   }
   const now = performance.now();

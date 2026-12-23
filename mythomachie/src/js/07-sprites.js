@@ -432,6 +432,7 @@ function helmet(c, s, style, col, kind) {
 function drawUnitBody(c, u, col, style, ghost) {
   const t = u.t, walk = u.moving ? Math.sin(u.anim * 13) : 0, atk = u.atkAnim > 0 ? Math.sin((0.3 - u.atkAnim) / 0.3 * Math.PI) : 0;
   const skin = ghost ? '#bff7ff' : (u.skin || SKINS[1]);
+  if (drawGodUnit(c, u, col, walk, atk, skin)) return;
   if (style === 'modern' && drawModernUnit(c, u, col, walk, atk, skin)) return;
   if (t === 'villager') {
     legs(c, 1, walk, '#4a3626');
@@ -473,11 +474,15 @@ function drawUnitBody(c, u, col, style, ghost) {
     L_(c, 4 + Math.cos(-1.2) * 8, -13 + Math.sin(-1.2) * 8, 4 - pull, -13, '#ede4cc', 0.7); L_(c, 4 - pull, -13, 4 + Math.cos(1.2) * 8, -13 + Math.sin(1.2) * 8, '#ede4cc', 0.7);
   } else if (t === 'peltast') {
     legs(c, 1, walk, '#4a3a2a');
-    for (const k of [0, 1]) L_(c, -7 - k * 1.6, -5, -3 - k * 1.6, -25, '#8a6238', 1.1); // javelots de réserve
+    if (style === 'greek') for (const k of [0, 1]) L_(c, -7 - k * 1.6, -5, -3 - k * 1.6, -25, '#8a6238', 1.1); // javelots de réserve
+    else if (style === 'norse') for (const k of [0, 1]) { L_(c, -4 - k * 2, -4, -6 - k * 2, -13, '#6b4a2b', 1.4); P_(c, [-6 - k * 2, -14, -10 - k * 2, -13, -9 - k * 2, -9, -5.6 - k * 2, -11], '#a9b0b5'); } // haches à la ceinture
     torso(c, 1, shade(col, 0.05), 'rgba(40,30,20,0.5)'); P_(c, [-4, -14, 4, -8, 4, -6, -4, -12], '#6b4a2b');
     headC(c, 1, skin); c.beginPath(); c.arc(0.4, -17.6, 3.5, Math.PI * 1.05, Math.PI * 1.98); c.fillStyle = HAIR[style]; c.fill();
     L_(c, -3, -18.6, 3.9, -18.6, col, 1.5);
-    const th = atk * 6; L_(c, -5 + th, -19 - atk * 2, 11 + th, -22 + atk * 3, '#7a5530', 1.4); P_(c, [11 + th, -23 + atk * 3, 15 + th, -22 + atk * 3.6, 11 + th, -20.6 + atk * 3], '#c9ccd0');
+    const th = atk * 6;
+    if (style === 'norse') { c.save(); c.translate(3, -14); c.rotate(-0.8 + atk * 2.2); L_(c, 0, 2, 0, -9, '#6b4a2b', 1.7); P_(c, [0, -10, 5, -11.5, 6, -7, 4.4, -4.6, 0, -6], '#c3cad3', 'rgba(40,40,50,0.6)', 0.6); c.restore(); }
+    else if (style === 'egypt') { const a = -2.2 + atk * 5; L_(c, 3, -14, 3 + Math.cos(a) * 11, -16 + Math.sin(a) * 9, '#8a6a3a', 1.2); C_(c, 3 + Math.cos(a) * 11, -16 + Math.sin(a) * 9, 1.9, '#9a9184', 'rgba(40,35,30,0.6)', 0.6); R_(c, -7.4, -10, 4, 4.6, '#a9793f', 'rgba(40,25,10,0.6)', 0.6); } // fronde et sac de pierres
+    else { L_(c, -5 + th, -19 - atk * 2, 11 + th, -22 + atk * 3, '#7a5530', 1.4); P_(c, [11 + th, -23 + atk * 3, 15 + th, -22 + atk * 3.6, 11 + th, -20.6 + atk * 3], '#c9ccd0'); }
     c.beginPath(); c.arc(4.4, -9.5, 5, 0.45, Math.PI * 2 - 0.45 - 1.2); c.closePath(); c.fillStyle = style === 'egypt' ? '#d9c7a1' : '#a9793f'; c.fill(); c.strokeStyle = 'rgba(40,25,10,0.6)'; c.lineWidth = 0.8; c.stroke(); // pelta en croissant
     C_(c, 4, -9.6, 1.9, col);
   } else if (t === 'priest') {
@@ -493,21 +498,6 @@ function drawUnitBody(c, u, col, style, ghost) {
     if (style === 'greek') { C_(c, 7, -27 - lift, 2.6, null, '#e8c45a', 1.3); } else if (style === 'norse') { P_(c, [7, -31 - lift, 9.4, -26 - lift, 7, -23 - lift, 4.6, -26 - lift], '#8ff0e0', '#4a8a86', 0.7); }
     else { C_(c, 7, -28 - lift, 2.1, null, '#e8c45a', 1.3); L_(c, 4.4, -25 - lift, 9.6, -25 - lift, '#e8c45a', 1.4); }
     if (atk > 0.2) C_(c, 7, -27 - lift, 5, 'rgba(255,240,170,' + (atk * 0.45).toFixed(2) + ')');
-  } else if (t === 'champion') {
-    const s = 1.18, metal = { greek: '#c99a3f', norse: '#a3abb3', egypt: '#d8b45a' }[style], th = atk * 1.7;
-    P_(c, [-3 * s, -14 * s, 1 * s, -14 * s, -3.5 * s - walk, -1.5, -8.5 * s - walk, -2.5], shade(col, -0.18), 'rgba(0,0,0,0.35)', 0.7); // cape
-    legs(c, s, walk, '#6d5640'); for (const k of [-1, 1]) R_(c, k * 1.9 * s - 1.4, -4.4 * s, 2.8, 3.6, metal);
-    torso(c, s, metal, 'rgba(40,30,20,0.6)'); L_(c, 0, -13.4 * s, 0, -8.4 * s, 'rgba(60,40,15,0.45)', 0.9); R_(c, -4 * s, -8.4 * s, 8 * s, 3 * s, col);
-    C_(c, -4.2 * s, -12.4 * s, 2.6, shade(metal, 0.2), 'rgba(40,30,20,0.5)', 0.7);
-    headC(c, s, skin); helmet(c, s, style, col, 'hoplite');
-    if (style === 'norse') for (const k of [-1, 1]) P_(c, [0.4 * s + k * 3.4 * s, -17.4 * s, 0.4 * s + k * 7.4 * s, -23.5 * s, 0.4 * s + k * 2.8 * s, -20 * s], '#f1f4f8', 'rgba(40,40,50,0.6)', 0.6); // casque ailé
-    else if (style === 'egypt') for (const k of [0, 1]) E_(c, -0.6 * s + k * 2.2 * s, -24 * s, 1.1 * s, 3.6 * s, k ? shade(col, 0.25) : col); // double plume
-    c.save(); c.translate(4.6 * s, -11 * s); c.rotate(-0.5 + th);
-    if (style === 'norse') { L_(c, 0, 4, 0, -15, '#6b4a2b', 2); P_(c, [0, -15, 7, -17, 8.5, -11, 6.5, -6, 0, -9], '#c3cad3', 'rgba(40,40,50,0.6)', 0.7); }
-    else if (style === 'egypt') { L_(c, 0, 4, 0, -7, '#8a6a3a', 2.4); c.beginPath(); c.moveTo(0, -6); c.quadraticCurveTo(8, -9, 3, -18); c.strokeStyle = '#d5dbe0'; c.lineWidth = 2.6; c.stroke(); }
-    else { P_(c, [-1.7, -1, 1.7, -1, 1.4, -15, 0, -18, -1.4, -15], '#d5dbe0', 'rgba(40,40,50,0.6)', 0.7); L_(c, -3.4, -1, 3.4, -1, '#8a6a3a', 1.8); L_(c, 0, 0, 0, 3.6, '#5a3d22', 1.8); }
-    c.restore();
-    shieldDisc(c, -2.6 * s, -8.6 * s, 5, col, metal);
   } else if (t === 'catapult') {
     // le bras se détend au tir (atkAnim), puis revient au repos
     const a = 1.74 + atk * 1.7;
@@ -585,6 +575,7 @@ function drawUnitAt(c, u, x, y, col, style) {
   const d = U[u.t], fly = !!d.fly;
   const bob = fly ? -22 + Math.sin(u.anim * 3) * 2.5 : (u.t === 'valkyrie' ? -4 + Math.sin(u.anim * 3) * 1.5 : 0);
   E_(c, x + 1.5, y + 1, d.r * 0.95, d.r * 0.42, fly ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.28)');
+  if (G && u.o != null && G.pl[u.o].zen) { E_(c, x, y, d.r + 5, (d.r + 5) * 0.5, 'rgba(255,205,80,' + (0.36 + Math.sin(G.time * 4 + x) * 0.08) + ')'); if (Math.random() < 0.02) addParts(x, y - d.h * 0.4, 1, '#ffe27a', d.r * 2, 24, 0.8, 1.8, -8); } // zénith
   c.save(); c.translate(x, y + bob);
   if (u.face < 0) c.scale(-1, 1);
   const ghost = u.t === 'einherjar';
@@ -612,10 +603,10 @@ function iconURL(key, draw, size) {
 }
 function unitIcon(t, col, style) {
   return iconURL('u:' + t + col + style, c => {
-    const d = U[t]; const big = d.h > 30 || d.r > 13 ? 0.95 : 1.55;
+    const d = U[t]; const big = d.avatar ? 0.74 : d.h > 30 || d.r > 13 ? 0.95 : 1.55;
     c.translate(32, 54); c.scale(big, big);
     const fake = { t, id: 1, anim: 0.4, moving: false, atkAnim: 0, carry: { amt: 0 }, skin: SKINS[1], st: 'idle', face: 1 };
-    if (t === 'phoenix') c.translate(0, 10); else if (t === 'heli' || t === 'tank') c.translate(-3, -6);
+    if (d.avatar) c.translate(0, t === 'ara' ? 8 : t === 'aodin' ? 8 : 6); else if (t === 'phoenix') c.translate(0, 10); else if (t === 'heli' || t === 'tank') c.translate(-3, -6);
     drawUnitBody(c, fake, col, style, t === 'einherjar');
   });
 }
@@ -627,6 +618,7 @@ function bldIcon(t, style, col) {
   });
 }
 function glyph(c, kind, color) {
+  if (godGlyph(c, kind, color)) return;
   c.fillStyle = color; c.strokeStyle = color;
   switch (kind) {
     case 'bolt': P_(c, [36, 6, 18, 36, 30, 36, 24, 58, 46, 26, 33, 26, 40, 6], color, 'rgba(0,0,0,0.35)', 1.2); break;
@@ -642,7 +634,7 @@ function glyph(c, kind, color) {
     case 'turbo': // compteur dans le rouge
       c.lineWidth = 6; c.beginPath(); c.arc(32, 38, 21, Math.PI * 0.9, Math.PI * 1.72); c.strokeStyle = '#3fe0ff'; c.stroke(); c.beginPath(); c.arc(32, 38, 21, Math.PI * 1.76, Math.PI * 2.1); c.strokeStyle = color; c.stroke();
       P_(c, [29, 35, 47, 24, 35, 41], '#ffffff'); C_(c, 32, 38, 5, color); break;
-    case 'tools2': case 'tools': c.save(); c.translate(32, 32); c.rotate(-0.7); R_(c, -3, -22, 6, 44, '#8a5a30'); R_(c, -12, -24, 24, 9, color); c.restore(); c.save(); c.translate(32, 32); c.rotate(0.7); R_(c, -2.5, -20, 5, 42, '#a0703c'); c.beginPath(); c.moveTo(-14, -14); c.quadraticCurveTo(0, -26, 14, -14); c.lineWidth = 5; c.strokeStyle = color; c.stroke(); c.restore(); break;
+    case 'tools3': case 'tools2': case 'tools': c.save(); c.translate(32, 32); c.rotate(-0.7); R_(c, -3, -22, 6, 44, '#8a5a30'); R_(c, -12, -24, 24, 9, color); c.restore(); c.save(); c.translate(32, 32); c.rotate(0.7); R_(c, -2.5, -20, 5, 42, '#a0703c'); c.beginPath(); c.moveTo(-14, -14); c.quadraticCurveTo(0, -26, 14, -14); c.lineWidth = 5; c.strokeStyle = color; c.stroke(); c.restore(); break;
     case 'walls': for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) R_(c, 8 + k * 12 + (r % 2) * 6 - 3, 22 + r * 9, 11, 8, color, 'rgba(0,0,0,0.3)'); for (let k = 0; k < 4; k++) R_(c, 8 + k * 13, 12, 8, 9, color); break;
     case 'iron': c.save(); c.translate(32, 32); c.rotate(0.78); P_(c, [-3.5, -26, 3.5, -26, 3.5, 12, 0, 18, -3.5, 12], color); R_(c, -11, 10, 22, 5, '#8a6a3a'); R_(c, -2.5, 15, 5, 12, '#6b4a2b'); c.restore(); break;
     case 'shields': C_(c, 32, 32, 24, color); C_(c, 32, 32, 17, 'rgba(0,0,0,0.25)'); C_(c, 32, 32, 6, color); break;
@@ -671,7 +663,7 @@ function glyph(c, kind, color) {
     case 'pop': C_(c, 32, 20, 10, color); c.beginPath(); c.moveTo(12, 58); c.quadraticCurveTo(12, 34, 32, 34); c.quadraticCurveTo(52, 34, 52, 58); c.closePath(); c.fill(); break;
   }
 }
-const GLYPH_COL = { tools2: '#9fb8d0', forge: '#9aa3ad', age1: '#f3dd92', age2: '#ffd35a', bolt: '#cfe6ff', aegis: '#ffd35a', frost: '#bdf0ff', einherjar: '#8ff0e0', sun: '#ffae42', blessing: '#c8ff7a', strike: '#ff7a4a', turbo: '#ff4fb0', tools: '#c9ccd0', walls: '#d8cbb0', iron: '#d7dde3', shields: '#c99a3f', rites: '#ffb347', blood: '#d0283c', stop: '#f2e6c4', amove: '#f2e6c4', rally: '#f2e6c4', del: '#ff8a7a', chat: '#f2e6c4', army: '#f2e6c4', idle: '#f2e6c4', box: '#f2e6c4', city: '#f2e6c4', food: '#e3b23c', wood: '#d9b07a', gold: '#f4cf4a', foi: '#cdb8ff', pop: '#e8e1cf' };
+const GLYPH_COL = { storm: '#8fa2d8', bifrost: '#eef1ff', eclipse: '#ffb84a', airdrop: '#7de0a0', age3: '#ffd35a', tools3: '#ffe27a', stone: '#cfc6b2', legend: '#dff1ff', clouds: '#9fb8ff', gates: '#c9a46a', obelisk: '#f0d9a0', laundry: '#6fbf73', tools2: '#9fb8d0', forge: '#9aa3ad', age1: '#f3dd92', age2: '#ffd35a', bolt: '#cfe6ff', aegis: '#ffd35a', frost: '#bdf0ff', einherjar: '#8ff0e0', sun: '#ffae42', blessing: '#c8ff7a', strike: '#ff7a4a', turbo: '#ff4fb0', tools: '#c9ccd0', walls: '#d8cbb0', iron: '#d7dde3', shields: '#c99a3f', rites: '#ffb347', blood: '#d0283c', stop: '#f2e6c4', amove: '#f2e6c4', rally: '#f2e6c4', del: '#ff8a7a', chat: '#f2e6c4', army: '#f2e6c4', idle: '#f2e6c4', box: '#f2e6c4', city: '#f2e6c4', food: '#e3b23c', wood: '#d9b07a', gold: '#f4cf4a', foi: '#cdb8ff', pop: '#e8e1cf' };
 function glyphIcon(kind, color) { return iconURL('g:' + kind + (color || ''), c => glyph(c, kind, color || GLYPH_COL[kind] || '#fff')); }
 /* Emblèmes des dieux (menu) */
 function drawEmblem(c, patron, size) {

@@ -145,12 +145,6 @@ function drawModernUnit(c, u, col, walk, atk, skin) {
     legs(c, 1, walk, '#2f6fa0'); torso(c, 1, '#f5f7fa', e); R_(c, -4, -8.2, 8, 2.2, col); R_(c, -0.9, -13, 1.8, 4.6, '#22a35a'); R_(c, -2.3, -11.6, 4.6, 1.8, '#22a35a');
     headC(c, 1, skin); c.beginPath(); c.arc(0.4, -18, 3.7, Math.PI, 0); c.fillStyle = '#f5f7fa'; c.fill(); L_(c, -3.3, -18, 5.4, -18, col, 1.5);
     RR_(c, 4.4, -8.6 - atk * 4, 7, 5.4, 1, '#22a35a', e, 0.7); R_(c, 7.3, -7.8 - atk * 4, 1.2, 3.8, '#ffffff'); R_(c, 6, -6.5 - atk * 4, 3.8, 1.2, '#ffffff'); L_(c, 6.4, -9 - atk * 4, 9.4, -9 - atk * 4, '#23262f', 1);
-  } else if (t === 'champion') { // colosse : armure lourde, masse de chantier
-    const s = 1.22; legs(c, s * 1.1, walk, '#2a3044'); for (const k of [-1, 1]) R_(c, k * 2.1 * s - 1.8, -4.6 * s, 3.6, 4, '#5d6782', e, 0.5);
-    torso(c, s * 1.1, '#46506e', e); RR_(c, -3.4 * s, -14.6 * s, 7 * s, 5 * s, 1.5, '#6b7694', e, 0.7); R_(c, -4.4 * s, -8.2 * s, 8.8 * s, 2.4 * s, col); C_(c, 0.2 * s, -12 * s, 1.5, NEON.pink);
-    for (const k of [-1, 1]) E_(c, k * 5 * s, -13.6 * s, 3.4, 3, col);
-    RR_(c, -3.4 * s, -21.6 * s, 7.6 * s, 7.4 * s, 2.6, '#333b54', e, 0.8); L_(c, 0, -18 * s, 4 * s, -18 * s, NEON.pink, 2.2);
-    c.save(); c.translate(5 * s, -11 * s); c.rotate(-0.55 + atk * 1.9); L_(c, 0, 5, 0, -15, '#8a6a3a', 2.4); R_(c, -4.6, -20, 9.4, 6.4, '#8d96a8', e, 0.9); R_(c, -4.6, -18, 9.4, 1.8, '#f2c12e'); c.restore();
   } else if (t === 'cavalier') { // motard
     if (u.moving) for (let k = 0; k < 2; k++) C_(c, -16 - k * 4 - (u.anim * 30 % 3), -5 + k, 1.8 - k * 0.5, 'rgba(210,214,224,0.5)');
     wheel(c, -9, -4.6, 4.8, roll); wheel(c, 10, -4.6, 4.8, roll);

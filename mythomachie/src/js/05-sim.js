@@ -5,11 +5,12 @@ function tick(dt) {
   processPaths();
   recountPop();
   updateMarkets();
+  updateGods();
   for (let i = 0; i < G.blds.length; i++) { const b = G.blds[i]; if (!b.dead) updateBuilding(b, dt); }
   for (let i = 0; i < G.units.length; i++) { const u = G.units[i]; if (!u.dead) updateUnit(u, dt); }
   separation();
   updateProjectiles(dt);
-  updateZones();
+  updateZones(dt);
   updateTimers();
   updateFx(dt);
   if (G.me >= 0) { G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); } }
@@ -23,7 +24,7 @@ function recountPop() {
   for (const u of G.units) if (!u.dead) G.pl[u.o].popUsed += U[u.t].pop;
   for (const b of G.blds) {
     if (b.dead) continue; const p = G.pl[b.o];
-    if (b.built && B[b.t].pop) p.popCap += B[b.t].pop;
+    if (b.built) p.popCap += popOf(p, b.t);
     const it = b.q[0]; if (it && it.k === 'u' && it.started) p.popUsed += U[it.id].pop;
   }
   for (const p of G.pl) p.popCap = Math.min(POP_MAX, p.popCap);
@@ -36,6 +37,8 @@ function updateUnit(u, dt) {
   if (u.atkAnim > 0) u.atkAnim -= dt;
   if (d.summon && G.time >= u.expire) { kill(u, null, true); return; }
   if (u.frozen > G.time) return;
+  if (u.hp < u.mhp && G.pl[u.o].zen && d.cls !== 'siege') u.hp = Math.min(u.mhp, u.hp + DON.zenHeal * dt);
+  if (u.buff > G.time && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + 8 * dt);
   u.cd -= dt;
   if (d.heal) { u.healT = (u.healT || 0) - dt; if (u.healT <= 0) { u.healT = 0.5; healAura(u, 0.5); } }
   switch (u.st) {
@@ -47,7 +50,13 @@ function updateUnit(u, dt) {
     default: u.st = 'idle';
   }
   u.anim += dt * (u.moving ? 1 : 0.3);
+  if (d.crush && u.moving) { // camion géant : écrase ce qu'il traverse
+    u.crT = (u.crT || 0) - dt;
+    if (u.crT <= 0) { u.crT = 0.3; unitsNear(u.x, u.y, d.r + 12, v => { if (isEnemy(u.o, v.o) && !U[v.t].fly && !G.pl[v.o].defeated) dealDamage(v, calcDmg('myth', d.crush, v, 1), u, u.o); }); }
+  }
 }
+/* Unité qui frappe à distance */
+const isFar = d => !!(d.proj || d.ray);
 function followPath(u, dt) {
   if (u.needPath) return false;
   const p = u.path; if (!p || u.pi >= p.length) return true;
@@ -103,7 +112,7 @@ function findTarget(u, rad) {
   const d = U[u.t]; let best = null, bs = 1e18;
   if (!d.onlyB) {
     // au corps à corps, un ennemi hors d'atteinte (derrière un mur) passe après les autres
-    const team = teamOf(u), c = d.proj || d.fly ? 0 : compAt(u.x, u.y, team);
+    const team = teamOf(u), c = isFar(d) || d.fly ? 0 : compAt(u.x, u.y, team);
     unitsNear(u.x, u.y, rad, v => {
       if (!isEnemy(u.o, v.o) || G.pl[v.o].defeated) return;
       const dd = (v.x - u.x) ** 2 + (v.y - u.y) ** 2;
@@ -124,19 +133,19 @@ function stAttack(u, dt, d) {
   const t = G.byId.get(u.tgt);
   if (!t || t.dead || !canTarget(u, t) || G.pl[t.o].defeated) { endAttack(u); return; }
   const ed = edgeDist(u, t);
-  const range = d.range * T + (d.proj ? 0 : 6);
+  const range = d.range * T + (isFar(d) ? 0 : 6);
   if (u.breach && !u.needPath && ed > range) { // la cible est derrière un mur ennemi : on perce, puis on y revient si c'était un ordre
     const w = G.byId.get(u.breach), cmd = u.cmd; u.breach = 0;
     if (w && w !== t) { setAttack(u, w, cmd); u.brk = true; u.then = cmd ? t.id : 0; return; }
   }
-  if (u.brk && d.proj && !d.onlyB) { // en perçant, un tireur vise d'abord les ennemis à portée
+  if (u.brk && isFar(d) && !d.onlyB) { // en perçant, un tireur vise d'abord les ennemis à portée
     u.scanT -= dt;
     if (u.scanT <= 0) { u.scanT = 0.8; const v = findTarget(u, d.range * T); if (v && v.k === 'u') { const then = u.then; setAttack(u, v, false); u.then = then; return; } }
   }
   if (ed <= range) {
     u.path = null; u.stuckT = 0; u.lastX = u.x; u.lastY = u.y;
     if (Math.abs(t.x - u.x) > 2) u.face = t.x < u.x ? -1 : 1;
-    if (u.cd <= 0) { doAttack(u, t, d); u.cd = d.rate / (u.turbo > G.time ? 1.5 : 1); u.atkAnim = 0.3; }
+    if (u.cd <= 0) { doAttack(u, t, d); u.cd = d.rate / ((u.turbo > G.time ? 1.5 : 1) * (d.rage ? 1 + d.rage * (1 - u.hp / u.mhp) : 1)); u.atkAnim = 0.3; }
     return;
   }
   if (!u.cmd && !u.brk && ed > (d.sight + 4) * T) { endAttack(u); return; }
@@ -161,13 +170,92 @@ function endAttack(u) {
   else { u.st = 'idle'; u.scanT = 0; u.amove = false; }
 }
 function doAttack(u, t, d) {
-  if (d.proj) {
+  const pl = G.pl[u.o];
+  if (d.ray) rayAttack(u, t, d);
+  else if (d.proj) {
     spawnProj(u.x + u.face * 6, u.y - (d.fly ? 34 : 14), t, u.o, d.cls, atkOf(u), d.proj, d.splash || 0, u.id);
     H.sfxAt(PROJ[projOf(u.o, d.proj)].sfx, u.x, u.y, 0.7);
   } else {
     hit(t, u.o, d.cls, atkOf(u), u, d.splash || 0, d.bBonus || 1);
+    if (d.chain) chainFrom(t, u.o, atkOf(u) * DON.arc, d.chain, u);
     H.sfxAt(t.k === 'b' || d.cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8);
   }
+  if (d.steal && t.k === 'b' && !B[t.t].wall) { const v = G.pl[t.o], n = Math.min(d.steal, v.res.gold); v.res.gold -= n; pl.res.gold += n; pl.don = (pl.don || 0) + n; }
+  if (pl.patron === 'zeus' && d.cls !== 'vill' && d.cls !== 'siege') thunder(pl, t);
+}
+/* Frappe instantanée : rayon (miroir, barque solaire) ou foudre (Zeus) */
+function rayAttack(u, t, d) {
+  let a = atkOf(u);
+  if (d.focus) { if (u.focId !== t.id) { u.focId = t.id; u.foc = 0; } a *= 1 + Math.min(d.focus, u.foc * d.focus / 10); u.foc++; }
+  const x = u.x + u.face * U[u.t].r * 0.8, y = u.y - d.h * 0.6 - (d.fly ? 22 : 0);
+  G.fx.push({ k: d.ray, x, y, x2: t.x, y2: projAim(t), t0: G.time, life: d.ray === 'arc' ? 0.28 : d.rate + 0.05 });
+  H.sfxAt(d.ray === 'arc' ? 'zap' : 'ray', u.x, u.y, 0.6);
+  dealDamage(t, calcDmg(d.cls, a, t, 1), u, u.o);
+  if (d.splash) splashAt(t.x, t.y, u.o, d.cls, a * 0.6, d.splash, u, t);
+  if (d.chain) chainFrom(t, u.o, a * 0.6, d.chain, u);
+}
+/* Arcs électriques de t vers ses n voisins ennemis les plus proches */
+function chainFrom(t, o, dmg, n, src) {
+  const near = [];
+  unitsNear(t.x, t.y, 2.7 * T + (t.k === 'b' ? t.size * T / 2 : 0), v => { if (v !== t && isEnemy(o, v.o) && !G.pl[v.o].defeated) near.push(v); });
+  near.sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y));
+  for (const v of near.slice(0, n)) {
+    G.fx.push({ k: 'arc', x: t.x, y: projAim(t), x2: v.x, y2: projAim(v), t0: G.time, life: 0.28 });
+    dealDamage(v, calcDmg('god', dmg, v, 1), src, o);
+  }
+}
+
+/* ----- Dons des dieux ----- */
+/* Zénith de Râ : { on, left } — en cours ou non, et secondes avant le changement */
+function zenithOf(pl) {
+  if (pl.zenX > G.time) return { on: true, left: pl.zenX - G.time };
+  const L = pl.tech.obelisk ? DON.zenL : DON.zenD, c = G.time % DON.zenP, on = c >= DON.zenP - L;
+  return { on, left: on ? DON.zenP - c : DON.zenP - L - c };
+}
+function updateGods() {
+  for (const pl of G.pl) if (pl.patron === 'ra' && !pl.defeated) {
+    const on = zenithOf(pl).on;
+    if (on !== !!pl.zen) { pl.zen = on; if (on && pl.i === G.me) H.sfx('zenith'); }
+  }
+}
+/* Zeus : la foudre tombe d'elle-même au bout d'un certain nombre de coups */
+function thunder(pl, t) {
+  pl.don = (pl.don || 0) + 1; if (pl.don < DON.hits) return;
+  pl.don = 0; spark(t.x, t.y);
+  dealDamage(t, t.k === 'b' ? DON.bolt * 0.6 : DON.bolt, null, pl.i);
+  if (pl.tech.clouds) chainFrom(t, pl.i, DON.bolt * DON.arc, 3, null);
+}
+function spark(x, y) {
+  G.fx.push({ k: 'spark', x, y, t0: G.time, life: 0.4, seed: Math.random() * 1000 }); G.fx.push({ k: 'scorch', x, y, t0: G.time, life: 5 });
+  addParts(x, y, 8, '#dff1ff', 16, 55, 0.4, 2.4, 0); H.sfxAt('zap', x, y, 1);
+}
+/* Odin : un guerrier spectral se lève en (x, y) pour quelques secondes */
+function raiseGhost(o, x, y, sec) {
+  const u = makeUnit('einherjar', o, x, y); u.expire = G.time + sec;
+  G.fx.push({ k: 'summon', x, y, t0: G.time, life: 1.2 }); H.sfxAt('summon', x, y, 0.7);
+}
+/* Ce que rapporte la mort de e, tué par le camp ko (src : l'unité qui l'a abattu, si elle est connue) */
+function deathGifts(e, ko, src) {
+  const pl = G.pl[e.o], kp = G.pl[ko]; if (!pl || !kp || !isEnemy(e.o, ko)) return;
+  const d = e.k === 'u' ? U[e.t] : null;
+  if (d && pl.patron === 'odin' && !d.summon && !d.avatar && d.cls !== 'vill' && d.cls !== 'siege') {
+    pl.don = (pl.don || 0) + 1;
+    if (pl.don >= (pl.tech.gates ? DON.gates : DON.fallen)) { pl.don = 0; raiseGhost(e.o, e.x, e.y, DON.ghost); }
+  }
+  if (d && src && !src.dead && U[src.t] && U[src.t].raise && !(src.raiseT > G.time)) { src.raiseT = G.time + 1.2; raiseGhost(src.o, e.x, e.y, U[src.t].raise); }
+  if (kp.patron === 'nitro') {
+    const n = Math.round((d ? d.pop * DON.loot : e.built && !B[e.t].wall ? e.size * DON.lootB : 0) * (kp.tech.laundry ? DON.laundry : 1));
+    if (n) { kp.res.gold += n; kp.don = (kp.don || 0) + n; G.fx.push({ k: 'loot', x: e.x, y: e.y, n, o: ko, t0: G.time, life: 1.1 }); }
+  }
+}
+/* Arrivée (on) ou chute d'un avatar : annoncée à tous */
+function avatarFx(t, o, x, y, on) {
+  G.fx.push({ k: 'avatar', x, y, t, o, on: on ? 1 : 0, t0: G.time, life: on ? 2.6 : 1.6 }); if (G.me >= 0) avatarSay(t, o, x, y, on);
+}
+function avatarSay(t, o, x, y, on) {
+  const pl = G.pl[o], mine = o === G.me, ally = !mine && !isEnemy(o, G.me);
+  H.toast((mine || !pl ? '' : pl.name + ' : ') + U[t].name + (on ? ' descend dans la bataille !' : t === 'ara' ? ' est tombée.' : ' est tombé.'), on === (mine || ally) ? 'good' : 'warn', { x, y });
+  H.ping(x, y, on ? '#ffe08a' : '#ff8a7a'); H.sfx(on ? 'avatar' : 'collapse');
 }
 function calcDmg(acls, atk, t, bBonus) {
   const tcls = t.k === 'b' ? 'bld' : U[t.t].cls;
@@ -188,11 +276,11 @@ function splashAt(x, y, o, acls, atk, splash, src, except) {
 }
 function dealDamage(t, dmg, src, o) {
   if (t.dead || dmg <= 0) return;
-  if (t.k === 'u' && t.shield > G.time) dmg *= 0.4;
+  if (t.k === 'u' && t.shield > G.time) dmg *= 0.5;
   t.hp -= dmg; t.hitT = G.time;
   if (t.o === G.me && o !== G.me) alertAttacked(t);
   if (t.k === 'u' && src && !src.dead) retaliate(t, src);
-  if (t.hp <= 0) kill(t, o);
+  if (t.hp <= 0) kill(t, o, false, src);
 }
 function retaliate(u, src) {
   if (!isEnemy(u.o, src.o)) return;
@@ -221,7 +309,7 @@ function alertAttacked(t) {
   pl.alertT = G.time;
   H.toast(t.k === 'b' ? 'Un de vos bâtiments est attaqué !' : (U[t.t].cls === 'vill' ? 'Vos citoyens sont attaqués !' : 'Vos troupes sont attaquées !'), 'warn', { x: t.x, y: t.y, alert: true });
 }
-function kill(e, ko, silent) {
+function kill(e, ko, silent, src) {
   if (e.dead) return;
   e.dead = true; G.dirty = true; G.byId.delete(e.id);
   const pl = e.o >= 0 ? G.pl[e.o] : null;
@@ -231,6 +319,8 @@ function kill(e, ko, silent) {
       if (ko != null && ko >= 0 && G.pl[ko]) G.pl[ko].stats.kills++;
       G.fx.push({ k: 'corpse', x: e.x, y: e.y, t: e.t, o: e.o, face: e.face, skin: e.skin, t0: G.time, life: 5 });
       if (U[e.t].boom) blast(e.x, e.y - (U[e.t].fly ? 22 : 8)); else H.sfxAt('die', e.x, e.y, 0.5);
+      if (U[e.t].avatar) avatarFx(e.t, e.o, e.x, e.y, false);
+      if (U[e.t].crush) for (const k of [-1, 1]) { blast(e.x + k * 22, e.y - 14); splashAt(e.x, e.y, e.o, 'myth', 45, 3, null, null); }
     } else G.fx.push({ k: 'vanish', x: e.x, y: e.y - 10, t0: G.time, life: 0.8 });
     if (e.gt && e.gt.kind === 'ent') { const f = G.byId.get(e.gt.id); if (f && f.farmer === e.id) f.farmer = 0; }
   } else if (e.k === 'b') {
@@ -245,6 +335,7 @@ function kill(e, ko, silent) {
     H.onScorch(e); H.sfxAt('collapse', e.x, e.y, 1);
     if (e.o === G.me && !silent) H.toast(B[e.t].name + (B[e.t].f ? ' détruite' : ' détruit'), 'bad', { x: e.x, y: e.y });
   } else setFootprint(e, false);
+  if (!silent && ko != null && e.k !== 'r') deathGifts(e, ko, src);
 }
 function healAura(u, dt) {
   const h = U[u.t].heal;
@@ -399,9 +490,10 @@ function afterBuild(u, b) {
 /* ----- Bâtiments ----- */
 function updateBuilding(b, dt) {
   if (!b.built) return;
-  const d = B[b.t], pl = G.pl[b.o];
-  if (d.foi) pl.res.foi = Math.min(FOI_MAX, pl.res.foi + d.foi * foiMult(pl) * dt);
-  if (d.shoot) {
+  const d = B[b.t], pl = G.pl[b.o], dark = pl.dark > G.time; // éclipse : ni Foi ni tirs
+  if (pl.tech.stone && b.hp < b.mhp) b.hp = Math.min(b.mhp, b.hp + b.mhp * 0.005 * dt);
+  if (d.foi && !dark) pl.res.foi = Math.min(FOI_MAX, pl.res.foi + d.foi * foiMult(pl) * dt);
+  if (d.shoot && !dark) {
     b.cd -= dt;
     if (b.cd <= 0) {
       const t = findTargetFromBuilding(b, d.shoot.range * T);
@@ -433,7 +525,8 @@ function finishUnit(b, t) {
   const pl = G.pl[b.o]; const p = spawnPos(b);
   const u = makeUnit(t, b.o, p.x, p.y);
   pl.stats.trained++;
-  if (U[t].cls === 'myth') G.fx.push({ k: 'spawn', x: u.x, y: u.y, t0: G.time, life: 1 });
+  if (U[t].avatar) avatarFx(t, b.o, u.x, u.y, true);
+  else if (U[t].cls === 'myth') G.fx.push({ k: 'spawn', x: u.x, y: u.y, t0: G.time, life: 1 });
   if (b.o === G.me) H.sfx(U[t].cls === 'myth' ? 'summon' : 'train');
   const rp = b.rally;
   if (rp) {
@@ -501,6 +594,7 @@ function collideTiles(u) {
 
 /* ----- Projectiles ----- */
 const PROJ = { arrow: { sp: 420, sfx: 'arrow' }, fire: { sp: 280, sfx: 'fire' }, jav: { sp: 380, sfx: 'arrow' }, holy: { sp: 300, sfx: 'arrow' }, stone: { sp: 260, sfx: 'thud' },
+  axe: { sp: 330, sfx: 'arrow' }, rune: { sp: 300, sfx: 'arrow' }, pebble: { sp: 460, sfx: 'arrow' },
   bullet: { sp: 760, sfx: 'gun' }, grenade: { sp: 320, sfx: 'arrow' }, shell: { sp: 520, sfx: 'cannon' } };
 /* Projectile réellement tiré : un peuple peut avoir les siens */
 function projOf(o, kind) { const m = P[G.pl[o].patron].proj; return (m && m[kind]) || kind; }
@@ -530,22 +624,25 @@ function updateProjectiles(dt) {
 
 /* ----- Pouvoirs divins ----- */
 function canCast(pl, pid) { return !pl.defeated && unlocked(pl, GP[pid]) && hasTemple(pl) && pl.res.foi >= GP[pid].cost && (pl.cd[pid] || 0) <= G.time; }
-function castPower(o, pid, x, y) {
+/* ids : unités choisies, pour un pouvoir qui les déplace (Bifröst) */
+function castPower(o, pid, x, y, ids) {
   const pl = G.pl[o], gp = GP[pid];
   if (!canCast(pl, pid)) return false;
+  const warp = gp.kind === 'warp' ? warpPlan(pl, x, y, ids) : null;
+  if (gp.kind === 'warp' && !warp) return false;
   pl.res.foi -= gp.cost; pl.cd[pid] = G.time + gp.cd;
   const r = gp.r * T;
-  G.fx.push({ k: 'cast', x, y, r, color: gp.color, t0: G.time, life: 1.1 });
+  if (r) G.fx.push({ k: 'cast', x, y, r, color: gp.color, t0: G.time, life: 1.1 });
   if (pid === 'bolt') { for (let i = 0; i < 6; i++) G.timers.push({ at: G.time + 0.15 + i * 0.22, k: 'bolt', o, x, y, r }); }
   else if (pid === 'aegis') { unitsNear(x, y, r, v => { if (v.o === o) v.shield = G.time + 15; }); G.fx.push({ k: 'dome', x, y, r, t0: G.time, life: 1.4 }); H.sfxAt('aegis', x, y, 1, true); }
   else if (pid === 'frost') {
-    unitsNear(x, y, r, v => { if (isEnemy(o, v.o) && !G.pl[v.o].defeated) { v.frozen = G.time + 6; dealDamage(v, 25, null, o); } });
+    unitsNear(x, y, r, v => { if (isEnemy(o, v.o) && !G.pl[v.o].defeated) { v.frozen = G.time + 6; dealDamage(v, 40, null, o); } });
     G.fx.push({ k: 'frost', x, y, r, t0: G.time, life: 6 }); H.sfxAt('frost', x, y, 1, true);
   } else if (pid === 'einherjar') {
     const tx = clamp(Math.floor(x / T), 0, G.W - 1), ty = clamp(Math.floor(y / T), 0, G.H - 1);
     for (let i = 0; i < 4; i++) {
       const f = nearestFree(clamp(tx + (i % 2), 0, G.W - 1), clamp(ty + (i >> 1), 0, G.H - 1), 6) || [tx, ty];
-      const u = makeUnit('einherjar', o, f[0] * T + T / 2, f[1] * T + T / 2); u.expire = G.time + 40;
+      const u = makeUnit('einherjar', o, f[0] * T + T / 2, f[1] * T + T / 2); u.expire = G.time + 25;
       G.fx.push({ k: 'summon', x: u.x, y: u.y, t0: G.time, life: 1.2 });
     }
     H.sfxAt('summon', x, y, 1, true);
@@ -557,16 +654,48 @@ function castPower(o, pid, x, y) {
     for (let i = 0; i < 8; i++) G.timers.push({ at: G.time + 0.8 + i * 0.11, k: 'bomb', o, x: x + (i / 7 * 2 - 1) * r * 0.85, y: y + (i % 2 ? 0.38 : -0.38) * r });
     G.fx.push({ k: 'jet', x, y, r, t0: G.time, life: 2.4 }); H.sfxAt('jet', x, y, 1, true);
   } else if (pid === 'turbo') {
-    unitsNear(x, y, r, v => { if (v.o === o) v.turbo = G.time + 12; });
+    unitsNear(x, y, r, v => { if (v.o === o) v.turbo = G.time + 15; });
     G.fx.push({ k: 'turbo', x, y, r, t0: G.time, life: 1.2 }); H.sfxAt('turbo', x, y, 1, true);
+  } else if (pid === 'storm') { G.zones.push({ k: 'storm', o, x, y, r, until: G.time + 15, nt: G.time + 0.5 }); H.sfxAt('thunder', x, y, 1, true); }
+  else if (pid === 'bifrost') {
+    const c = centroid(warp.units);
+    for (const [px, py] of [[c.x, c.y], [x, y]]) G.fx.push({ k: 'bifrost', x: px, y: py, r, t0: G.time, life: 1.8 });
+    warp.units.forEach((u, i) => { const [tx, ty] = warp.tiles[i % warp.tiles.length]; clearTask(u); u.st = 'idle'; u.scanT = 0.3; u.shield = Math.max(u.shield, G.time + 6); u.x = u.lastX = tx * T + T / 2; u.y = u.lastY = ty * T + T / 2; });
+    unitsNear(x, y, r, v => { if (isEnemy(o, v.o) && !G.pl[v.o].defeated) v.frozen = Math.max(v.frozen, G.time + 4); });
+    H.sfxAt('bifrost', x, y, 1, true);
+  } else if (pid === 'eclipse') {
+    G.ecl = { t0: G.time, until: G.time + 18 }; pl.zenX = G.time + 18;
+    for (const p of G.pl) if (isEnemy(o, p.i)) p.dark = G.time + 18;
+    H.sfx('eclipse');
+  } else if (pid === 'airdrop') { // l'avion passe, puis chaque unité descend en parachute
+    ['tank', 'peltast', 'peltast', 'peltast'].forEach((t, i) => G.timers.push({ at: G.time + 0.7 + i * 0.22, k: 'chute', t, o, x: x + (i ? (i - 2) * 1.3 * T : 0), y: y + (i ? 1.1 * T : -0.5 * T) }));
+    G.fx.push({ k: 'cargo', x, y, r, t0: G.time, life: 3.4 }); H.sfxAt('jet', x, y, 1, true);
   }
   pl.stats.powers = (pl.stats.powers || 0) + 1;
   if (o !== G.me && G.me >= 0) { H.toast(pl.name + ' invoque ' + gp.name + ' !', 'warn', { x, y }); H.ping(x, y, gp.color); }
   return true;
 }
+/* Bifröst : unités transportées (celles de la sélection, sinon toute l'armée) et cases d'arrivée ; null si le lieu est inconnu ou l'armée absente */
+function warpPlan(pl, x, y, ids) {
+  const i = idx(clamp(Math.floor(x / T), 0, G.W - 1), clamp(Math.floor(y / T), 0, G.H - 1));
+  if (!(pl.i === G.me ? G.ex : teamView(pl.team).ex)[i]) return null;
+  const mine = G.units.filter(u => !u.dead && u.o === pl.i && u.t !== 'villager'), set = new Set(Array.isArray(ids) ? ids : []);
+  let units = mine.filter(u => set.has(u.id)); if (!units.length) units = mine;
+  units = units.slice(0, 30);
+  const tiles = units.length ? floodTiles(x, y, units.length) : [];
+  return tiles.length ? { units, tiles } : null;
+}
 function updateTimers() {
   if (!G.timers.length) return;
-  for (const tm of G.timers) { if (tm.at > G.time) continue; tm.done = true; if (tm.k === 'bolt') boltStrike(tm); else if (tm.k === 'bomb') bombHit(tm); }
+  for (const tm of G.timers) {
+    if (tm.at > G.time) continue; tm.done = true;
+    if (tm.k === 'bolt') boltStrike(tm); else if (tm.k === 'bomb') bombHit(tm);
+    else if (tm.k === 'chute') { G.fx.push({ k: 'chute', x: tm.x, y: tm.y, t: tm.t, o: tm.o, t0: G.time, life: 1.7 }); G.timers.push({ at: G.time + 1.7, k: 'drop', t: tm.t, o: tm.o, x: tm.x, y: tm.y }); }
+    else if (tm.k === 'drop' && !G.pl[tm.o].defeated) {
+      const f = nearestFree(clamp(Math.floor(tm.x / T), 0, G.W - 1), clamp(Math.floor(tm.y / T), 0, G.H - 1), 8);
+      if (f) { const u = makeUnit(tm.t, tm.o, f[0] * T + T / 2, f[1] * T + T / 2); u.scanT = 0; H.sfxAt('thud', u.x, u.y, 1); }
+    }
+  }
   G.timers = G.timers.filter(t => !t.done);
 }
 function boltStrike(tm) {
@@ -581,7 +710,7 @@ function boltStrike(tm) {
   }
   G.fx.push({ k: 'bolt', x: px, y: py, t0: G.time, life: 0.5, seed: Math.random() * 1000 });
   G.fx.push({ k: 'scorch', x: px, y: py, t0: G.time, life: 5 });
-  if (tgt) dealDamage(tgt, tgt.k === 'b' ? 35 : 70, null, tm.o);
+  if (tgt) dealDamage(tgt, tgt.k === 'b' ? 45 : 95, null, tm.o);
   unitsNear(px, py, 26, v => { if (v !== tgt && isEnemy(tm.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 25, null, tm.o); });
   addParts(px, py, 10, '#dff1ff', 18, 60, 0.4, 2.5, 0);
   H.sfxAt('thunder', px, py, 1, true);
@@ -590,13 +719,14 @@ function blast(x, y) { G.fx.push({ k: 'blast', x, y, t0: G.time, life: 0.7 }); a
 function bombHit(tm) {
   const r = 1.3 * T;
   blast(tm.x, tm.y); G.fx.push({ k: 'scorch', x: tm.x, y: tm.y, t0: G.time, life: 5 });
-  unitsNear(tm.x, tm.y, r, v => { if (isEnemy(tm.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 60, null, tm.o); });
-  for (const b of G.blds) if (!b.dead && isEnemy(tm.o, b.o) && distToRect(tm.x, tm.y, b.tx, b.ty, b.size) < r) dealDamage(b, 60, null, tm.o);
+  unitsNear(tm.x, tm.y, r, v => { if (isEnemy(tm.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 55, null, tm.o); });
+  for (const b of G.blds) if (!b.dead && isEnemy(tm.o, b.o) && distToRect(tm.x, tm.y, b.tx, b.ty, b.size) < r) dealDamage(b, 55, null, tm.o);
 }
-function updateZones() {
+function updateZones(dt) {
   if (!G.zones.length) return;
   for (const z of G.zones) {
     if (G.time >= z.until) { z.done = true; continue; }
+    if (z.k === 'storm') { stormStep(z, dt); continue; }
     if (G.time >= z.nt) {
       z.nt += 0.5;
       unitsNear(z.x, z.y, z.r, v => { if (isEnemy(z.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 7, null, z.o); });
@@ -605,6 +735,20 @@ function updateZones() {
     }
   }
   G.zones = G.zones.filter(z => !z.done);
+}
+/* Nuée d'orage : dérive vers l'ennemi le plus proche et foudroie ce qui passe dessous */
+function stormStep(z, dt) {
+  const under = []; let to = null, bd = (9 * T) ** 2;
+  unitsNear(z.x, z.y, 9 * T, v => {
+    if (!isEnemy(z.o, v.o) || G.pl[v.o].defeated) return;
+    const dd = (v.x - z.x) ** 2 + (v.y - z.y) ** 2; if (dd < z.r * z.r) under.push(v); if (dd < bd) { bd = dd; to = v; }
+  });
+  if (to) { const d = Math.sqrt(bd), s = Math.min(d, 1.8 * T * dt); if (d > 1) { z.x += (to.x - z.x) / d * s; z.y += (to.y - z.y) / d * s; } }
+  if (G.time < z.nt) return;
+  z.nt = G.time + 0.4;
+  let t = under.length ? under[Math.floor(Math.random() * under.length)] : null;
+  if (!t) t = G.blds.find(b => !b.dead && !B[b.t].wall && isEnemy(z.o, b.o) && distToRect(z.x, z.y, b.tx, b.ty, b.size) < z.r);
+  if (t) { spark(t.x, t.y); dealDamage(t, 30, null, z.o); }
 }
 
 /* ----- Effets ----- */

@@ -222,13 +222,15 @@ function startPower(pid) {
   UI.mode = 'power'; UI.powerId = pid;
   const p = (!UI.touch && UI.mouseW) ? UI.mouseW : viewCenterW();
   UI.ptarget = { x: p.x, y: p.y };
-  showConfirm(UI.touch ? gp.name + ' : touchez la zone visée' : gp.name + ' : cliquez sur la zone visée', UI.touch ? 'Invoquer' : null);
+  const n = gp.kind === 'warp' ? selUnits().filter(u => u.t !== 'villager').length : 0;
+  showConfirm(gp.name + ' : ' + (gp.kind === 'global' ? (UI.touch ? 'agit sur toute la carte' : 'cliquez pour l’invoquer sur toute la carte')
+    : (gp.kind === 'warp' ? (n ? Math.min(30, n) + (n > 1 ? ' soldats choisis' : ' soldat choisi') : 'toute l’armée (30 au plus)') + ', ' : '') + (UI.touch ? 'touchez' : 'cliquez sur') + (gp.kind === 'warp' ? ' l’arrivée' : ' la zone visée')), UI.touch ? 'Invoquer' : null);
   refreshPanels(true);
 }
 function confirmPower() {
   if (!UI.ptarget) return;
-  if (ACT.power(UI.powerId, UI.ptarget.x, UI.ptarget.y)) { sfx('cast'); cancelMode(); }
-  else { toast('Pouvoir indisponible pour le moment.', 'warn'); sfx('err'); }
+  if (ACT.power(UI.powerId, UI.ptarget.x, UI.ptarget.y, selUnits())) { sfx('cast'); cancelMode(); }
+  else { toast(GP[UI.powerId].kind === 'warp' && !exploredAt(UI.ptarget.x, UI.ptarget.y) ? 'Bifröst ne mène qu’aux lieux déjà explorés.' : GP[UI.powerId].kind === 'warp' ? 'Aucun soldat à transporter, ou aucune place à l’arrivée.' : 'Pouvoir indisponible pour le moment.', 'warn'); sfx('err'); }
 }
 function setBoxMode(on) { UI.boxMode = on; $('q-box').setAttribute('aria-pressed', on ? 'true' : 'false'); }
 
@@ -243,6 +245,7 @@ function doAction(a) {
       const cost = k === 'train' ? U[v].cost : R[v].cost;
       const r = ACT.queue(b, k === 'train' ? 'u' : 'r', v);
       if (r === 'age') ageToast(k === 'train' ? U[v] : R[v]);
+      else if (r === 'one') { toast('Votre dieu est déjà descendu : un seul avatar à la fois.', 'warn'); sfx('err'); }
       else if (r === 'cost') { toast(missingText(cost), 'warn'); sfx('err'); }
       else if (r === 'full') { toast('File de production pleine.', 'warn'); sfx('err'); }
       else if (r === 'ok') sfx('click');
@@ -348,7 +351,7 @@ function updateSelPanel() {
       if (e.t === 'villager') {
         s = e.st === 'gather' ? ('Récolte : ' + RES_SHORT[e.lastType || 'food'] + (e.carry.amt > 0 ? ' (' + Math.floor(e.carry.amt) + '/' + CARRY + ')' : '')) : STATE_TXT[e.st];
       } else {
-        s = 'Attaque ' + Math.round(atkOf(e) * 10) / 10 + ' · Armure ' + armorOf(e) + (d.proj ? ' · Portée ' + d.range : '') + ' · ' + STATE_TXT[e.st];
+        s = 'Attaque ' + Math.round(atkOf(e) * 10) / 10 + ' · Armure ' + armorOf(e) + (isFar(d) ? ' · Portée ' + d.range : '') + ' · ' + STATE_TXT[e.st];
         if (d.summon) s += ' · disparaît dans ' + Math.max(0, Math.ceil(e.expire - G.time)) + ' s';
       }
       if (e.frozen > G.time) s += ' · gelé';
@@ -357,7 +360,7 @@ function updateSelPanel() {
       if (!e.built) s = 'En construction : ' + Math.floor(e.prog * 100) + ' %';
       else {
         const parts = [];
-        if (d.pop) parts.push('+' + d.pop + ' population');
+        if (d.pop) parts.push('+' + popOf(G.pl[e.o], e.t) + ' population');
         if (d.foi && e.o >= 0) parts.push('+' + (d.foi * foiMult(G.pl[e.o]) * 60).toFixed(0) + ' Foi par minute');
         if (d.shoot) parts.push('Tir ' + (d.shoot.atk + (G.pl[e.o].tech.walls ? 3 : 0)) + ', portée ' + d.shoot.range);
         if (d.market && e.o === G.me) parts.push('Cours : ' + TRADE.res.map(k => RES_SHORT[k] + ' ' + tradePrice(G.pl[G.me], k, false) + '/' + tradePrice(G.pl[G.me], k, true) + ' or').join(', '));
@@ -383,7 +386,7 @@ function buildCmdPanel() {
   const el = $('cmdp'); const units = selUnits(); const pl = G.pl[G.me]; const sty = myStyle(); let h = '';
   if (units.length) {
     if (units.some(u => u.t === 'villager')) {
-      for (const t of BUILD_LIST) { const lk = !unlocked(pl, B[t]); h += cmdBtn('build:' + t, bldIcon(t, sty, pl.color), B[t].name, B[t].cost, B[t].name + ' — ' + B[t].desc + (lk ? lockTip(B[t]) : ''), (lk ? 'lock ' : '') + (UI.mode === 'place' && UI.placeType === t ? 'on' : ''), lk ? ageBadge(B[t]) : ''); }
+      for (const t of BUILD_LIST) { const lk = !unlocked(pl, B[t]); h += cmdBtn('build:' + t, bldIcon(t, sty, pl.color), B[t].name, B[t].cost, B[t].name + ' — ' + (t === 'house' ? '+' + popOf(pl, t) + ' de population.' : B[t].desc) + (lk ? lockTip(B[t]) : ''), (lk ? 'lock ' : '') + (UI.mode === 'place' && UI.placeType === t ? 'on' : ''), lk ? ageBadge(B[t]) : ''); }
     }
     if (units.some(u => u.t !== 'villager')) h += cmdBtn('amove', glyphIcon('amove'), 'Attaquer', null, 'Attaque-déplacement : vos unités combattent tout ennemi rencontré en chemin.', UI.mode === 'amove' ? 'on' : '');
     h += cmdBtn('stop', glyphIcon('stop'), 'Stop', null, 'Arrêter l’action en cours.');
@@ -391,12 +394,13 @@ function buildCmdPanel() {
     const b = selBld();
     if (b) {
       if (b.built) {
-        for (const t of trainable(b)) { const lk = !unlocked(pl, U[t]), lo = unitLook(t, pl.patron); h += cmdBtn('train:' + t, unitIcon(t, pl.color, sty), lo.name, U[t].cost, lo.name + ' — ' + lo.desc + ' (' + U[t].time + ' s, population ' + U[t].pop + ')' + (lk ? lockTip(U[t]) : ''), lk ? 'lock' : '', lk ? ageBadge(U[t]) : ''); }
-        for (const r of (B[b.t].research || [])) {
+        for (const t of trainable(b)) { const lk = !unlocked(pl, U[t]), lo = unitLook(t, pl.patron); h += cmdBtn('train:' + t, unitIcon(t, pl.color, sty), U[t].avatar ? 'Avatar' : lo.name, U[t].cost, lo.name + ' — ' + lo.desc + ' (' + U[t].time + ' s, population ' + U[t].pop + ')' + (lk ? lockTip(U[t]) : ''), (lk ? 'lock' : '') + (U[t].avatar ? ' ageup' : ''), lk ? ageBadge(U[t]) : ''); }
+        for (const r of researchList(b)) {
           if (pl.tech[r]) continue;
           const queued = G.blds.some(x => !x.dead && x.o === G.me && x.q.some(it => it.k === 'r' && it.id === r));
           if (queued) continue;
           if (R[r].ageUp && R[r].ageUp !== ageOf(pl) + 1) continue; // seul le prochain âge est proposé
+          if (R[r].req && !pl.tech[R[r].req]) continue;
           const lk = !unlocked(pl, R[r]);
           h += cmdBtn('res:' + r, glyphIcon(R[r].icon), R[r].ageUp ? 'Âge ' + AGES[R[r].ageUp].short : R[r].name, R[r].cost, R[r].name + ' — ' + R[r].desc + ' (' + R[r].time + ' s)' + (lk ? lockTip(R[r]) : ''), (lk ? 'lock' : '') + (R[r].ageUp ? ' ageup' : ''), lk ? ageBadge(R[r]) : '');
         }
@@ -420,6 +424,7 @@ function updateCmdPanel() {
     let ok = afford(pl, JSON.parse(c));
     const a = btn.dataset.a;
     if (a === 'build:temple' && countB(G.me, 'temple') >= B.temple.max) ok = false;
+    if (a.startsWith('train:') && U[a.slice(6)].avatar && avatarBusy(G.me)) ok = false;
     btn.classList.toggle('na', !ok);
     if (a.startsWith('train:')) {
       const b = selBld(); const n = b ? b.q.filter(it => it.k === 'u' && it.id === a.slice(6)).length : 0;
@@ -448,6 +453,23 @@ function updatePowers() {
     btn.classList.toggle('on', UI.mode === 'power' && UI.powerId === pid);
   }
 }
+/* Pastille du Don : où en est la mécanique propre au dieu */
+function donState(pl) {
+  const n = Math.floor(pl.don || 0);
+  if (pl.patron === 'zeus') return { t: n + '/' + DON.hits, f: n / DON.hits };
+  if (pl.patron === 'odin') { const m = pl.tech.gates ? DON.gates : DON.fallen; return { t: n + '/' + m, f: n / m }; }
+  if (pl.patron === 'ra') { const z = zenithOf(pl); return { t: z.on ? 'Zénith' : Math.ceil(z.left) + ' s', f: z.on ? 1 : 1 - z.left / DON.zenP, on: z.on }; }
+  return { t: '+' + n, f: 0 };
+}
+const DON_ICON = { zeus: 'bolt', odin: 'einherjar', ra: 'sun', nitro: 'gold' };
+function buildDon() {
+  const d = P[G.pl[G.me].patron].don, el = $('don');
+  el.title = d.name + ' — ' + d.desc; el.setAttribute('aria-label', d.name); el.innerHTML = '<img src="' + glyphIcon(DON_ICON[G.pl[G.me].patron]) + '" alt=""><span id="don-t"></span>'; UI.donKey = '';
+}
+function updateDon() {
+  const s = donState(G.pl[G.me]), k = s.t + '|' + (s.on ? 1 : 0); if (k === UI.donKey) return; UI.donKey = k;
+  $('don-t').textContent = s.t; const el = $('don'); el.style.setProperty('--p', (clamp(s.f, 0, 1) * 100).toFixed(0) + '%'); el.classList.toggle('on', !!s.on);
+}
 function syncBars() {
   const t = $('top').offsetHeight, b = $('bottom').offsetHeight;
   if (t !== UI.topH || b !== UI.botH) { UI.topH = t; UI.botH = b; document.documentElement.style.setProperty('--topH', t + 'px'); document.documentElement.style.setProperty('--botH', b + 'px'); }
@@ -471,14 +493,15 @@ function hudUpdate() {
     el.querySelector('b').textContent = AGES[ag].short; el.classList.toggle('up', up >= 0); el.style.setProperty('--p', (up >= 0 ? up * 100 : 0).toFixed(0) + '%');
     el.title = AGES[ag].name + (up >= 0 ? ' — passage à l’' + AGES[ag + 1].name + ' : ' + Math.floor(up * 100) + ' %' : ag < AGES.length - 1 ? ' — passez à l’âge suivant depuis la Cité' : '');
   }
-  updatePowers();
+  updatePowers(); updateDon();
   if (UI.mode) updateConfirm();
   // conseils de départ
   if (!G.over && UI.hintsOn) {
     const H0 = [[2, UI.touch ? 'Touchez un citoyen, puis un buisson, un arbre ou la mine d’or pour récolter.' : 'Clic gauche pour choisir une unité, clic droit pour lui donner un ordre.'],
       [22, 'Formez des citoyens à la Cité et bâtissez des maisons pour loger votre peuple.'],
       [80, 'La Caserne forme l’armée. À la Cité, passez à l’Âge des Cités pour débloquer le Temple et les pouvoirs divins.'],
-      [160, 'Hoplite bat cavalier, cavalier bat archer, archer bat hoplite.']];
+      [160, (([a, b, c]) => a + ' bat ' + b + ', ' + b + ' bat ' + c + ', ' + c + ' bat ' + a + '.')(['hoplite', 'cavalier', 'archer'].map(t => unitLook(t, pl.patron).name))],
+      [230, P[pl.patron].don.name + ' : ' + P[pl.patron].don.desc]];
     while (G.hints < H0.length && G.time >= H0[G.hints][0]) { toast(H0[G.hints][1], 'info'); G.hints++; }
   }
 }
@@ -677,7 +700,7 @@ function showScreen(id) { for (const s of ['menu', 'pause', 'end', 'help']) { co
 function enterGame() {
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('help').hidden = true; $('hud').hidden = false;
   UI.mode = null; UI.box = null; UI.pings = []; MARKS.length = 0; $('confirm').hidden = true; setBoxMode(false);
-  layout(); buildPowers(); refreshPanels(true);
+  layout(); buildPowers(); buildDon(); refreshPanels(true);
   G.paused = false;
   $('b-speed').hidden = !!G.mp; $('b-chat').hidden = !G.mp; $('chatbar').hidden = true;
   try { UI.hintsOn = !localStorage.getItem('mythomachie.hints'); localStorage.setItem('mythomachie.hints', '1'); } catch (_) { UI.hintsOn = true; }
@@ -739,9 +762,10 @@ function renderGods() {
   for (const pid of PATRONS) {
     const p = P[pid];
     h += '<button class="god" data-god="' + pid + '" aria-pressed="' + (MENU.patron === pid) + '"><canvas width="144" height="144" aria-hidden="true"></canvas><span class="gn">' + p.name + '</span><span class="gr">' + p.realm + ' · ' + p.people + '</span>' +
-      '<span class="gl"><b>' + (p.myth2 ? 'Créatures' : 'Créature') + '</b> ' + mythsOf({ patron: pid }).map(t => U[t].name).join(' · ') + '</span><span class="gl"><b>Pouvoirs</b> ' + p.powers.map(x => GP[x].name + (GP[x].age ? ' (âge ' + AGES[GP[x].age].short + ')' : '')).join(' · ') + '</span><span class="gl"><b>Bienfait</b> ' + p.bonus + '</span></button>';
+      '<span class="gw">« ' + p.way + ' »</span><span class="gl gd"><b>Don</b> <em>' + p.don.name + '</em> : ' + p.don.desc + ' ' + p.bonus + '</span>' +
+      [[1, mythsOf({ patron: pid }).map(t => U[t].name)], [2, [U[p.elite].name, R[p.dogma].name]], [3, [U[p.avatar].name]]].map(([a, l]) => '<span class="gl"><b>Âge ' + AGES[a].short + '</b> ' + l.concat(GP[p.powers[a - 1]].name).join(' · ') + '</span>').join('') + '</button>';
   }
-  el.innerHTML = h;
+  el.innerHTML = h.replace(/(\d) (%|s\b|PV)/g, '$1\u00a0$2');
   for (const b of el.querySelectorAll('.god')) { const c = b.querySelector('canvas').getContext('2d'); c.scale(2, 2); drawEmblem(c, b.dataset.god, 72); }
 }
 function syncMenu() {
@@ -788,6 +812,7 @@ function initUI() {
   try { const m = JSON.parse(localStorage.getItem('mythomachie.menu') || 'null'); if (m) for (const k in MENU) if (m[k] != null) MENU[k] = m[k]; } catch (_) { }
   if (!P[MENU.patron]) MENU.patron = 'zeus';
   renderGods(); syncMenu(); initSky(); refreshContinue();
+  $('help-gods').innerHTML = PATRONS.map(g => { const p = P[g]; return '<li><b>' + p.name + ' — ' + p.way.toLowerCase() + '</b><br>' + ['<b>' + p.don.name + '.</b> ' + p.don.desc + ' ' + p.bonus].concat([p.elite, p.avatar].map(t => '<b>' + U[t].name + '.</b> ' + U[t].desc)).join('<br>') + '</li>'; }).join('').replace(/(\d) (%|s\b|PV)/g, '$1\u00a0$2');
   $('gods').addEventListener('click', e => { const b = e.target.closest('.god'); if (!b) return; MENU.patron = b.dataset.god; syncMenu(); audioUnlock(); sfx('click'); });
   for (const seg of document.querySelectorAll('.seg[data-opt]')) seg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const k = seg.dataset.opt;
@@ -813,6 +838,7 @@ function initUI() {
   $('confirm-ok').addEventListener('click', () => { if (UI.mode === 'place') confirmPlace(false); else if (UI.mode === 'power') confirmPower(); });
   $('confirm-no').addEventListener('click', cancelMode);
   $('q-idle').addEventListener('click', idleNext);
+  $('don').addEventListener('click', () => { const p = P[G.pl[G.me].patron]; toast(p.don.name + ' : ' + p.don.desc, 'info'); sfx('click'); });
   $('q-army').addEventListener('click', selectArmy);
   $('q-box').addEventListener('click', () => { setBoxMode(!UI.boxMode); if (UI.boxMode) toast('Glissez le doigt pour entourer vos unités.', 'info'); });
   const panelClick = e => { const b = e.target.closest('[data-a]'); if (!b) return; hideTip(); audioUnlock(); doAction(b.dataset.a); };

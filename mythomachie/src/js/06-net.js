@@ -1,12 +1,12 @@
 /* ===== Jeu en ligne : ordres validés et états par joueur (serveur), application des états (navigateur) =====
    Code sans DOM, partagé par la page, le serveur (server/server.js) et les tests. */
-const NET_VERSION = 3; // à augmenter quand une page plus ancienne ne peut plus suivre une partie (nouvelle unité, nouveau bâtiment…)
+const NET_VERSION = 4; // à augmenter quand une page plus ancienne ne peut plus suivre une partie (nouvelle unité, nouveau bâtiment…)
 const NET_UT = Object.keys(U), NET_BT = Object.keys(B), NET_ST = ['idle', 'move', 'attack', 'gather', 'build'], NET_RT = [null, 'food', 'wood', 'gold'];
-const NET_PK = ['arrow', 'fire', 'jav', 'holy', 'stone', 'bullet', 'grenade', 'shell'];
-const NET_FX = ['bolt', 'scorch', 'cast', 'dome', 'frost', 'bless', 'summon', 'spawn', 'vanish', 'boom', 'rubble', 'corpse', 'jet', 'turbo', 'blast'];
-const NET_FX_ALL = ['cast', 'bolt', 'frost', 'dome', 'bless', 'summon', 'jet', 'turbo']; // pouvoirs : vus de tous, même hors de vue
-const NET_FX_R = ['cast', 'frost', 'dome', 'bless', 'jet', 'turbo']; // effets transmis avec leur rayon
-const NET_FX_LIFE = { bolt: 0.5, scorch: 5, cast: 1.1, dome: 1.4, frost: 6, bless: 1.6, summon: 1.2, spawn: 1, vanish: 0.8, boom: 0.5, rubble: 8, corpse: 5, jet: 2.4, turbo: 1.2, blast: 0.7 };
+const NET_PK = ['arrow', 'fire', 'jav', 'holy', 'stone', 'bullet', 'grenade', 'shell', 'axe', 'rune', 'pebble'], NET_ZK = ['sun', 'storm'];
+const NET_FX = ['bolt', 'scorch', 'cast', 'dome', 'frost', 'bless', 'summon', 'spawn', 'vanish', 'boom', 'rubble', 'corpse', 'jet', 'turbo', 'blast', 'arc', 'ray', 'spark', 'loot', 'avatar', 'bifrost', 'cargo', 'chute'];
+const NET_FX_ALL = ['cast', 'bolt', 'frost', 'dome', 'bless', 'jet', 'turbo', 'avatar', 'bifrost', 'cargo']; // pouvoirs : vus de tous, même hors de vue
+const NET_FX_R = ['cast', 'frost', 'dome', 'bless', 'jet', 'turbo', 'bifrost', 'cargo']; // effets transmis avec leur rayon
+const NET_FX_LIFE = { bolt: 0.5, scorch: 5, cast: 1.1, dome: 1.4, frost: 6, bless: 1.6, summon: 1.2, spawn: 1, vanish: 0.8, boom: 0.5, rubble: 8, corpse: 5, jet: 2.4, turbo: 1.2, blast: 0.7, arc: 0.28, ray: 0.5, spark: 0.4, loot: 1.1, avatar: 2.6, bifrost: 1.8, cargo: 3.4, chute: 1.7 };
 function netIndex(a) { const m = {}; a.forEach((v, i) => { m[v] = i; }); return m; }
 const NET_UTI = netIndex(NET_UT), NET_BTI = netIndex(NET_BT), NET_STI = netIndex(NET_ST), NET_FXI = netIndex(NET_FX);
 
@@ -61,11 +61,11 @@ function applyCmd(o, c) {
     case 'trade': return trade(pl, c[1], !!c[2]) === 'ok';
     case 'give': return sendRes(pl, c[1], c[2]) === 'ok';
     case 'train': { const b = ownB(c[1]); if (b && b.built && trainList(b).includes(c[2])) enqueue(b, 'u', c[2]); return true; }
-    case 'research': { const b = ownB(c[1]); if (b && b.built && (B[b.t].research || []).includes(c[2])) enqueue(b, 'r', c[2]); return true; }
+    case 'research': { const b = ownB(c[1]); if (b && b.built && researchList(b).includes(c[2])) enqueue(b, 'r', c[2]); return true; }
     case 'unq': { const b = ownB(c[1]); if (b) dequeue(b, c[2] | 0); return true; }
     case 'rally': { const b = ownB(c[1]); if (b) b.rally = { x: clamp(num(c[2]), 0, G.W * T), y: clamp(num(c[3]), 0, G.H * T), spec: netSpec(c[4]) }; return true; }
     case 'demolish': { const b = ownB(c[1]); if (b) { if (!b.built) refund(pl, B[b.t].cost, b.prog < 0.05 ? 1 : 0.5); kill(b, null, true); } return true; }
-    case 'power': if (P[pl.patron].powers.includes(c[1])) return castPower(o, c[1], num(c[2]), num(c[3])); return false;
+    case 'power': if (P[pl.patron].powers.includes(c[1])) return castPower(o, c[1], num(c[2]), num(c[3]), Array.isArray(c[4]) ? c[4].slice(0, 200) : null); return false;
     case 'resign': defeatPlayer(pl); return true;
   }
   return false;
@@ -124,11 +124,15 @@ function netSnapshot(slot, view) {
   for (const f of G.fx) {
     if (view.fx.has(f) || NET_FXI[f.k] == null) continue; // déjà traité (l'heure ne suffit pas : un pouvoir peut partir au même instant qu'un état)
     view.fx.add(f);
-    if (!NET_FX_ALL.includes(f.k) && !seen(f.x, f.y)) continue;
+    if (f.k === 'loot' ? f.o !== slot : !NET_FX_ALL.includes(f.k) && !seen(f.x, f.y)) continue;
     const e = [NET_FXI[f.k], Math.round(f.x), Math.round(f.y)];
     if (NET_FX_R.includes(f.k)) e.push(Math.round(f.r));
     if (f.k === 'cast') e.push(f.color);
-    if (f.k === 'bolt') e.push(+f.seed.toFixed(2));
+    if (f.k === 'bolt' || f.k === 'spark') e.push(+f.seed.toFixed(2));
+    if (f.k === 'arc' || f.k === 'ray') e.push(Math.round(f.x2), Math.round(f.y2));
+    if (f.k === 'loot') e.push(f.n);
+    if (f.k === 'avatar') e.push(NET_UTI[f.t], f.o, f.on);
+    if (f.k === 'chute') e.push(NET_UTI[f.t], f.o);
     if (f.k === 'rubble') e.push(f.size);
     if (f.k === 'corpse') e.push(NET_UTI[f.t], f.o, f.face, Math.max(0, SKINS.indexOf(f.skin)));
     out.fx.push(e);
@@ -137,13 +141,14 @@ function netSnapshot(slot, view) {
     if (p.dead || p.t0 <= view.lastT || (!seen(p.x, p.y) && !seen(p.tx, p.ty))) continue;
     out.pj.push([Math.round(p.x), Math.round(p.y), p.tid, Math.round(p.tx), Math.round(p.ty), Math.max(0, NET_PK.indexOf(p.kind)), p.sp]);
   }
-  out.z = G.zones.map(z => [Math.round(z.x), Math.round(z.y), Math.round(z.r), +z.until.toFixed(1)]);
+  out.z = G.zones.map(z => [Math.round(z.x), Math.round(z.y), Math.round(z.r), +z.until.toFixed(1), Math.max(0, NET_ZK.indexOf(z.k))]);
   out.p = [Math.floor(pl.res.food), Math.floor(pl.res.wood), Math.floor(pl.res.gold), Math.floor(pl.res.foi), pl.popUsed, pl.popCap];
-  out.tech = Object.keys(pl.tech); out.cd = pl.cd; out.mk = TRADE.res.map(k => pl.mkt[k]);
+  out.tech = Object.keys(pl.tech); out.cd = pl.cd; out.dn = [Math.floor(pl.don || 0), +(pl.zenX || 0).toFixed(1)]; out.zn = G.pl.map(p => p.zen ? 1 : 0); out.mk = TRADE.res.map(k => pl.mkt[k]);
   const gf = G.gifts.filter(g => g.to === slot && g.i > view.gift); if (gf.length) out.gf = gf.map(g => [g.from, g.k, g.n]);
   view.gift = G.giftN;
   out.d = G.pl.map(p => p.defeated ? 1 : 0);
   out.ag = G.pl.map(p => ageOf(p));
+  if (G.ecl && G.ecl.until > G.time) out.ec = [+G.ecl.t0.toFixed(1), +G.ecl.until.toFixed(1)];
   if (G.over) { out.over = 1; out.win = G.winTeam; }
   view.lastT = G.time;
   return out;
@@ -181,7 +186,7 @@ function netUnit(r) {
   if (Math.abs(u.x - x) + Math.abs(u.y - y) > 3 * T) { u.x = x; u.y = y; }
   u.hp = hp; u.mhp = mhp; u.st = NET_ST[st] || 'idle'; u.face = face;
   u.netMoving = !!(fl & 1);
-  if ((fl & 2) && !u.netAtk) { u.atkAnim = 0.3; if (!U[t].proj) H.sfxAt(U[t].cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8); }
+  if ((fl & 2) && !u.netAtk) { u.atkAnim = 0.3; if (!isFar(U[t])) H.sfxAt(U[t].cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8); }
   u.netAtk = !!(fl & 2);
   u.sub = (fl & 4) ? 'work' : (fl & 64) ? 'drop' : null;
   u.frozen = (fl & 8) ? G.time + 1 : 0; u.shield = (fl & 16) ? G.time + 1 : 0; u.buff = (fl & 32) ? G.time + 1 : 0; u.turbo = (fl & 128) ? G.time + 1 : 0;
@@ -219,10 +224,17 @@ function netFx(f) {
   if (k === 'frost') H.sfxAt('frost', e.x, e.y, 1, true);
   if (k === 'bless') H.sfxAt('heal', e.x, e.y, 1, true);
   if (k === 'dome') H.sfxAt('aegis', e.x, e.y, 1, true);
-  if (k === 'summon') H.sfxAt('summon', e.x, e.y, 1, true);
+  if (k === 'summon') H.sfxAt('summon', e.x, e.y, 0.7);
   if (k === 'jet') H.sfxAt('jet', e.x, e.y, 1, true);
   if (k === 'turbo') H.sfxAt('turbo', e.x, e.y, 1, true);
   if (k === 'blast') { H.sfxAt('blast', e.x, e.y, 1); addParts(e.x, e.y, 12, '#5d5850', 28, 70, 0.9, 3.4, -14); }
+  if (k === 'arc' || k === 'ray') { e.x2 = f[3]; e.y2 = f[4]; H.sfxAt(k === 'arc' ? 'zap' : 'ray', e.x2, e.y2, 0.6); }
+  if (k === 'spark') { e.seed = f[3]; H.sfxAt('zap', e.x, e.y, 1); addParts(e.x, e.y, 8, '#dff1ff', 16, 55, 0.4, 2.4, 0); }
+  if (k === 'loot') { e.n = f[3]; e.o = G.me; }
+  if (k === 'avatar') { e.t = NET_UT[f[3]]; e.o = f[4]; e.on = f[5]; if (!e.on) e.life = 1.6; avatarSay(e.t, e.o, e.x, e.y, !!e.on); }
+  if (k === 'chute') { e.t = NET_UT[f[3]]; e.o = f[4]; }
+  if (k === 'cargo') H.sfxAt('jet', e.x, e.y, 1, true);
+  if (k === 'bifrost') H.sfxAt('bifrost', e.x, e.y, 1, true);
   if (k === 'boom') addParts(e.x, e.y, 6, '#ffb347', 14, 40, 0.5, 3, 0);
   G.fx.push(e);
 }
@@ -237,6 +249,9 @@ function netClientSnap(s) {
     const t = {}; for (const k of s.tech) t[k] = true; me.tech = t;
   }
   if (s.cd) me.cd = s.cd;
+  if (s.dn) { me.don = s.dn[0]; me.zenX = s.dn[1]; }
+  if (s.zn) s.zn.forEach((v, i) => { const p = G.pl[i]; if (!p) return; if (v && !p.zen && i === G.me && !G.netFirst) H.sfx('zenith'); p.zen = !!v; });
+  if (s.ec && !(G.ecl && G.ecl.until === s.ec[1])) { G.ecl = { t0: s.ec[0], until: s.ec[1] }; if (!G.netFirst) H.sfx('eclipse'); }
   for (const [from, k, n] of s.gf || []) { // dons reçus : cumulés, puis annoncés en une fois (netClientFrame)
     let g = G.gifts.find(x => x.from === from && x.k === k); if (!g) G.gifts.push(g = { from, k, n: 0 });
     g.n += n; g.t = G.time;
@@ -255,7 +270,7 @@ function netClientSnap(s) {
     G.proj.push({ x: p[0], y: p[1], sx: p[0], sy: p[1], tid: p[2], tx: p[3], ty: p[4], kind, sp: p[6], d0: Math.max(1, Math.hypot(p[3] - p[0], p[4] - p[1])), dead: false });
     H.sfxAt(PROJ[kind].sfx, p[0], p[1], 0.7);
   }
-  G.zones = (s.z || []).map(z => ({ k: 'sun', x: z[0], y: z[1], r: z[2], until: z[3], o: -1 }));
+  G.zones = (s.z || []).map(z => ({ k: NET_ZK[z[4]] || 'sun', x: z[0], y: z[1], r: z[2], until: z[3], o: -1 }));
   if (s.over && !G.over) { G.over = true; G.winTeam = s.win; G.endT = G.time; G.revealAll = true; H.onEnd(G.winTeam); }
   G.netFirst = false; G.dirty = true;
 }

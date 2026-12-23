@@ -66,7 +66,9 @@ button.toast { cursor: pointer; text-decoration: underline dotted rgba(255,255,2
 .qb[aria-pressed="true"] { background: rgba(217,181,82,.32); border-color: var(--gold-hi); }
 .qb.alert { border-color: var(--warn); }
 .badge { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--warn); color: #241a05; font: 700 12px/20px var(--f-body); }
-#powers { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+#powers { display: flex; flex-direction: column; gap: 10px; }
+.don { --p: 0%; width: 58px; padding: 4px 2px 3px; border-radius: 12px; border: 1px solid rgba(217,181,82,.7); background: linear-gradient(90deg, rgba(217,181,82,.4) var(--p), rgba(10,14,36,.86) var(--p)); display: flex; flex-direction: column; align-items: center; gap: 1px; font: 700 11px/1.1 var(--f-body); font-variant-numeric: tabular-nums; color: var(--marble); }
+.don img { width: 22px; height: 22px; } .don.on { border-color: #fff; box-shadow: 0 0 16px rgba(255,205,80,.75); }
 .pw { --cd: 0; position: relative; width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 2px solid var(--gold); background: radial-gradient(circle at 50% 35%, #2c378a, #10153a); display: grid; place-items: center; box-shadow: 0 4px 16px rgba(0,0,0,.45); overflow: hidden; }
 .pw img { width: 34px; height: 34px; position: relative; z-index: 1; }
 .pw::after { content: ""; position: absolute; inset: 0; background: conic-gradient(rgba(5,7,20,.8) calc(var(--cd) * 360deg), transparent 0); z-index: 2; }
@@ -163,7 +165,8 @@ h2 { margin: 0 0 12px; font: 600 14px var(--f-body); letter-spacing: .22em; text
 .god canvas { width: 72px; height: 72px; }
 .god .gn { font: 600 26px/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; }
 .god .gr { color: var(--gold); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; }
-.god .gl { color: #d3d7ee; font-size: 13px; line-height: 1.35; } .god .gl b { color: var(--mist); font-weight: 600; margin-right: 4px; }
+.god .gw { font: italic 15px/1.25 var(--f-display); color: var(--gold-hi); }
+.god .gl { color: #d3d7ee; font-size: 13px; line-height: 1.35; } .god .gl b { color: var(--mist); font-weight: 600; margin-right: 4px; } .god .gl em { color: var(--marble); font-style: normal; font-weight: 600; }
 .god[aria-pressed="true"] { border-color: var(--gold-hi); box-shadow: 0 0 0 1px var(--gold-hi), 0 10px 34px rgba(217,181,82,.24); transform: translateY(-2px); }
 .opts { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; }
 .opt { display: flex; flex-direction: column; gap: 6px; align-items: center; }
@@ -209,14 +212,14 @@ th:first-child, td:first-child { text-align: left; }
 th { color: var(--mist); font-weight: 600; font-size: 12px; }
 td small { color: var(--mist); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
-.help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.help-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .help-grid .wide { grid-column: 1 / -1; }
 .cycle { margin: 0; text-align: center; font: 600 15px var(--f-display); letter-spacing: .04em; color: var(--gold-hi); }
 
 @media (max-width: 760px) {
   .gods { grid-template-columns: 1fr; }
   .god { display: grid; grid-template-columns: 56px 1fr; column-gap: 12px; row-gap: 2px; text-align: left; align-items: center; padding: 12px; }
-  .god canvas { width: 56px; height: 56px; grid-row: 1 / span 2; }
-  .god .gl { grid-column: 1 / -1; }
+  .god canvas { width: 56px; height: 56px; grid-row: 1 / span 3; }
+  .god .gl { grid-column: 1 / -1; } .god[aria-pressed="false"] .gl { display: none; }
   .help-grid { grid-template-columns: 1fr; }
   .fonct { display: block; } .fonct h3 { margin-top: 14px; }
   .toplinks { justify-content: center; margin-bottom: -6px; }
@@ -228,12 +231,12 @@ td small { color: var(--mist); }
   .por { width: 44px; height: 44px; } .nm { font-size: 15px; }
   .res { font-size: 14px; gap: 3px; } .res img { width: 18px; height: 18px; }
   #resbar { gap: 0 9px; }
-  .qb { width: 42px; height: 42px; } .pw { width: 54px; height: 54px; }
+  .qb { width: 42px; height: 42px; } .pw { width: 54px; height: 54px; } .don { width: 54px; } #side, #powers { gap: 7px; }
   .lede { font-size: 17px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   #side { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; width: 176px; gap: 6px 8px; }
-  #powers { flex-direction: row; margin-top: 0; gap: 8px; }
+  #powers { flex-direction: row; gap: 8px; } .don { width: 50px; }
   .qb { width: 40px; height: 40px; } .qb img { width: 24px; height: 24px; }
   .pw { width: 50px; height: 50px; } .pw img { width: 28px; height: 28px; }
   .toast:nth-child(n+3) { display: none; }
@@ -285,6 +288,7 @@ td small { color: var(--mist); }
       <button id="q-idle" class="qb" type="button" title="Citoyen inactif suivant" aria-label="Citoyen inactif suivant"><img data-g="idle" alt=""><span id="idle-n" class="badge" hidden>0</span></button>
       <button id="q-army" class="qb" type="button" title="Sélectionner toute l’armée (deux fois : centrer)" aria-label="Sélectionner l’armée"><img data-g="army" alt=""></button>
       <button id="q-box" class="qb" type="button" aria-pressed="false" title="Sélection par zone" aria-label="Sélection par zone"><img data-g="box" alt=""></button>
+      <button id="don" class="don" type="button"></button>
       <div id="powers"></div>
     </aside>
     <footer id="bottom">
@@ -332,7 +336,8 @@ td small { color: var(--mist); }
           <li><b>Déplacements</b> : recherche de chemin A* sur une grille de cases, avec évitement entre unités ; chaque camp a sa grille, où seules ses portes et celles de ses alliés sont ouvertes.</li>
           <li><b>Murailles</b> : une armée dont la cible est enfermée cherche le passage le moins coûteux et n’abat que les murs qui le barrent.</li>
           <li><b>Marché</b> : lots de 100 échangés contre de l’or ; le cours bouge de 5 % par échange et revient de 5 % toutes les 12 s. Un envoi à un allié arrive aussitôt, sans perte.</li>
-          <li><b>Âges</b> : trois âges ; chaque passage se recherche à la Cité et débloque bâtiments, unités, recherches et pouvoirs.</li>
+          <li><b>Âges</b> : quatre âges ; chaque passage se recherche à la Cité et débloque bâtiments, unités, recherches et pouvoirs.</li>
+          <li><b>Dieux</b> : chacun a une mécanique propre (coups comptés, soldats tombés, cycle du soleil, butin), une élite, un dogme et un avatar ; leurs forces ont été réglées par des centaines de combats et de parties simulés entre ordinateurs.</li>
           <li><b>Adversaires</b> : IA à règles (éclaireur, économie, fermes, marché, passages d’âge, bâtiments, recherches, armée qui contre la vôtre, enceinte avec portes, vagues d’attaque, défense, pouvoirs). Elle ne connaît que ce que son camp a exploré.</li>
           <li><b>Brouillard de guerre</b> : vous ne voyez que ce que vos unités et bâtiments voient.</li>
           <li><b>Seul</b> : tout tourne sur l’appareil ; la sauvegarde reste dans le stockage local du navigateur.</li>
@@ -438,22 +443,25 @@ td small { color: var(--mist); }
           <h3>Économie</h3>
           <ul>
             <li>Les citoyens récoltent nourriture (baies, fermes), bois et or, puis les rapportent à la cité ou à un entrepôt.</li>
-            <li>Chaque maison loge 6 habitants de plus (150 au maximum).</li>
+            <li>Chaque maison loge 6 habitants de plus, 7 chez Zeus (150 au maximum).</li>
             <li>Le marché échange nourriture et bois contre de l’or, par lots de 100 : vendre fait baisser le cours, acheter le fait monter. En ligne, il envoie aussi nourriture, bois et or à vos alliés.</li>
             <li>Les recherches de la cité, de la caserne et du temple renforcent tout votre peuple.</li>
-            <li>Âges : à la Cité, passez à l’Âge des Cités (Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre, nouvelles recherches), puis à l’Âge des Prodiges (Champion, Bélier, Catapulte, second pouvoir divin, améliorations les plus fortes). Ce qui est grisé avec un chiffre attend cet âge.</li>
+            <li>Âges : à la Cité, passez à l’Âge des Cités (Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre, nouvelles recherches), puis à l’Âge des Prodiges (troupe d’élite et dogme de votre dieu, second pouvoir, Bélier, Catapulte, fortes améliorations) et à l’Âge de la Mythomachie (avatar, pouvoir ultime, améliorations légendaires). Ce qui est grisé avec un chiffre attend cet âge.</li>
           </ul>
         </div>
         <div>
           <h3>Guerre et dieux</h3>
           <ul>
-            <li>Le peltaste domine les archers mais craint les cavaliers ; le champion est un fantassin lourd ; le prêtre soigne le plus blessé autour de lui.</li>
+            <li>Le peltaste domine les archers mais craint les cavaliers ; le prêtre soigne le plus blessé autour de lui. Selon le peuple, ces troupes changent de nom et d’allure, pas de force.</li>
             <li>Béliers, catapultes et créatures abattent vite les bâtiments ; les archers y sont peu efficaces. La catapulte tire de plus loin que les tours.</li>
-            <li>Une muraille arrête tout le monde, vous compris : posez-y une porte, qui ne s’ouvre qu’à votre camp et à vos alliés. Phénix, hélicos et projectiles passent au-dessus.</li>
-            <li>Nitro, dieu moderne, a deux engins : le char, lent et blindé, dont les obus touchent une zone, et l’hélico, rapide, qui survole tout. Ses vigiles, tireurs et motards valent les hoplites, archers et cavaliers des autres peuples.</li>
-            <li>Le temple produit la Foi : dépensez-la en pouvoirs (boutons ronds) et en créatures.</li>
+            <li>Une muraille arrête tout le monde, vous compris : posez-y une porte, qui ne s’ouvre qu’à votre camp et à vos alliés. Phénix, hélicos, barque solaire et projectiles passent au-dessus.</li>
+            <li>Le temple produit la Foi : dépensez-la en pouvoirs (boutons ronds), en créatures et, à l’âge IV, pour faire descendre votre dieu en personne : un seul avatar à la fois.</li>
             <li>Un camp est vaincu quand il n’a plus ni cité, caserne, temple, ni citoyen.</li>
           </ul>
+        </div>
+        <div class="wide">
+          <h3>Quatre dieux, quatre façons de gagner</h3>
+          <ul id="help-gods"></ul>
         </div>
       </div>
       <div class="row" style="justify-content:flex-end"><button id="help-close" class="btn gold" type="button">Compris</button></div>
@@ -532,12 +540,13 @@ const SKINS = ['#f0c9a4', '#d9a77c', '#b98257', '#8d5b3b'];
 const RES_KEYS = ['food', 'wood', 'gold', 'foi'];
 const RES_SHORT = { food: 'nourriture', wood: 'bois', gold: 'or', foi: 'Foi' };
 const RES_NAME = { food: 'Nourriture', wood: 'Bois', gold: 'Or', foi: 'Foi' };
-/* Âges : on passe au suivant par une recherche à la Cité (age1, age2) ; un champ age sur une unité, un bâtiment,
+/* Âges : on passe au suivant par une recherche à la Cité (age1, age2, age3) ; un champ age sur une unité, un bâtiment,
    une recherche ou un pouvoir donne l'âge minimal pour y accéder. */
 const AGES = [
   { name: 'Âge des Fondations', short: 'I' },
   { name: 'Âge des Cités', short: 'II' },
   { name: 'Âge des Prodiges', short: 'III' },
+  { name: 'Âge de la Mythomachie', short: 'IV' },
 ];
 
 /* Unités. range et speed en cases, r et h en pixels */
@@ -552,28 +561,45 @@ const U = {
     desc: 'Rapide. Efficace contre les archers et les citoyens.' },
   ram: { name: 'Bélier', plural: 'Béliers', cls: 'siege', age: 2, hp: 260, atk: 45, rate: 3, range: 0.25, speed: 1.05, sight: 4, armor: 3, pop: 2, cost: { wood: 150, gold: 40 }, time: 20, r: 11, h: 24, onlyB: true,
     desc: 'Engin de siège : n’attaque que les bâtiments, résiste aux flèches.' },
-  cyclops: { name: 'Cyclope', plural: 'Cyclopes', cls: 'myth', hp: 480, atk: 28, rate: 2.2, range: 0.35, speed: 1.45, sight: 7, armor: 3, pop: 4, cost: { gold: 75, foi: 50 }, time: 25, r: 13, h: 44, splash: 1.2, bBonus: 2,
+  cyclops: { name: 'Cyclope', plural: 'Cyclopes', cls: 'myth', hp: 400, atk: 23, rate: 2.2, range: 0.35, speed: 1.45, sight: 7, armor: 3, pop: 4, cost: { gold: 75, foi: 50 }, time: 25, r: 13, h: 44, splash: 1, bBonus: 2,
     desc: 'Géant forgeron de Zeus : frappe en zone et démolit les murs.' },
   valkyrie: { name: 'Valkyrie', plural: 'Valkyries', cls: 'myth', hp: 280, atk: 15, rate: 1.2, range: 0.25, speed: 3.1, sight: 8, armor: 2, pop: 3, cost: { gold: 60, foi: 40 }, time: 20, r: 10, h: 34, heal: { r: 3.5, hps: 4 },
     desc: 'Guerrière ailée d’Odin, très rapide : soigne les alliés proches.' },
-  phoenix: { name: 'Phénix', plural: 'Phénix', cls: 'myth', hp: 230, atk: 16, rate: 2, range: 5, speed: 2.4, sight: 9, armor: 1, pop: 3, cost: { gold: 65, foi: 45 }, time: 22, r: 11, h: 44, fly: true, proj: 'fire', splash: 1.3,
+  phoenix: { name: 'Phénix', plural: 'Phénix', cls: 'myth', hp: 290, atk: 21, rate: 1.8, range: 5, speed: 2.4, sight: 9, armor: 1, pop: 3, cost: { gold: 65, foi: 45 }, time: 22, r: 11, h: 44, fly: true, proj: 'fire', splash: 1.3,
     desc: 'Oiseau de feu de Râ : vole au-dessus de tout et crache des flammes.' },
-  einherjar: { name: 'Einherjar', plural: 'Einherjar', cls: 'inf', hp: 120, atk: 11, rate: 1.3, range: 0.25, speed: 2, sight: 6, armor: 2, pop: 0, cost: {}, time: 1, r: 8, h: 24, summon: true,
+  einherjar: { name: 'Einherjar', plural: 'Einherjar', cls: 'inf', hp: 105, atk: 10, rate: 1.3, range: 0.25, speed: 2, sight: 6, armor: 2, pop: 0, cost: {}, time: 1, r: 8, h: 24, summon: true,
     desc: 'Guerrier spectral du Valhalla, invoqué pour un temps.' },
   // Le jeu en ligne désigne unités et bâtiments par leur rang : ajouter les nouveaux à la fin.
   peltast: { name: 'Peltaste', plural: 'Peltastes', cls: 'skir', age: 1, hp: 70, atk: 5, rate: 1.4, range: 4.5, speed: 1.95, sight: 7, armor: 0, pop: 1, cost: { food: 40, wood: 35 }, time: 11, r: 7, h: 22, proj: 'jav',
     desc: 'Lanceur de javelots léger. Redoutable contre les archers, fragile face à la cavalerie.' },
   priest: { name: 'Prêtre', plural: 'Prêtres', cls: 'arch', age: 1, hp: 65, atk: 4, rate: 1.8, range: 5, speed: 1.7, sight: 7, armor: 0, pop: 1, cost: { food: 40, gold: 70 }, time: 18, r: 7, h: 24, proj: 'holy', heal: { r: 5, hps: 8, one: true },
     desc: 'Soigne l’allié le plus blessé autour de lui (8 PV par seconde). Se bat peu.' },
-  champion: { name: 'Champion', plural: 'Champions', cls: 'inf', age: 2, hp: 190, atk: 13, rate: 1.3, range: 0.25, speed: 1.6, sight: 6, armor: 4, pop: 2, cost: { food: 90, gold: 60 }, time: 20, r: 9, h: 28,
-    desc: 'Fantassin d’élite en armure lourde : lent à former, très solide.' },
   catapult: { name: 'Catapulte', plural: 'Catapultes', cls: 'siege', age: 2, hp: 150, atk: 50, rate: 4, range: 8.5, speed: 0.95, sight: 9, armor: 1, pop: 3, cost: { wood: 180, gold: 100 }, time: 28, r: 12, h: 26, onlyB: true, proj: 'stone',
     desc: 'Engin de siège à longue portée : n’attaque que les bâtiments, de plus loin que les tours.' },
   // boom : explose en mourant et laisse une épave
-  tank: { name: 'Char', plural: 'Chars', cls: 'myth', hp: 420, atk: 26, rate: 2.6, range: 5, speed: 1.4, sight: 8, armor: 5, pop: 4, cost: { gold: 80, foi: 50 }, time: 25, r: 14, h: 28, proj: 'shell', splash: 1, boom: true,
+  tank: { name: 'Char', plural: 'Chars', cls: 'myth', hp: 450, atk: 29, rate: 2.6, range: 5, speed: 1.4, sight: 8, armor: 5, pop: 4, cost: { gold: 80, foi: 50 }, time: 25, r: 14, h: 28, proj: 'shell', splash: 1, boom: true,
     desc: 'Char d’assaut de Nitro : ses obus touchent toute une zone, à distance.' },
-  heli: { name: 'Hélico', plural: 'Hélicos', cls: 'myth', hp: 270, atk: 17, rate: 0.9, range: 5.5, speed: 2.7, sight: 10, armor: 2, pop: 3, cost: { gold: 60, foi: 40 }, time: 21, r: 12, h: 40, fly: true, proj: 'bullet', boom: true,
+  heli: { name: 'Hélico', plural: 'Hélicos', cls: 'myth', hp: 290, atk: 20, rate: 0.9, range: 5.5, speed: 2.7, sight: 10, armor: 2, pop: 3, cost: { gold: 60, foi: 40 }, time: 21, r: 12, h: 40, fly: true, proj: 'bullet', boom: true,
     desc: 'Engin volant de Nitro : survole murs, forêts et eau, et mitraille sans relâche.' },
+  // Troupes d'élite, une par dieu. ray : frappe instantanée à distance ; chain : voisins touchés par rebond ; rage : frappe d'autant plus vite qu'il est blessé ;
+  // focus : dégâts qui montent jusqu'à (1 + focus) fois sur la même cible ; steal : or volé à chaque tir sur un bâtiment
+  kera: { name: 'Porte-foudre', plural: 'Porte-foudre', cls: 'inf', age: 2, hp: 170, atk: 10, rate: 1.4, range: 0.35, speed: 1.65, sight: 6, armor: 4, pop: 2, cost: { food: 90, gold: 65 }, time: 20, r: 9, h: 28, chain: 2,
+    desc: 'Élite de Zeus : chaque coup lance un arc électrique sur deux ennemis voisins.' },
+  ulf: { name: 'Ulfhednar', plural: 'Ulfhednar', cls: 'inf', age: 2, hp: 215, atk: 13, rate: 1.25, range: 0.25, speed: 2.1, sight: 7, armor: 1, pop: 2, cost: { food: 110, gold: 45 }, time: 19, r: 9, h: 27, rage: 1,
+    desc: 'Élite d’Odin, guerrier-loup : plus il est blessé, plus il frappe vite (jusqu’à deux fois).' },
+  mirror: { name: 'Miroitier', plural: 'Miroitiers', cls: 'arch', age: 2, hp: 95, atk: 5, rate: 0.4, range: 6.5, speed: 1.6, sight: 8, armor: 1, pop: 2, cost: { wood: 70, gold: 95 }, time: 20, r: 8, h: 25, ray: 'ray', focus: 2,
+    desc: 'Élite de Râ : son miroir concentre le soleil. Le rayon triple de force s’il reste 4 s sur la même cible.' },
+  heist: { name: 'Braqueur', plural: 'Braqueurs', cls: 'skir', age: 2, hp: 180, atk: 12, rate: 0.55, range: 3.8, speed: 2.3, sight: 7, armor: 1, pop: 2, cost: { food: 85, gold: 60 }, time: 18, r: 8, h: 24, proj: 'bullet', steal: 0.5,
+    desc: 'Élite de Nitro : rapide, tire en rafale et vole de l’or à l’ennemi en visant ses bâtiments.' },
+  // Avatars : le dieu lui-même, un seul à la fois (âge IV)
+  azeus: { name: 'Zeus incarné', plural: 'Zeus incarnés', cls: 'myth', avatar: true, age: 3, hp: 1600, atk: 45, rate: 1.7, range: 5.5, speed: 1.5, sight: 10, armor: 5, pop: 10, cost: { gold: 400, foi: 150 }, time: 55, r: 16, h: 58, ray: 'arc', chain: 4,
+    desc: 'Le dieu en personne : il lance la foudre à distance, et elle rebondit sur quatre ennemis.' },
+  aodin: { name: 'Odin sur Sleipnir', plural: 'Odin sur Sleipnir', cls: 'myth', avatar: true, age: 3, hp: 1300, atk: 36, rate: 1.1, range: 0.6, speed: 3, sight: 14, armor: 4, pop: 10, cost: { gold: 400, foi: 150 }, time: 55, r: 16, h: 54, splash: 1, raise: 18,
+    desc: 'Le dieu en personne, sur son cheval à huit pattes : tout ennemi qu’il abat se relève en Einherjar à ses ordres. Ses corbeaux voient très loin.' },
+  ara: { name: 'Barque solaire', plural: 'Barques solaires', cls: 'myth', avatar: true, age: 3, hp: 1200, atk: 17, rate: 0.5, range: 6, speed: 1.9, sight: 12, armor: 3, pop: 10, cost: { gold: 400, foi: 150 }, time: 55, r: 17, h: 60, fly: true, ray: 'ray', splash: 1.4, heal: { r: 5, hps: 6 },
+    desc: 'Râ en personne, à la barre de la barque du soleil : elle vole, brûle toute une zone et soigne ceux qu’elle éclaire.' },
+  anitro: { name: 'Nitro au volant', plural: 'Nitro au volant', cls: 'myth', avatar: true, age: 3, hp: 1600, atk: 40, rate: 1.3, range: 0.4, speed: 2.7, sight: 9, armor: 5, pop: 10, cost: { gold: 400, foi: 150 }, time: 55, r: 18, h: 44, splash: 1.2, bBonus: 1.6, crush: 26, boom: true,
+    desc: 'Le dieu en personne, au volant de son camion géant : il écrase tout ce qu’il traverse et explose avec panache.' },
 };
 
 /* Multiplicateurs de dégâts : attaquant -> cible */
@@ -591,15 +617,15 @@ const MULT = {
 
 /* Bâtiments. size en cases */
 const B = {
-  city: { name: 'Cité', f: true, size: 4, hp: 2200, cost: { wood: 300, gold: 150 }, time: 90, pop: 10, drop: true, trains: ['villager'], research: ['age1', 'age2', 'tools', 'tools2', 'walls'], sight: 9,
+  city: { name: 'Cité', f: true, size: 4, hp: 2200, cost: { wood: 300, gold: 150 }, time: 90, pop: 10, drop: true, trains: ['villager'], research: ['age1', 'age2', 'age3', 'tools', 'tools2', 'tools3', 'walls', 'stone'], sight: 9,
     shoot: { atk: 5, rate: 2, range: 6.5 }, desc: 'Cœur du peuple : forme les citoyens et reçoit toutes les ressources.' },
   house: { name: 'Maison', f: true, size: 2, hp: 350, cost: { wood: 40 }, time: 18, pop: 6, sight: 4, desc: '+6 de population.' },
   farm: { name: 'Ferme', f: true, size: 3, hp: 200, cost: { wood: 60 }, time: 15, walk: true, sight: 3, desc: 'Nourriture inépuisable, pour un citoyen à la fois.' },
   store: { name: 'Entrepôt', f: false, size: 2, hp: 450, cost: { wood: 80 }, time: 22, drop: true, sight: 5, desc: 'Dépôt de ressources à bâtir près des forêts et des mines.' },
-  barracks: { name: 'Caserne', f: true, size: 3, hp: 900, cost: { wood: 150 }, time: 40, trains: ['hoplite', 'archer', 'peltast', 'cavalier', 'champion', 'ram', 'catapult'], research: ['iron', 'shields', 'forge'], sight: 6,
+  barracks: { name: 'Caserne', f: true, size: 3, hp: 900, cost: { wood: 150 }, time: 40, trains: ['hoplite', 'archer', 'peltast', 'cavalier', '$elite', 'ram', 'catapult'], research: ['iron', 'shields', 'forge', 'legend'], sight: 6,
     desc: 'Forme les soldats et les engins de siège.' },
-  temple: { name: 'Temple', f: false, age: 1, size: 3, hp: 1000, cost: { wood: 120, gold: 100 }, time: 45, trains: ['$myth', 'priest'], research: ['rites', 'blood'], foi: 0.45, sight: 6, max: 3,
-    desc: 'Produit la Foi des pouvoirs divins, invoque la créature de votre dieu et forme les prêtres.' },
+  temple: { name: 'Temple', f: false, age: 1, size: 3, hp: 1000, cost: { wood: 120, gold: 100 }, time: 45, trains: ['$myth', 'priest', '$avatar'], research: ['rites', 'blood', '$dogma'], foi: 0.45, sight: 6, max: 3,
+    desc: 'Produit la Foi des pouvoirs divins, invoque la créature de votre dieu, forme les prêtres et, à l’âge IV, fait descendre le dieu lui-même.' },
   tower: { name: 'Tour', f: true, age: 1, size: 2, hp: 750, cost: { wood: 100, gold: 50 }, time: 35, shoot: { atk: 8, rate: 1.6, range: 7 }, sight: 9,
     desc: 'Tire des flèches sur les ennemis à portée.' },
   market: { name: 'Marché', f: false, age: 1, size: 3, hp: 800, cost: { wood: 140 }, time: 35, sight: 6, market: true,
@@ -619,23 +645,51 @@ const BLD_H = { city: 74, house: 40, farm: 6, store: 34, barracks: 56, temple: 6
 
 const R = {
   age1: { name: 'Âge des Cités', desc: 'Passer à l’âge II : Temple (Foi, créature, prêtre, pouvoirs divins), Tour, Marché, Muraille et Porte, Cavalier, Peltaste et quatre recherches.', cost: { food: 400, gold: 150 }, time: 45, icon: 'age1', ageUp: 1 },
-  age2: { name: 'Âge des Prodiges', desc: 'Passer à l’âge III : Champion, Bélier, Catapulte, second pouvoir divin, Outils de fer, Forge divine et Sang divin.', cost: { food: 750, gold: 550 }, time: 60, icon: 'age2', ageUp: 2, age: 1 },
+  age2: { name: 'Âge des Prodiges', desc: 'Passer à l’âge III : troupe d’élite et dogme de votre dieu, second pouvoir divin, Bélier, Catapulte, Outils de fer, Forge divine et Sang divin.', cost: { food: 750, gold: 550 }, time: 60, icon: 'age2', ageUp: 2, age: 1 },
+  age3: { name: 'Âge de la Mythomachie', desc: 'Passer à l’âge IV : votre dieu descend en personne sur le champ de bataille (Temple), pouvoir ultime, Armes légendaires, Outils divins et Pierre vivante.', cost: { food: 1200, gold: 900 }, time: 75, icon: 'age3', ageUp: 3, age: 2 },
   tools: { name: 'Outils de bronze', desc: '+20 % de vitesse de récolte.', cost: { food: 150, wood: 100 }, time: 30, icon: 'tools' },
   tools2: { name: 'Outils de fer', desc: '+15 % de vitesse de récolte, en plus des outils de bronze.', cost: { food: 250, wood: 250 }, time: 40, icon: 'tools2', age: 2 },
+  tools3: { name: 'Outils divins', desc: '+15 % de vitesse de récolte, en plus des précédents.', cost: { food: 350, wood: 350 }, time: 45, icon: 'tools3', age: 3, req: 'tools2' },
   walls: { name: 'Remparts', desc: '+40 % de PV pour les bâtiments, +3 dégâts pour tours et cités.', cost: { wood: 150, gold: 150 }, time: 40, icon: 'walls', age: 1 },
   iron: { name: 'Armes de fer', desc: '+2 d’attaque pour les soldats et les créatures.', cost: { food: 150, gold: 150 }, time: 40, icon: 'iron', age: 1 },
   shields: { name: 'Boucliers de bronze', desc: '+2 d’armure pour les soldats.', cost: { wood: 150, gold: 150 }, time: 40, icon: 'shields', age: 1 },
   forge: { name: 'Forge divine', desc: 'Soldats et créatures : +2 d’attaque et +1 d’armure.', cost: { food: 250, gold: 350 }, time: 50, icon: 'forge', age: 2 },
   rites: { name: 'Rites sacrés', desc: '+60 % de Foi produite par les temples.', cost: { food: 100, gold: 150 }, time: 35, icon: 'rites', age: 1 },
   blood: { name: 'Sang divin', desc: 'Créatures : +30 % de PV et +20 % d’attaque.', cost: { gold: 150, foi: 30 }, time: 40, icon: 'blood', age: 2 },
+  stone: { name: 'Pierre vivante', desc: 'Vos bâtiments se réparent d’eux-mêmes (0,5 % de leurs PV par seconde).', cost: { wood: 300, gold: 200 }, time: 45, icon: 'stone', age: 3, req: 'walls' },
+  legend: { name: 'Armes légendaires', desc: 'Soldats, créatures et avatar : +3 d’attaque et +1 d’armure.', cost: { food: 400, gold: 450 }, time: 55, icon: 'legend', age: 3, req: 'forge' }, // req : proposée une fois l'autre acquise
+  // Dogmes : un par dieu, il renforce son Don
+  clouds: { name: 'Nuées électriques', desc: 'Tonnerre : chaque éclair rebondit sur trois ennemis voisins.', cost: { gold: 300, foi: 40 }, time: 40, icon: 'clouds', age: 2 },
+  gates: { name: 'Portes du Valhalla', desc: 'Valhalla : un soldat tombé sur trois se relève, au lieu d’un sur quatre.', cost: { gold: 300, foi: 40 }, time: 40, icon: 'gates', age: 2 },
+  obelisk: { name: 'Grand obélisque', desc: 'Zénith : dure 30 s au lieu de 20.', cost: { gold: 300, foi: 40 }, time: 40, icon: 'obelisk', age: 2 },
+  laundry: { name: 'Blanchisserie', desc: 'Butin : +60 % d’or, blanchi avec soin.', cost: { gold: 300, foi: 40 }, time: 40, icon: 'laundry', age: 2 },
 };
 
+/* Un dieu apporte quelque chose à lui à chaque âge : I le Don (don) et la Faveur (bonus) ; II la créature (myth, myth2) et powers[0] ;
+   III l'élite (elite), le dogme (dogma) et powers[1] ; IV l'avatar (avatar) et powers[2].
+   look : nom, description et pluriel (facultatif) des unités communes chez ce peuple ; proj : leurs projectiles. Leurs caractéristiques ne changent pas. */
 const P = {
-  zeus: { name: 'Zeus', realm: 'Olympe', people: 'Hellènes', style: 'greek', myth: 'cyclops', powers: ['bolt', 'aegis'], bonus: 'Soldats et créatures : +10 % d’attaque.' },
-  odin: { name: 'Odin', realm: 'Asgard', people: 'Nordiques', style: 'norse', myth: 'valkyrie', powers: ['frost', 'einherjar'], bonus: 'Citoyens : +15 % de récolte et +20 % de PV.' },
-  ra: { name: 'Râ', realm: 'Héliopolis', people: 'Égyptiens', style: 'egypt', myth: 'phoenix', powers: ['sun', 'blessing'], bonus: 'Temples : +30 % de Foi.' },
-  // Dieu moderne : deux créatures (myth2) ; look : nom et description des unités communes ; proj : leurs projectiles. Les caractéristiques ne changent pas.
-  nitro: { name: 'Nitro', realm: 'Néopolis', people: 'Urbains', style: 'modern', myth: 'tank', myth2: 'heli', powers: ['strike', 'turbo'], bonus: 'Unités : +10 % de vitesse.',
+  zeus: { name: 'Zeus', realm: 'Olympe', people: 'Hellènes', style: 'greek', way: 'Frapper sans relâche', myth: 'cyclops', elite: 'kera', avatar: 'azeus', dogma: 'clouds', powers: ['bolt', 'aegis', 'storm'],
+    don: { name: 'Tonnerre', desc: 'Tous les 20 coups portés par votre armée, la foudre frappe d’elle-même l’ennemi visé.' }, bonus: 'Hospitalité : chaque maison loge 7 habitants au lieu de 6.' },
+  odin: { name: 'Odin', realm: 'Asgard', people: 'Nordiques', style: 'norse', way: 'Ne jamais mourir pour rien', myth: 'valkyrie', elite: 'ulf', avatar: 'aodin', dogma: 'gates', powers: ['frost', 'einherjar', 'bifrost'],
+    don: { name: 'Valhalla', desc: 'Un soldat tombé sur quatre se relève aussitôt en guerrier spectral, pour 25 s.' }, bonus: 'Citoyens : +8 % de récolte et attaque doublée.',
+    look: {
+      villager: ['Karl', 'Homme libre : récolte, construit et répare.'],
+      hoplite: ['Hirdman', 'Lancier de la garde du roi. Redoutable contre la cavalerie.', 'Hirdmen'],
+      peltast: ['Lance-haches', 'Lance ses haches de près. Redoutable contre les archers, fragile face à la cavalerie.', 'Lance-haches'],
+      priest: ['Völva', 'Devineresse : soigne l’allié le plus blessé autour d’elle (8 PV par seconde). Se bat peu.'],
+    },
+    proj: { jav: 'axe', holy: 'rune' } },
+  ra: { name: 'Râ', realm: 'Héliopolis', people: 'Égyptiens', style: 'egypt', way: 'Frapper à l’heure juste', myth: 'phoenix', elite: 'mirror', avatar: 'ara', dogma: 'obelisk', powers: ['sun', 'blessing', 'eclipse'],
+    don: { name: 'Zénith', desc: 'Toutes les 80 s, le soleil est au zénith pendant 20 s : vos unités gagnent 20 % d’attaque et se soignent.' }, bonus: 'Temples : +25 % de Foi.',
+    look: {
+      villager: ['Paysan', 'Récolte, construit et répare.'],
+      hoplite: ['Lancier', 'Fantassin au grand bouclier de peau. Redoutable contre la cavalerie.'],
+      peltast: ['Frondeur', 'Lance des pierres de près. Redoutable contre les archers, fragile face à la cavalerie.'],
+    },
+    proj: { jav: 'pebble' } },
+  nitro: { name: 'Nitro', realm: 'Néopolis', people: 'Urbains', style: 'modern', way: 'Foncer, piller, exploser', myth: 'tank', myth2: 'heli', elite: 'heist', avatar: 'anitro', dogma: 'laundry', powers: ['strike', 'turbo', 'airdrop'],
+    don: { name: 'Butin', desc: 'Chaque ennemi abattu et chaque bâtiment rasé vous rapportent de l’or.' }, bonus: 'Unités : +10 % de vitesse.',
     look: {
       villager: ['Ouvrier', 'Récolte, construit et répare.'],
       hoplite: ['Vigile', 'Agent au bouclier antiémeute. Redoutable contre les motards et la cavalerie.'],
@@ -644,24 +698,33 @@ const P = {
       ram: ['Bulldozer', 'Engin de siège : n’attaque que les bâtiments, résiste aux tirs.'],
       peltast: ['Grenadier', 'Lance des grenades de près. Redoutable contre les archers, fragile face à la cavalerie.'],
       priest: ['Secouriste', 'Soigne l’allié le plus blessé autour de lui (8 PV par seconde). Se bat peu.'],
-      champion: ['Colosse', 'Fantassin d’élite en armure lourde : lent à former, très solide.'],
       catapult: ['Obusier', 'Canon à longue portée : n’attaque que les bâtiments, de plus loin que les tours.'],
     },
     proj: { arrow: 'bullet', jav: 'grenade', stone: 'shell', holy: 'bullet' } },
 };
 const PATRONS = ['zeus', 'odin', 'ra', 'nitro'];
 /* Nom, pluriel et description d'une unité chez un peuple donné */
-function unitLook(t, patron) { const l = P[patron].look && P[patron].look[t]; return l ? { name: l[0], plural: l[0] + 's', desc: l[1] } : U[t]; }
+function unitLook(t, patron) { const l = P[patron].look && P[patron].look[t]; return l ? { name: l[0], plural: l[2] || l[0] + 's', desc: l[1] } : U[t]; }
+/* Dons. hits : coups avant l'éclair, bolt : ses dégâts ; fallen (gates avec le dogme) : soldats tombés pour un revenant, ghost : sa durée ;
+   zen… : période, durée (longue avec le dogme), attaque et soin par seconde du zénith ; loot : or par place de population abattue, lootB : par case de côté d'un bâtiment rasé. */
+const DON = { hits: 20, bolt: 50, arc: 0.45, fallen: 4, gates: 3, ghost: 25, zenP: 80, zenD: 20, zenL: 30, zenAtk: 1.2, zenHeal: 2, loot: 4, lootB: 8, laundry: 1.6 };
+/* Habitants logés par un bâtiment : les maisons de Zeus en accueillent un de plus */
+function popOf(pl, t) { return (B[t].pop || 0) + (t === 'house' && pl.patron === 'zeus' ? 1 : 0); }
 
 const GP = {
-  bolt: { name: 'Foudre', desc: 'Six éclairs frappent les ennemis de la zone (70 dégâts chacun).', cost: 50, cd: 40, r: 3, kind: 'hostile', color: '#bfe0ff' },
-  aegis: { name: 'Égide', age: 2, desc: 'Vos unités de la zone subissent 60 % de dégâts en moins pendant 15 s.', cost: 35, cd: 45, r: 4, kind: 'friendly', color: '#ffd76a' },
-  frost: { name: 'Fimbulvetr', desc: 'Gèle les ennemis de la zone pendant 6 s et leur inflige 25 dégâts.', cost: 55, cd: 50, r: 4, kind: 'hostile', color: '#9fe3ff' },
-  einherjar: { name: 'Einherjar', age: 2, desc: 'Quatre guerriers spectraux combattent pour vous pendant 40 s.', cost: 45, cd: 55, r: 1.5, kind: 'summon', color: '#8ff0e0' },
+  bolt: { name: 'Foudre', desc: 'Six éclairs frappent les ennemis de la zone (95 dégâts chacun).', cost: 50, cd: 40, r: 3, kind: 'hostile', color: '#bfe0ff' },
+  aegis: { name: 'Égide', age: 2, desc: 'Vos unités de la zone subissent 50 % de dégâts en moins pendant 15 s.', cost: 40, cd: 45, r: 4, kind: 'friendly', color: '#ffd76a' },
+  frost: { name: 'Fimbulvetr', desc: 'Gèle les ennemis de la zone pendant 6 s et leur inflige 40 dégâts.', cost: 50, cd: 50, r: 4, kind: 'hostile', color: '#9fe3ff' },
+  einherjar: { name: 'Einherjar', age: 2, desc: 'Quatre guerriers spectraux combattent pour vous pendant 25 s.', cost: 50, cd: 55, r: 1.5, kind: 'summon', color: '#8ff0e0' },
   sun: { name: 'Soleil ardent', desc: 'La zone brûle pendant 8 s : 14 dégâts par seconde aux ennemis, bâtiments compris.', cost: 50, cd: 40, r: 3.5, kind: 'hostile', color: '#ffae42' },
-  blessing: { name: 'Bénédiction', age: 2, desc: 'Soigne vos unités de la zone et augmente leur attaque de 30 % pendant 12 s.', cost: 40, cd: 45, r: 5, kind: 'friendly', color: '#c8ff7a' },
-  strike: { name: 'Frappe aérienne', desc: 'Un avion largue huit bombes sur la zone (60 dégâts chacune autour de l’impact, bâtiments compris).', cost: 50, cd: 42, r: 3.2, kind: 'hostile', color: '#ff7a4a' },
-  turbo: { name: 'Plein gaz', age: 2, desc: 'Vos unités de la zone vont et frappent 50 % plus vite pendant 12 s.', cost: 40, cd: 45, r: 5, kind: 'friendly', color: '#ff4fb0' },
+  blessing: { name: 'Bénédiction', age: 2, desc: 'Guérit vos unités de la zone, puis leur rend 8 PV par seconde et augmente leur attaque de 30 % pendant 12 s.', cost: 35, cd: 45, r: 5, kind: 'friendly', color: '#c8ff7a' },
+  strike: { name: 'Frappe aérienne', desc: 'Un avion largue huit bombes sur la zone (55 dégâts chacune autour de l’impact, bâtiments compris).', cost: 50, cd: 42, r: 3.2, kind: 'hostile', color: '#ff7a4a' },
+  turbo: { name: 'Plein gaz', age: 2, desc: 'Vos unités de la zone vont et frappent 50 % plus vite pendant 15 s.', cost: 35, cd: 45, r: 5, kind: 'friendly', color: '#ff4fb0' },
+  // Pouvoirs ultimes (âge IV). kind warp : déplace les unités choisies ; global : agit sur toute la carte
+  storm: { name: 'Nuée d’orage', age: 3, desc: 'Un orage poursuit les ennemis pendant 15 s et les foudroie sans relâche (30 dégâts par éclair).', cost: 90, cd: 90, r: 3, kind: 'hostile', color: '#9fb8ff' },
+  bifrost: { name: 'Bifröst', age: 3, desc: 'Le pont arc-en-ciel transporte vos soldats sélectionnés (ou toute l’armée), 30 au plus, vers un lieu déjà exploré. À l’arrivée, ils sont protégés 6 s et les ennemis proches restent figés 4 s.', cost: 80, cd: 90, r: 3.5, kind: 'warp', color: '#c79bff' },
+  eclipse: { name: 'Éclipse', age: 3, desc: 'Le ciel s’éteint pendant 18 s : tours et cités ennemies ne tirent plus, leurs temples ne donnent plus de Foi, leurs troupes frappent 25 % moins fort et les vôtres restent au zénith.', cost: 90, cd: 100, r: 0, kind: 'global', color: '#ffb84a' },
+  airdrop: { name: 'Parachutage', age: 3, desc: 'Un avion-cargo largue un char et trois grenadiers, qui restent à vos ordres.', cost: 90, cd: 90, r: 2, kind: 'summon', color: '#7de0a0' },
 };
 
 const DIFF = {
@@ -694,6 +757,7 @@ function makePlayer(i, patron, ai, diff, name, team) {
   return {
     i, patron, ai, diff, name, team: team == null ? i : team, color: TEAM[i], res: { food: 300, wood: 250, gold: 150, foi: 0 }, tech: {}, cd: {}, mkt: { food: 1, wood: 1 }, mktT: 0,
     defeated: false, popUsed: 0, popCap: 0, alertT: -99,
+    don: 0, zen: false, zenX: 0, dark: 0, // don : compteur du Don ; zen : au zénith (Râ) ; zenX : zénith forcé jusque-là ; dark : aveuglé par une éclipse jusque-là
     stats: { gathered: 0, trained: 0, lost: 0, kills: 0, bBuilt: 0, bLost: 0, bKilled: 0 },
   };
 }
@@ -705,7 +769,6 @@ function addEnt(e) {
 }
 function unitMhp(pl, t) {
   const d = U[t]; let h = d.hp;
-  if (t === 'villager' && pl.patron === 'odin') h *= 1.2;
   if (d.cls === 'myth' && pl.tech.blood) h *= 1.3;
   return Math.round(h);
 }
@@ -829,23 +892,31 @@ function afford(pl, cost, reserve) {
 function pay(pl, cost) { for (const k in cost) pl.res[k] -= cost[k]; }
 function refund(pl, cost, f) { for (const k in cost) pl.res[k] += cost[k] * (f == null ? 1 : f); }
 function mythsOf(pl) { const p = P[pl.patron]; return p.myth2 ? [p.myth, p.myth2] : [p.myth]; }
-/* Âge atteint (0, 1 ou 2), déduit des recherches age1 et age2 ; unlocked : l'âge suffit-il pour cette unité, ce bâtiment, cette recherche ou ce pouvoir ? */
-function ageOf(pl) { return pl.tech.age2 ? 2 : pl.tech.age1 ? 1 : 0; }
+/* Âge atteint (0 à 3), déduit des recherches age1 à age3 ; unlocked : l'âge suffit-il pour cette unité, ce bâtiment, cette recherche ou ce pouvoir ? */
+function ageOf(pl) { return pl.tech.age3 ? 3 : pl.tech.age2 ? 2 : pl.tech.age1 ? 1 : 0; }
 function unlocked(pl, d) { return !d || (d.age || 0) <= ageOf(pl); }
-function trainList(b) { const pl = G.pl[b.o]; return (B[b.t].trains || []).flatMap(t => t === '$myth' ? mythsOf(pl) : [t]); }
+/* Dans les listes d'un bâtiment, « $… » désigne ce qui dépend du dieu */
+function trainList(b) { const pl = G.pl[b.o], p = P[pl.patron]; return (B[b.t].trains || []).flatMap(t => t === '$myth' ? mythsOf(pl) : [t === '$elite' ? p.elite : t === '$avatar' ? p.avatar : t]); }
+function researchList(b) { return (B[b.t].research || []).map(r => r === '$dogma' ? P[G.pl[b.o].patron].dogma : r); }
+/* L'avatar du joueur est-il déjà sur le terrain ou en route ? */
+function avatarBusy(o) { return G.units.some(u => !u.dead && u.o === o && U[u.t].avatar) || G.blds.some(b => !b.dead && b.o === o && b.q.some(it => it.k === 'u' && U[it.id].avatar)); }
 
 /* ----- Modificateurs ----- */
 function atkOf(u) {
   const d = U[u.t], pl = G.pl[u.o]; let a = d.atk;
-  if (d.cls !== 'vill') { if (pl.tech.iron) a += 2; if (pl.tech.forge) a += 2; if (pl.patron === 'zeus') a *= 1.1; }
+  if (d.cls !== 'vill') { if (pl.tech.iron) a += 2; if (pl.tech.forge) a += 2; if (pl.tech.legend) a += 3; }
+  else if (pl.patron === 'odin') a *= 2;
   if (d.cls === 'myth' && pl.tech.blood) a *= 1.2;
   if (u.buff > G.time) a *= 1.3;
+  if (pl.zen) a *= DON.zenAtk;
+  if (pl.dark > G.time) a *= 0.75;
   return a;
 }
 function armorOf(u) {
   const d = U[u.t], pl = G.pl[u.o]; let ar = d.armor;
   if (pl.tech.shields && d.cls !== 'vill' && d.cls !== 'myth') ar += 2;
   if (pl.tech.forge && d.cls !== 'vill') ar += 1;
+  if (pl.tech.legend && d.cls !== 'vill') ar += 1;
   return ar;
 }
 function gatherRate(u, rtype, farm) {
@@ -853,11 +924,12 @@ function gatherRate(u, rtype, farm) {
   let r = farm ? 0.55 : rtype === 'food' ? 0.75 : rtype === 'wood' ? 0.6 : 0.55;
   if (pl.tech.tools) r *= 1.2;
   if (pl.tech.tools2) r *= 1.15;
-  if (pl.patron === 'odin') r *= 1.15;
+  if (pl.tech.tools3) r *= 1.15;
+  if (pl.patron === 'odin') r *= 1.08;
   if (pl.ai) r *= DIFF[pl.diff].gather;
   return r;
 }
-function foiMult(pl) { let m = 1; if (pl.tech.rites) m *= 1.6; if (pl.patron === 'ra') m *= 1.3; return m; }
+function foiMult(pl) { let m = 1; if (pl.tech.rites) m *= 1.6; if (pl.patron === 'ra') m *= 1.25; return m; }
 function spd(u) { return U[u.t].speed * T * (G.pl[u.o].patron === 'nitro' ? 1.1 : 1) * (u.turbo > G.time ? 1.5 : 1); }
 
 /* ----- Grille spatiale des unités ----- */
@@ -893,7 +965,9 @@ function enqueue(b, k, id) {
   const pl = G.pl[b.o]; const cost = k === 'u' ? U[id].cost : R[id].cost;
   if (b.q.length >= 6) return 'full';
   if (!unlocked(pl, k === 'u' ? U[id] : R[id])) return 'age';
+  if (k === 'u' && U[id].avatar && avatarBusy(b.o)) return 'one';
   if (k === 'r' && (pl.tech[id] || G.blds.some(x => !x.dead && x.o === b.o && x.q.some(it => it.k === 'r' && it.id === id)))) return 'done';
+  if (k === 'r' && R[id].req && !pl.tech[R[id].req]) return 'done';
   if (!afford(pl, cost)) return 'cost';
   pay(pl, cost); b.q.push({ k, id, p: 0, started: false });
   return 'ok';
@@ -1561,11 +1635,12 @@ function tick(dt) {
   processPaths();
   recountPop();
   updateMarkets();
+  updateGods();
   for (let i = 0; i < G.blds.length; i++) { const b = G.blds[i]; if (!b.dead) updateBuilding(b, dt); }
   for (let i = 0; i < G.units.length; i++) { const u = G.units[i]; if (!u.dead) updateUnit(u, dt); }
   separation();
   updateProjectiles(dt);
-  updateZones();
+  updateZones(dt);
   updateTimers();
   updateFx(dt);
   if (G.me >= 0) { G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); } }
@@ -1579,7 +1654,7 @@ function recountPop() {
   for (const u of G.units) if (!u.dead) G.pl[u.o].popUsed += U[u.t].pop;
   for (const b of G.blds) {
     if (b.dead) continue; const p = G.pl[b.o];
-    if (b.built && B[b.t].pop) p.popCap += B[b.t].pop;
+    if (b.built) p.popCap += popOf(p, b.t);
     const it = b.q[0]; if (it && it.k === 'u' && it.started) p.popUsed += U[it.id].pop;
   }
   for (const p of G.pl) p.popCap = Math.min(POP_MAX, p.popCap);
@@ -1592,6 +1667,8 @@ function updateUnit(u, dt) {
   if (u.atkAnim > 0) u.atkAnim -= dt;
   if (d.summon && G.time >= u.expire) { kill(u, null, true); return; }
   if (u.frozen > G.time) return;
+  if (u.hp < u.mhp && G.pl[u.o].zen && d.cls !== 'siege') u.hp = Math.min(u.mhp, u.hp + DON.zenHeal * dt);
+  if (u.buff > G.time && u.hp < u.mhp) u.hp = Math.min(u.mhp, u.hp + 8 * dt);
   u.cd -= dt;
   if (d.heal) { u.healT = (u.healT || 0) - dt; if (u.healT <= 0) { u.healT = 0.5; healAura(u, 0.5); } }
   switch (u.st) {
@@ -1603,7 +1680,13 @@ function updateUnit(u, dt) {
     default: u.st = 'idle';
   }
   u.anim += dt * (u.moving ? 1 : 0.3);
+  if (d.crush && u.moving) { // camion géant : écrase ce qu'il traverse
+    u.crT = (u.crT || 0) - dt;
+    if (u.crT <= 0) { u.crT = 0.3; unitsNear(u.x, u.y, d.r + 12, v => { if (isEnemy(u.o, v.o) && !U[v.t].fly && !G.pl[v.o].defeated) dealDamage(v, calcDmg('myth', d.crush, v, 1), u, u.o); }); }
+  }
 }
+/* Unité qui frappe à distance */
+const isFar = d => !!(d.proj || d.ray);
 function followPath(u, dt) {
   if (u.needPath) return false;
   const p = u.path; if (!p || u.pi >= p.length) return true;
@@ -1659,7 +1742,7 @@ function findTarget(u, rad) {
   const d = U[u.t]; let best = null, bs = 1e18;
   if (!d.onlyB) {
     // au corps à corps, un ennemi hors d'atteinte (derrière un mur) passe après les autres
-    const team = teamOf(u), c = d.proj || d.fly ? 0 : compAt(u.x, u.y, team);
+    const team = teamOf(u), c = isFar(d) || d.fly ? 0 : compAt(u.x, u.y, team);
     unitsNear(u.x, u.y, rad, v => {
       if (!isEnemy(u.o, v.o) || G.pl[v.o].defeated) return;
       const dd = (v.x - u.x) ** 2 + (v.y - u.y) ** 2;
@@ -1680,19 +1763,19 @@ function stAttack(u, dt, d) {
   const t = G.byId.get(u.tgt);
   if (!t || t.dead || !canTarget(u, t) || G.pl[t.o].defeated) { endAttack(u); return; }
   const ed = edgeDist(u, t);
-  const range = d.range * T + (d.proj ? 0 : 6);
+  const range = d.range * T + (isFar(d) ? 0 : 6);
   if (u.breach && !u.needPath && ed > range) { // la cible est derrière un mur ennemi : on perce, puis on y revient si c'était un ordre
     const w = G.byId.get(u.breach), cmd = u.cmd; u.breach = 0;
     if (w && w !== t) { setAttack(u, w, cmd); u.brk = true; u.then = cmd ? t.id : 0; return; }
   }
-  if (u.brk && d.proj && !d.onlyB) { // en perçant, un tireur vise d'abord les ennemis à portée
+  if (u.brk && isFar(d) && !d.onlyB) { // en perçant, un tireur vise d'abord les ennemis à portée
     u.scanT -= dt;
     if (u.scanT <= 0) { u.scanT = 0.8; const v = findTarget(u, d.range * T); if (v && v.k === 'u') { const then = u.then; setAttack(u, v, false); u.then = then; return; } }
   }
   if (ed <= range) {
     u.path = null; u.stuckT = 0; u.lastX = u.x; u.lastY = u.y;
     if (Math.abs(t.x - u.x) > 2) u.face = t.x < u.x ? -1 : 1;
-    if (u.cd <= 0) { doAttack(u, t, d); u.cd = d.rate / (u.turbo > G.time ? 1.5 : 1); u.atkAnim = 0.3; }
+    if (u.cd <= 0) { doAttack(u, t, d); u.cd = d.rate / ((u.turbo > G.time ? 1.5 : 1) * (d.rage ? 1 + d.rage * (1 - u.hp / u.mhp) : 1)); u.atkAnim = 0.3; }
     return;
   }
   if (!u.cmd && !u.brk && ed > (d.sight + 4) * T) { endAttack(u); return; }
@@ -1717,13 +1800,92 @@ function endAttack(u) {
   else { u.st = 'idle'; u.scanT = 0; u.amove = false; }
 }
 function doAttack(u, t, d) {
-  if (d.proj) {
+  const pl = G.pl[u.o];
+  if (d.ray) rayAttack(u, t, d);
+  else if (d.proj) {
     spawnProj(u.x + u.face * 6, u.y - (d.fly ? 34 : 14), t, u.o, d.cls, atkOf(u), d.proj, d.splash || 0, u.id);
     H.sfxAt(PROJ[projOf(u.o, d.proj)].sfx, u.x, u.y, 0.7);
   } else {
     hit(t, u.o, d.cls, atkOf(u), u, d.splash || 0, d.bBonus || 1);
+    if (d.chain) chainFrom(t, u.o, atkOf(u) * DON.arc, d.chain, u);
     H.sfxAt(t.k === 'b' || d.cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8);
   }
+  if (d.steal && t.k === 'b' && !B[t.t].wall) { const v = G.pl[t.o], n = Math.min(d.steal, v.res.gold); v.res.gold -= n; pl.res.gold += n; pl.don = (pl.don || 0) + n; }
+  if (pl.patron === 'zeus' && d.cls !== 'vill' && d.cls !== 'siege') thunder(pl, t);
+}
+/* Frappe instantanée : rayon (miroir, barque solaire) ou foudre (Zeus) */
+function rayAttack(u, t, d) {
+  let a = atkOf(u);
+  if (d.focus) { if (u.focId !== t.id) { u.focId = t.id; u.foc = 0; } a *= 1 + Math.min(d.focus, u.foc * d.focus / 10); u.foc++; }
+  const x = u.x + u.face * U[u.t].r * 0.8, y = u.y - d.h * 0.6 - (d.fly ? 22 : 0);
+  G.fx.push({ k: d.ray, x, y, x2: t.x, y2: projAim(t), t0: G.time, life: d.ray === 'arc' ? 0.28 : d.rate + 0.05 });
+  H.sfxAt(d.ray === 'arc' ? 'zap' : 'ray', u.x, u.y, 0.6);
+  dealDamage(t, calcDmg(d.cls, a, t, 1), u, u.o);
+  if (d.splash) splashAt(t.x, t.y, u.o, d.cls, a * 0.6, d.splash, u, t);
+  if (d.chain) chainFrom(t, u.o, a * 0.6, d.chain, u);
+}
+/* Arcs électriques de t vers ses n voisins ennemis les plus proches */
+function chainFrom(t, o, dmg, n, src) {
+  const near = [];
+  unitsNear(t.x, t.y, 2.7 * T + (t.k === 'b' ? t.size * T / 2 : 0), v => { if (v !== t && isEnemy(o, v.o) && !G.pl[v.o].defeated) near.push(v); });
+  near.sort((a, b) => Math.hypot(a.x - t.x, a.y - t.y) - Math.hypot(b.x - t.x, b.y - t.y));
+  for (const v of near.slice(0, n)) {
+    G.fx.push({ k: 'arc', x: t.x, y: projAim(t), x2: v.x, y2: projAim(v), t0: G.time, life: 0.28 });
+    dealDamage(v, calcDmg('god', dmg, v, 1), src, o);
+  }
+}
+
+/* ----- Dons des dieux ----- */
+/* Zénith de Râ : { on, left } — en cours ou non, et secondes avant le changement */
+function zenithOf(pl) {
+  if (pl.zenX > G.time) return { on: true, left: pl.zenX - G.time };
+  const L = pl.tech.obelisk ? DON.zenL : DON.zenD, c = G.time % DON.zenP, on = c >= DON.zenP - L;
+  return { on, left: on ? DON.zenP - c : DON.zenP - L - c };
+}
+function updateGods() {
+  for (const pl of G.pl) if (pl.patron === 'ra' && !pl.defeated) {
+    const on = zenithOf(pl).on;
+    if (on !== !!pl.zen) { pl.zen = on; if (on && pl.i === G.me) H.sfx('zenith'); }
+  }
+}
+/* Zeus : la foudre tombe d'elle-même au bout d'un certain nombre de coups */
+function thunder(pl, t) {
+  pl.don = (pl.don || 0) + 1; if (pl.don < DON.hits) return;
+  pl.don = 0; spark(t.x, t.y);
+  dealDamage(t, t.k === 'b' ? DON.bolt * 0.6 : DON.bolt, null, pl.i);
+  if (pl.tech.clouds) chainFrom(t, pl.i, DON.bolt * DON.arc, 3, null);
+}
+function spark(x, y) {
+  G.fx.push({ k: 'spark', x, y, t0: G.time, life: 0.4, seed: Math.random() * 1000 }); G.fx.push({ k: 'scorch', x, y, t0: G.time, life: 5 });
+  addParts(x, y, 8, '#dff1ff', 16, 55, 0.4, 2.4, 0); H.sfxAt('zap', x, y, 1);
+}
+/* Odin : un guerrier spectral se lève en (x, y) pour quelques secondes */
+function raiseGhost(o, x, y, sec) {
+  const u = makeUnit('einherjar', o, x, y); u.expire = G.time + sec;
+  G.fx.push({ k: 'summon', x, y, t0: G.time, life: 1.2 }); H.sfxAt('summon', x, y, 0.7);
+}
+/* Ce que rapporte la mort de e, tué par le camp ko (src : l'unité qui l'a abattu, si elle est connue) */
+function deathGifts(e, ko, src) {
+  const pl = G.pl[e.o], kp = G.pl[ko]; if (!pl || !kp || !isEnemy(e.o, ko)) return;
+  const d = e.k === 'u' ? U[e.t] : null;
+  if (d && pl.patron === 'odin' && !d.summon && !d.avatar && d.cls !== 'vill' && d.cls !== 'siege') {
+    pl.don = (pl.don || 0) + 1;
+    if (pl.don >= (pl.tech.gates ? DON.gates : DON.fallen)) { pl.don = 0; raiseGhost(e.o, e.x, e.y, DON.ghost); }
+  }
+  if (d && src && !src.dead && U[src.t] && U[src.t].raise && !(src.raiseT > G.time)) { src.raiseT = G.time + 1.2; raiseGhost(src.o, e.x, e.y, U[src.t].raise); }
+  if (kp.patron === 'nitro') {
+    const n = Math.round((d ? d.pop * DON.loot : e.built && !B[e.t].wall ? e.size * DON.lootB : 0) * (kp.tech.laundry ? DON.laundry : 1));
+    if (n) { kp.res.gold += n; kp.don = (kp.don || 0) + n; G.fx.push({ k: 'loot', x: e.x, y: e.y, n, o: ko, t0: G.time, life: 1.1 }); }
+  }
+}
+/* Arrivée (on) ou chute d'un avatar : annoncée à tous */
+function avatarFx(t, o, x, y, on) {
+  G.fx.push({ k: 'avatar', x, y, t, o, on: on ? 1 : 0, t0: G.time, life: on ? 2.6 : 1.6 }); if (G.me >= 0) avatarSay(t, o, x, y, on);
+}
+function avatarSay(t, o, x, y, on) {
+  const pl = G.pl[o], mine = o === G.me, ally = !mine && !isEnemy(o, G.me);
+  H.toast((mine || !pl ? '' : pl.name + ' : ') + U[t].name + (on ? ' descend dans la bataille !' : t === 'ara' ? ' est tombée.' : ' est tombé.'), on === (mine || ally) ? 'good' : 'warn', { x, y });
+  H.ping(x, y, on ? '#ffe08a' : '#ff8a7a'); H.sfx(on ? 'avatar' : 'collapse');
 }
 function calcDmg(acls, atk, t, bBonus) {
   const tcls = t.k === 'b' ? 'bld' : U[t.t].cls;
@@ -1744,11 +1906,11 @@ function splashAt(x, y, o, acls, atk, splash, src, except) {
 }
 function dealDamage(t, dmg, src, o) {
   if (t.dead || dmg <= 0) return;
-  if (t.k === 'u' && t.shield > G.time) dmg *= 0.4;
+  if (t.k === 'u' && t.shield > G.time) dmg *= 0.5;
   t.hp -= dmg; t.hitT = G.time;
   if (t.o === G.me && o !== G.me) alertAttacked(t);
   if (t.k === 'u' && src && !src.dead) retaliate(t, src);
-  if (t.hp <= 0) kill(t, o);
+  if (t.hp <= 0) kill(t, o, false, src);
 }
 function retaliate(u, src) {
   if (!isEnemy(u.o, src.o)) return;
@@ -1777,7 +1939,7 @@ function alertAttacked(t) {
   pl.alertT = G.time;
   H.toast(t.k === 'b' ? 'Un de vos bâtiments est attaqué !' : (U[t.t].cls === 'vill' ? 'Vos citoyens sont attaqués !' : 'Vos troupes sont attaquées !'), 'warn', { x: t.x, y: t.y, alert: true });
 }
-function kill(e, ko, silent) {
+function kill(e, ko, silent, src) {
   if (e.dead) return;
   e.dead = true; G.dirty = true; G.byId.delete(e.id);
   const pl = e.o >= 0 ? G.pl[e.o] : null;
@@ -1787,6 +1949,8 @@ function kill(e, ko, silent) {
       if (ko != null && ko >= 0 && G.pl[ko]) G.pl[ko].stats.kills++;
       G.fx.push({ k: 'corpse', x: e.x, y: e.y, t: e.t, o: e.o, face: e.face, skin: e.skin, t0: G.time, life: 5 });
       if (U[e.t].boom) blast(e.x, e.y - (U[e.t].fly ? 22 : 8)); else H.sfxAt('die', e.x, e.y, 0.5);
+      if (U[e.t].avatar) avatarFx(e.t, e.o, e.x, e.y, false);
+      if (U[e.t].crush) for (const k of [-1, 1]) { blast(e.x + k * 22, e.y - 14); splashAt(e.x, e.y, e.o, 'myth', 45, 3, null, null); }
     } else G.fx.push({ k: 'vanish', x: e.x, y: e.y - 10, t0: G.time, life: 0.8 });
     if (e.gt && e.gt.kind === 'ent') { const f = G.byId.get(e.gt.id); if (f && f.farmer === e.id) f.farmer = 0; }
   } else if (e.k === 'b') {
@@ -1801,6 +1965,7 @@ function kill(e, ko, silent) {
     H.onScorch(e); H.sfxAt('collapse', e.x, e.y, 1);
     if (e.o === G.me && !silent) H.toast(B[e.t].name + (B[e.t].f ? ' détruite' : ' détruit'), 'bad', { x: e.x, y: e.y });
   } else setFootprint(e, false);
+  if (!silent && ko != null && e.k !== 'r') deathGifts(e, ko, src);
 }
 function healAura(u, dt) {
   const h = U[u.t].heal;
@@ -1955,9 +2120,10 @@ function afterBuild(u, b) {
 /* ----- Bâtiments ----- */
 function updateBuilding(b, dt) {
   if (!b.built) return;
-  const d = B[b.t], pl = G.pl[b.o];
-  if (d.foi) pl.res.foi = Math.min(FOI_MAX, pl.res.foi + d.foi * foiMult(pl) * dt);
-  if (d.shoot) {
+  const d = B[b.t], pl = G.pl[b.o], dark = pl.dark > G.time; // éclipse : ni Foi ni tirs
+  if (pl.tech.stone && b.hp < b.mhp) b.hp = Math.min(b.mhp, b.hp + b.mhp * 0.005 * dt);
+  if (d.foi && !dark) pl.res.foi = Math.min(FOI_MAX, pl.res.foi + d.foi * foiMult(pl) * dt);
+  if (d.shoot && !dark) {
     b.cd -= dt;
     if (b.cd <= 0) {
       const t = findTargetFromBuilding(b, d.shoot.range * T);
@@ -1989,7 +2155,8 @@ function finishUnit(b, t) {
   const pl = G.pl[b.o]; const p = spawnPos(b);
   const u = makeUnit(t, b.o, p.x, p.y);
   pl.stats.trained++;
-  if (U[t].cls === 'myth') G.fx.push({ k: 'spawn', x: u.x, y: u.y, t0: G.time, life: 1 });
+  if (U[t].avatar) avatarFx(t, b.o, u.x, u.y, true);
+  else if (U[t].cls === 'myth') G.fx.push({ k: 'spawn', x: u.x, y: u.y, t0: G.time, life: 1 });
   if (b.o === G.me) H.sfx(U[t].cls === 'myth' ? 'summon' : 'train');
   const rp = b.rally;
   if (rp) {
@@ -2057,6 +2224,7 @@ function collideTiles(u) {
 
 /* ----- Projectiles ----- */
 const PROJ = { arrow: { sp: 420, sfx: 'arrow' }, fire: { sp: 280, sfx: 'fire' }, jav: { sp: 380, sfx: 'arrow' }, holy: { sp: 300, sfx: 'arrow' }, stone: { sp: 260, sfx: 'thud' },
+  axe: { sp: 330, sfx: 'arrow' }, rune: { sp: 300, sfx: 'arrow' }, pebble: { sp: 460, sfx: 'arrow' },
   bullet: { sp: 760, sfx: 'gun' }, grenade: { sp: 320, sfx: 'arrow' }, shell: { sp: 520, sfx: 'cannon' } };
 /* Projectile réellement tiré : un peuple peut avoir les siens */
 function projOf(o, kind) { const m = P[G.pl[o].patron].proj; return (m && m[kind]) || kind; }
@@ -2086,22 +2254,25 @@ function updateProjectiles(dt) {
 
 /* ----- Pouvoirs divins ----- */
 function canCast(pl, pid) { return !pl.defeated && unlocked(pl, GP[pid]) && hasTemple(pl) && pl.res.foi >= GP[pid].cost && (pl.cd[pid] || 0) <= G.time; }
-function castPower(o, pid, x, y) {
+/* ids : unités choisies, pour un pouvoir qui les déplace (Bifröst) */
+function castPower(o, pid, x, y, ids) {
   const pl = G.pl[o], gp = GP[pid];
   if (!canCast(pl, pid)) return false;
+  const warp = gp.kind === 'warp' ? warpPlan(pl, x, y, ids) : null;
+  if (gp.kind === 'warp' && !warp) return false;
   pl.res.foi -= gp.cost; pl.cd[pid] = G.time + gp.cd;
   const r = gp.r * T;
-  G.fx.push({ k: 'cast', x, y, r, color: gp.color, t0: G.time, life: 1.1 });
+  if (r) G.fx.push({ k: 'cast', x, y, r, color: gp.color, t0: G.time, life: 1.1 });
   if (pid === 'bolt') { for (let i = 0; i < 6; i++) G.timers.push({ at: G.time + 0.15 + i * 0.22, k: 'bolt', o, x, y, r }); }
   else if (pid === 'aegis') { unitsNear(x, y, r, v => { if (v.o === o) v.shield = G.time + 15; }); G.fx.push({ k: 'dome', x, y, r, t0: G.time, life: 1.4 }); H.sfxAt('aegis', x, y, 1, true); }
   else if (pid === 'frost') {
-    unitsNear(x, y, r, v => { if (isEnemy(o, v.o) && !G.pl[v.o].defeated) { v.frozen = G.time + 6; dealDamage(v, 25, null, o); } });
+    unitsNear(x, y, r, v => { if (isEnemy(o, v.o) && !G.pl[v.o].defeated) { v.frozen = G.time + 6; dealDamage(v, 40, null, o); } });
     G.fx.push({ k: 'frost', x, y, r, t0: G.time, life: 6 }); H.sfxAt('frost', x, y, 1, true);
   } else if (pid === 'einherjar') {
     const tx = clamp(Math.floor(x / T), 0, G.W - 1), ty = clamp(Math.floor(y / T), 0, G.H - 1);
     for (let i = 0; i < 4; i++) {
       const f = nearestFree(clamp(tx + (i % 2), 0, G.W - 1), clamp(ty + (i >> 1), 0, G.H - 1), 6) || [tx, ty];
-      const u = makeUnit('einherjar', o, f[0] * T + T / 2, f[1] * T + T / 2); u.expire = G.time + 40;
+      const u = makeUnit('einherjar', o, f[0] * T + T / 2, f[1] * T + T / 2); u.expire = G.time + 25;
       G.fx.push({ k: 'summon', x: u.x, y: u.y, t0: G.time, life: 1.2 });
     }
     H.sfxAt('summon', x, y, 1, true);
@@ -2113,16 +2284,48 @@ function castPower(o, pid, x, y) {
     for (let i = 0; i < 8; i++) G.timers.push({ at: G.time + 0.8 + i * 0.11, k: 'bomb', o, x: x + (i / 7 * 2 - 1) * r * 0.85, y: y + (i % 2 ? 0.38 : -0.38) * r });
     G.fx.push({ k: 'jet', x, y, r, t0: G.time, life: 2.4 }); H.sfxAt('jet', x, y, 1, true);
   } else if (pid === 'turbo') {
-    unitsNear(x, y, r, v => { if (v.o === o) v.turbo = G.time + 12; });
+    unitsNear(x, y, r, v => { if (v.o === o) v.turbo = G.time + 15; });
     G.fx.push({ k: 'turbo', x, y, r, t0: G.time, life: 1.2 }); H.sfxAt('turbo', x, y, 1, true);
+  } else if (pid === 'storm') { G.zones.push({ k: 'storm', o, x, y, r, until: G.time + 15, nt: G.time + 0.5 }); H.sfxAt('thunder', x, y, 1, true); }
+  else if (pid === 'bifrost') {
+    const c = centroid(warp.units);
+    for (const [px, py] of [[c.x, c.y], [x, y]]) G.fx.push({ k: 'bifrost', x: px, y: py, r, t0: G.time, life: 1.8 });
+    warp.units.forEach((u, i) => { const [tx, ty] = warp.tiles[i % warp.tiles.length]; clearTask(u); u.st = 'idle'; u.scanT = 0.3; u.shield = Math.max(u.shield, G.time + 6); u.x = u.lastX = tx * T + T / 2; u.y = u.lastY = ty * T + T / 2; });
+    unitsNear(x, y, r, v => { if (isEnemy(o, v.o) && !G.pl[v.o].defeated) v.frozen = Math.max(v.frozen, G.time + 4); });
+    H.sfxAt('bifrost', x, y, 1, true);
+  } else if (pid === 'eclipse') {
+    G.ecl = { t0: G.time, until: G.time + 18 }; pl.zenX = G.time + 18;
+    for (const p of G.pl) if (isEnemy(o, p.i)) p.dark = G.time + 18;
+    H.sfx('eclipse');
+  } else if (pid === 'airdrop') { // l'avion passe, puis chaque unité descend en parachute
+    ['tank', 'peltast', 'peltast', 'peltast'].forEach((t, i) => G.timers.push({ at: G.time + 0.7 + i * 0.22, k: 'chute', t, o, x: x + (i ? (i - 2) * 1.3 * T : 0), y: y + (i ? 1.1 * T : -0.5 * T) }));
+    G.fx.push({ k: 'cargo', x, y, r, t0: G.time, life: 3.4 }); H.sfxAt('jet', x, y, 1, true);
   }
   pl.stats.powers = (pl.stats.powers || 0) + 1;
   if (o !== G.me && G.me >= 0) { H.toast(pl.name + ' invoque ' + gp.name + ' !', 'warn', { x, y }); H.ping(x, y, gp.color); }
   return true;
 }
+/* Bifröst : unités transportées (celles de la sélection, sinon toute l'armée) et cases d'arrivée ; null si le lieu est inconnu ou l'armée absente */
+function warpPlan(pl, x, y, ids) {
+  const i = idx(clamp(Math.floor(x / T), 0, G.W - 1), clamp(Math.floor(y / T), 0, G.H - 1));
+  if (!(pl.i === G.me ? G.ex : teamView(pl.team).ex)[i]) return null;
+  const mine = G.units.filter(u => !u.dead && u.o === pl.i && u.t !== 'villager'), set = new Set(Array.isArray(ids) ? ids : []);
+  let units = mine.filter(u => set.has(u.id)); if (!units.length) units = mine;
+  units = units.slice(0, 30);
+  const tiles = units.length ? floodTiles(x, y, units.length) : [];
+  return tiles.length ? { units, tiles } : null;
+}
 function updateTimers() {
   if (!G.timers.length) return;
-  for (const tm of G.timers) { if (tm.at > G.time) continue; tm.done = true; if (tm.k === 'bolt') boltStrike(tm); else if (tm.k === 'bomb') bombHit(tm); }
+  for (const tm of G.timers) {
+    if (tm.at > G.time) continue; tm.done = true;
+    if (tm.k === 'bolt') boltStrike(tm); else if (tm.k === 'bomb') bombHit(tm);
+    else if (tm.k === 'chute') { G.fx.push({ k: 'chute', x: tm.x, y: tm.y, t: tm.t, o: tm.o, t0: G.time, life: 1.7 }); G.timers.push({ at: G.time + 1.7, k: 'drop', t: tm.t, o: tm.o, x: tm.x, y: tm.y }); }
+    else if (tm.k === 'drop' && !G.pl[tm.o].defeated) {
+      const f = nearestFree(clamp(Math.floor(tm.x / T), 0, G.W - 1), clamp(Math.floor(tm.y / T), 0, G.H - 1), 8);
+      if (f) { const u = makeUnit(tm.t, tm.o, f[0] * T + T / 2, f[1] * T + T / 2); u.scanT = 0; H.sfxAt('thud', u.x, u.y, 1); }
+    }
+  }
   G.timers = G.timers.filter(t => !t.done);
 }
 function boltStrike(tm) {
@@ -2137,7 +2340,7 @@ function boltStrike(tm) {
   }
   G.fx.push({ k: 'bolt', x: px, y: py, t0: G.time, life: 0.5, seed: Math.random() * 1000 });
   G.fx.push({ k: 'scorch', x: px, y: py, t0: G.time, life: 5 });
-  if (tgt) dealDamage(tgt, tgt.k === 'b' ? 35 : 70, null, tm.o);
+  if (tgt) dealDamage(tgt, tgt.k === 'b' ? 45 : 95, null, tm.o);
   unitsNear(px, py, 26, v => { if (v !== tgt && isEnemy(tm.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 25, null, tm.o); });
   addParts(px, py, 10, '#dff1ff', 18, 60, 0.4, 2.5, 0);
   H.sfxAt('thunder', px, py, 1, true);
@@ -2146,13 +2349,14 @@ function blast(x, y) { G.fx.push({ k: 'blast', x, y, t0: G.time, life: 0.7 }); a
 function bombHit(tm) {
   const r = 1.3 * T;
   blast(tm.x, tm.y); G.fx.push({ k: 'scorch', x: tm.x, y: tm.y, t0: G.time, life: 5 });
-  unitsNear(tm.x, tm.y, r, v => { if (isEnemy(tm.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 60, null, tm.o); });
-  for (const b of G.blds) if (!b.dead && isEnemy(tm.o, b.o) && distToRect(tm.x, tm.y, b.tx, b.ty, b.size) < r) dealDamage(b, 60, null, tm.o);
+  unitsNear(tm.x, tm.y, r, v => { if (isEnemy(tm.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 55, null, tm.o); });
+  for (const b of G.blds) if (!b.dead && isEnemy(tm.o, b.o) && distToRect(tm.x, tm.y, b.tx, b.ty, b.size) < r) dealDamage(b, 55, null, tm.o);
 }
-function updateZones() {
+function updateZones(dt) {
   if (!G.zones.length) return;
   for (const z of G.zones) {
     if (G.time >= z.until) { z.done = true; continue; }
+    if (z.k === 'storm') { stormStep(z, dt); continue; }
     if (G.time >= z.nt) {
       z.nt += 0.5;
       unitsNear(z.x, z.y, z.r, v => { if (isEnemy(z.o, v.o) && !G.pl[v.o].defeated) dealDamage(v, 7, null, z.o); });
@@ -2161,6 +2365,20 @@ function updateZones() {
     }
   }
   G.zones = G.zones.filter(z => !z.done);
+}
+/* Nuée d'orage : dérive vers l'ennemi le plus proche et foudroie ce qui passe dessous */
+function stormStep(z, dt) {
+  const under = []; let to = null, bd = (9 * T) ** 2;
+  unitsNear(z.x, z.y, 9 * T, v => {
+    if (!isEnemy(z.o, v.o) || G.pl[v.o].defeated) return;
+    const dd = (v.x - z.x) ** 2 + (v.y - z.y) ** 2; if (dd < z.r * z.r) under.push(v); if (dd < bd) { bd = dd; to = v; }
+  });
+  if (to) { const d = Math.sqrt(bd), s = Math.min(d, 1.8 * T * dt); if (d > 1) { z.x += (to.x - z.x) / d * s; z.y += (to.y - z.y) / d * s; } }
+  if (G.time < z.nt) return;
+  z.nt = G.time + 0.4;
+  let t = under.length ? under[Math.floor(Math.random() * under.length)] : null;
+  if (!t) t = G.blds.find(b => !b.dead && !B[b.t].wall && isEnemy(z.o, b.o) && distToRect(z.x, z.y, b.tx, b.ty, b.size) < z.r);
+  if (t) { spark(t.x, t.y); dealDamage(t, 30, null, z.o); }
 }
 
 /* ----- Effets ----- */
@@ -2437,9 +2655,12 @@ function aiEconomy(ai, pl, D) {
   // rééquilibrage selon les stocks
   if (G.time > ai.rebT) {
     ai.rebT = G.time + 15;
-    if ((I.blds.market || []).some(b => b.built)) for (const k of TRADE.res) { // marché : l'excédent contre ce qui manque
-      if (pl.res[k] > 500 && pl.res.gold < 250) trade(pl, k, false);
-      else if (pl.res[k] < 80 && pl.res.gold > 500) trade(pl, k, true);
+    if ((I.blds.market || []).some(b => b.built)) { // marché : l'excédent contre ce qui manque, y compris pour l'achat mis de côté (âge suivant…)
+      const want = ai.reserve || {}, need = k => Math.max(k === 'gold' ? 250 : 80, want[k] || 0), short = k => pl.res[k] < need(k);
+      for (let n = 0; n < 2; n++) for (const k of TRADE.res) {
+        if (pl.res[k] > need(k) + 400 && (short('gold') || TRADE.res.some(short))) trade(pl, k, false);
+        else if (short(k) && pl.res.gold > need('gold') + (want.gold ? 130 : 250)) trade(pl, k, true);
+      }
     }
     const r = pl.res, types = ['food', 'wood', 'gold'].sort((a, b) => r[a] - r[b]);
     const hi = types[2];
@@ -2561,7 +2782,7 @@ function aiBuild(ai, pl, D) {
   aiResearch(ai, pl);
 }
 /* Passage d'âge : dès qu'il y a assez de citoyens et que l'heure est venue ; sinon les ressources sont mises de côté. */
-const AI_AGE = { easy: [[300, 12], [960, 20]], normal: [[210, 12], [600, 20]], hard: [[160, 12], [460, 20]] };
+const AI_AGE = { easy: [[300, 12], [960, 20], [1560, 18]], normal: [[210, 12], [600, 20], [1000, 24]], hard: [[160, 12], [460, 20], [780, 28]] };
 function aiAge(ai, pl) {
   ai.ageRes = null;
   const a = ageOf(pl); if (a >= AGES.length - 1) return;
@@ -2573,11 +2794,12 @@ function aiAge(ai, pl) {
   if (afford(pl, R[id].cost) && enqueue(c, 'r', id) === 'ok') return;
   ai.reserve = ai.ageRes = R[id].cost; // on économise : ni citoyens, ni soldats, ni bâtiments en attendant
 }
-const AI_RESEARCH = [['tools', 'city', 200], ['rites', 'temple', 320], ['iron', 'barracks', 480], ['shields', 'barracks', 560], ['blood', 'temple', 720], ['tools2', 'city', 760], ['forge', 'barracks', 800], ['walls', 'city', 840]];
+const AI_RESEARCH = [['tools', 'city', 200], ['rites', 'temple', 320], ['iron', 'barracks', 480], ['shields', 'barracks', 560], ['blood', 'temple', 720], ['tools2', 'city', 760], ['dogma', 'temple', 780], ['forge', 'barracks', 800], ['walls', 'city', 840], ['legend', 'barracks', 1120], ['tools3', 'city', 1160], ['stone', 'city', 1240]];
 function aiResearch(ai, pl) {
   const slow = pl.diff === 'easy' ? 1.6 : pl.diff === 'hard' ? 0.8 : 1;
-  for (const [id, at, tm] of AI_RESEARCH) {
-    if (pl.tech[id] || !unlocked(pl, R[id]) || G.time < tm * slow) continue;
+  for (const [key, at, tm] of AI_RESEARCH) {
+    const id = key === 'dogma' ? P[pl.patron].dogma : key;
+    if (pl.tech[id] || !unlocked(pl, R[id]) || (R[id].req && !pl.tech[R[id].req]) || G.time < tm * slow) continue;
     const bs = ai.I.blds[at] || [];
     if (bs.some(b => b.q.some(it => it.k === 'r' && it.id === id))) continue;
     const b = bs.find(x => x.built && x.q.length === 0);
@@ -2588,16 +2810,18 @@ function aiResearch(ai, pl) {
 }
 function mergeReserve(a, b) { if (!a) return b; if (!b) return a; const r = Object.assign({}, a); for (const k in b) r[k] = (r[k] || 0) + b[k]; return r; }
 function centroid(arr) { let x = 0, y = 0; for (const u of arr) { x += u.x; y += u.y; } return { x: x / arr.length, y: y / arr.length }; }
+/* Contre quoi l'élite de chaque dieu est la meilleure */
+const AI_ELITE = { kera: ['inf', 'skir'], ulf: ['arch', 'skir'], mirror: ['inf', 'myth'], heist: ['arch', 'skir'] };
 function aiPickUnit(ai, pl, D) {
-  const I = ai.I;
+  const I = ai.I, el = P[pl.patron].elite;
   const siege = Math.random() < 0.5 ? 'ram' : 'catapult';
   if (unlocked(pl, U[siege]) && (I.counts.ram || 0) + (I.counts.catapult || 0) < (G.time > 900 ? 3 : 2) && I.mil.length >= 8 && G.time > 480 && Math.random() < 0.3 && afford(pl, U[siege].cost)) return siege;
   let w;
-  if (!D.counters) w = { hoplite: 1, archer: 1, peltast: 0.5, cavalier: 0.7, champion: 1 };
+  if (!D.counters) w = { hoplite: 1, archer: 1, peltast: 0.5, cavalier: 0.7, [el]: 1 };
   else {
     const { inf, arch, skir, cav, myth } = ai.army;
     const tot = inf + arch + skir + cav + myth + 2;
-    w = { hoplite: 1 + 3 * cav / tot + myth / tot, archer: 1 + 3 * inf / tot, peltast: 0.4 + 2.5 * arch / tot, cavalier: 0.7 + 3 * (arch + skir) / tot, champion: 1 + 1.5 * (inf + cav) / tot };
+    w = { hoplite: 1 + 3 * cav / tot + myth / tot, archer: 1 + 3 * inf / tot, peltast: 0.4 + 2.5 * arch / tot, cavalier: 0.7 + 3 * (arch + skir) / tot, [el]: 1.2 + 2 * AI_ELITE[el].reduce((n, c) => n + ai.army[c], 0) / tot };
   }
   const keys = Object.keys(w).filter(k => unlocked(pl, U[k]) && afford(pl, U[k].cost)); if (!keys.length) return null;
   let s = 0; for (const k of keys) s += w[k];
@@ -2624,7 +2848,10 @@ function aiPickTarget(ai, pl, x, y) {
 function aiMilitary(ai, pl, D) {
   const I = ai.I;
   const vRes = (I.vill.length + I.qVill < D.vill) ? { food: 50 } : null;
-  const reserve = mergeReserve(ai.reserve, vRes);
+  // avatar : dès que la Foi est presque là, l'or est mis de côté
+  const av = P[pl.patron].avatar, wantAv = (I.blds.temple || []).some(b => b.built) && unlocked(pl, U[av]) && !avatarBusy(pl.i);
+  ai.foiKeep = wantAv ? U[av].cost.foi : 0;
+  const reserve = mergeReserve(mergeReserve(ai.reserve, vRes), wantAv && pl.res.foi > ai.foiKeep * 0.6 ? { gold: U[av].cost.gold } : null);
   const cap = D.armyBase + D.armyGrow * ai.waveN;
   if (G.time > D.milStart && I.mil.length < cap) for (const b of (I.blds.barracks || [])) {
     if (!b.built || b.q.length >= 2) continue;
@@ -2634,8 +2861,9 @@ function aiMilitary(ai, pl, D) {
   const myths = mythsOf(pl);
   for (const b of (I.blds.temple || [])) {
     if (!b.built || b.q.length >= 1) continue;
+    if (wantAv && afford(pl, U[av].cost) && enqueue(b, 'u', av) === 'ok') break;
     const nM = myths.reduce((n, t) => n + (I.counts[t] || 0), 0), mt = myths[nM % myths.length];
-    if (nM < Math.min(4, 1 + Math.floor(I.mil.length / 6)) && pl.res.foi >= U[mt].cost.foi + 25 && afford(pl, U[mt].cost, reserve)) enqueue(b, 'u', mt);
+    if (nM < Math.min(4, 1 + Math.floor(I.mil.length / 6)) && pl.res.foi >= U[mt].cost.foi + 25 + ai.foiKeep && afford(pl, U[mt].cost, reserve)) enqueue(b, 'u', mt);
     else if ((I.counts.priest || 0) < Math.min(4, Math.floor(I.mil.length / 8)) && afford(pl, U.priest.cost, reserve)) enqueue(b, 'u', 'priest');
   }
   ai.wave = ai.wave.filter(id => { const u = G.byId.get(id); return u && !u.dead; });
@@ -2694,12 +2922,33 @@ function nearOwn(o, x, y, d) {
   for (const b of G.blds) if (!b.dead && b.o === o && (b.x - x) ** 2 + (b.y - y) ** 2 < d2) return true;
   return false;
 }
+/* Bifröst : ramène l'armée si la cité est attaquée, sinon la dépose devant l'ennemi */
+function aiWarp(ai, pl, pid) {
+  const w = ai.wave.map(id => G.byId.get(id)).filter(u => u && !u.dead); if (w.length < 8) return false;
+  const c = centroid(w); let to = null;
+  if (ai.I.threats.length >= 5) { const h = centroid(ai.I.threats); if (Math.hypot(h.x - c.x, h.y - c.y) > 16 * T) to = { x: h.x, y: h.y, px: h.x, py: h.y }; }
+  else if (!w.some(u => u.st === 'attack')) {
+    const t = aiPickTarget(ai, pl, c.x, c.y), d = t ? Math.hypot(t.x - c.x, t.y - c.y) : 0;
+    if (d > 18 * T) to = { x: t.x, y: t.y, px: t.x + (c.x - t.x) / d * 7 * T, py: t.y + (c.y - t.y) / d * 7 * T };
+  }
+  if (!to || !castPower(pl.i, pid, to.px, to.py, w.map(u => u.id))) return false;
+  cmdMove(w, to.x, to.y, true); for (const u of w) u.cmd = false;
+  return true;
+}
 function aiPowers(ai, pl, D) {
   if (!hasTemple(pl)) return;
   if (pl.diff === 'easy' && Math.random() < 0.6) return;
-  for (const pid of P[pl.patron].powers) {
+  for (const pid of P[pl.patron].powers.slice().reverse()) { // le plus fort d'abord
     if (!canCast(pl, pid)) continue;
     const gp = GP[pid], r = gp.r * T;
+    if (ai.foiKeep && pl.res.foi - gp.cost < ai.foiKeep && ai.I.threats.length < 4) continue; // la Foi va d'abord à l'avatar
+    if (gp.kind === 'warp') { if (aiWarp(ai, pl, pid)) return; continue; }
+    if (gp.kind === 'global') { // pendant un assaut : sous le feu d'une tour ou d'une cité, ou en pleine mêlée
+      const f = ai.wave.map(id => G.byId.get(id)).filter(u => u && u.st === 'attack'); if (f.length < 6) continue;
+      const c = centroid(f), fire = G.blds.some(b => !b.dead && b.built && B[b.t].shoot && isEnemy(pl.i, b.o) && aiKnows(pl, b) && Math.hypot(b.x - c.x, b.y - c.y) < 10 * T);
+      if (fire || (f.length >= 10 && !pl.zen)) { castPower(pl.i, pid, c.x, c.y); return; }
+      continue;
+    }
     if (gp.kind === 'hostile') {
       const c = bestCluster(pl.i, true, r, u => aiSees(pl, u));
       if (c && c.n >= D.powerMin && nearOwn(pl.i, c.x, c.y, 12 * T)) { castPower(pl.i, pid, c.x, c.y); return; }
@@ -2716,13 +2965,13 @@ function aiPowers(ai, pl, D) {
 
 /* ===== Jeu en ligne : ordres validés et états par joueur (serveur), application des états (navigateur) =====
    Code sans DOM, partagé par la page, le serveur (server/server.js) et les tests. */
-const NET_VERSION = 3; // à augmenter quand une page plus ancienne ne peut plus suivre une partie (nouvelle unité, nouveau bâtiment…)
+const NET_VERSION = 4; // à augmenter quand une page plus ancienne ne peut plus suivre une partie (nouvelle unité, nouveau bâtiment…)
 const NET_UT = Object.keys(U), NET_BT = Object.keys(B), NET_ST = ['idle', 'move', 'attack', 'gather', 'build'], NET_RT = [null, 'food', 'wood', 'gold'];
-const NET_PK = ['arrow', 'fire', 'jav', 'holy', 'stone', 'bullet', 'grenade', 'shell'];
-const NET_FX = ['bolt', 'scorch', 'cast', 'dome', 'frost', 'bless', 'summon', 'spawn', 'vanish', 'boom', 'rubble', 'corpse', 'jet', 'turbo', 'blast'];
-const NET_FX_ALL = ['cast', 'bolt', 'frost', 'dome', 'bless', 'summon', 'jet', 'turbo']; // pouvoirs : vus de tous, même hors de vue
-const NET_FX_R = ['cast', 'frost', 'dome', 'bless', 'jet', 'turbo']; // effets transmis avec leur rayon
-const NET_FX_LIFE = { bolt: 0.5, scorch: 5, cast: 1.1, dome: 1.4, frost: 6, bless: 1.6, summon: 1.2, spawn: 1, vanish: 0.8, boom: 0.5, rubble: 8, corpse: 5, jet: 2.4, turbo: 1.2, blast: 0.7 };
+const NET_PK = ['arrow', 'fire', 'jav', 'holy', 'stone', 'bullet', 'grenade', 'shell', 'axe', 'rune', 'pebble'], NET_ZK = ['sun', 'storm'];
+const NET_FX = ['bolt', 'scorch', 'cast', 'dome', 'frost', 'bless', 'summon', 'spawn', 'vanish', 'boom', 'rubble', 'corpse', 'jet', 'turbo', 'blast', 'arc', 'ray', 'spark', 'loot', 'avatar', 'bifrost', 'cargo', 'chute'];
+const NET_FX_ALL = ['cast', 'bolt', 'frost', 'dome', 'bless', 'jet', 'turbo', 'avatar', 'bifrost', 'cargo']; // pouvoirs : vus de tous, même hors de vue
+const NET_FX_R = ['cast', 'frost', 'dome', 'bless', 'jet', 'turbo', 'bifrost', 'cargo']; // effets transmis avec leur rayon
+const NET_FX_LIFE = { bolt: 0.5, scorch: 5, cast: 1.1, dome: 1.4, frost: 6, bless: 1.6, summon: 1.2, spawn: 1, vanish: 0.8, boom: 0.5, rubble: 8, corpse: 5, jet: 2.4, turbo: 1.2, blast: 0.7, arc: 0.28, ray: 0.5, spark: 0.4, loot: 1.1, avatar: 2.6, bifrost: 1.8, cargo: 3.4, chute: 1.7 };
 function netIndex(a) { const m = {}; a.forEach((v, i) => { m[v] = i; }); return m; }
 const NET_UTI = netIndex(NET_UT), NET_BTI = netIndex(NET_BT), NET_STI = netIndex(NET_ST), NET_FXI = netIndex(NET_FX);
 
@@ -2777,11 +3026,11 @@ function applyCmd(o, c) {
     case 'trade': return trade(pl, c[1], !!c[2]) === 'ok';
     case 'give': return sendRes(pl, c[1], c[2]) === 'ok';
     case 'train': { const b = ownB(c[1]); if (b && b.built && trainList(b).includes(c[2])) enqueue(b, 'u', c[2]); return true; }
-    case 'research': { const b = ownB(c[1]); if (b && b.built && (B[b.t].research || []).includes(c[2])) enqueue(b, 'r', c[2]); return true; }
+    case 'research': { const b = ownB(c[1]); if (b && b.built && researchList(b).includes(c[2])) enqueue(b, 'r', c[2]); return true; }
     case 'unq': { const b = ownB(c[1]); if (b) dequeue(b, c[2] | 0); return true; }
     case 'rally': { const b = ownB(c[1]); if (b) b.rally = { x: clamp(num(c[2]), 0, G.W * T), y: clamp(num(c[3]), 0, G.H * T), spec: netSpec(c[4]) }; return true; }
     case 'demolish': { const b = ownB(c[1]); if (b) { if (!b.built) refund(pl, B[b.t].cost, b.prog < 0.05 ? 1 : 0.5); kill(b, null, true); } return true; }
-    case 'power': if (P[pl.patron].powers.includes(c[1])) return castPower(o, c[1], num(c[2]), num(c[3])); return false;
+    case 'power': if (P[pl.patron].powers.includes(c[1])) return castPower(o, c[1], num(c[2]), num(c[3]), Array.isArray(c[4]) ? c[4].slice(0, 200) : null); return false;
     case 'resign': defeatPlayer(pl); return true;
   }
   return false;
@@ -2840,11 +3089,15 @@ function netSnapshot(slot, view) {
   for (const f of G.fx) {
     if (view.fx.has(f) || NET_FXI[f.k] == null) continue; // déjà traité (l'heure ne suffit pas : un pouvoir peut partir au même instant qu'un état)
     view.fx.add(f);
-    if (!NET_FX_ALL.includes(f.k) && !seen(f.x, f.y)) continue;
+    if (f.k === 'loot' ? f.o !== slot : !NET_FX_ALL.includes(f.k) && !seen(f.x, f.y)) continue;
     const e = [NET_FXI[f.k], Math.round(f.x), Math.round(f.y)];
     if (NET_FX_R.includes(f.k)) e.push(Math.round(f.r));
     if (f.k === 'cast') e.push(f.color);
-    if (f.k === 'bolt') e.push(+f.seed.toFixed(2));
+    if (f.k === 'bolt' || f.k === 'spark') e.push(+f.seed.toFixed(2));
+    if (f.k === 'arc' || f.k === 'ray') e.push(Math.round(f.x2), Math.round(f.y2));
+    if (f.k === 'loot') e.push(f.n);
+    if (f.k === 'avatar') e.push(NET_UTI[f.t], f.o, f.on);
+    if (f.k === 'chute') e.push(NET_UTI[f.t], f.o);
     if (f.k === 'rubble') e.push(f.size);
     if (f.k === 'corpse') e.push(NET_UTI[f.t], f.o, f.face, Math.max(0, SKINS.indexOf(f.skin)));
     out.fx.push(e);
@@ -2853,13 +3106,14 @@ function netSnapshot(slot, view) {
     if (p.dead || p.t0 <= view.lastT || (!seen(p.x, p.y) && !seen(p.tx, p.ty))) continue;
     out.pj.push([Math.round(p.x), Math.round(p.y), p.tid, Math.round(p.tx), Math.round(p.ty), Math.max(0, NET_PK.indexOf(p.kind)), p.sp]);
   }
-  out.z = G.zones.map(z => [Math.round(z.x), Math.round(z.y), Math.round(z.r), +z.until.toFixed(1)]);
+  out.z = G.zones.map(z => [Math.round(z.x), Math.round(z.y), Math.round(z.r), +z.until.toFixed(1), Math.max(0, NET_ZK.indexOf(z.k))]);
   out.p = [Math.floor(pl.res.food), Math.floor(pl.res.wood), Math.floor(pl.res.gold), Math.floor(pl.res.foi), pl.popUsed, pl.popCap];
-  out.tech = Object.keys(pl.tech); out.cd = pl.cd; out.mk = TRADE.res.map(k => pl.mkt[k]);
+  out.tech = Object.keys(pl.tech); out.cd = pl.cd; out.dn = [Math.floor(pl.don || 0), +(pl.zenX || 0).toFixed(1)]; out.zn = G.pl.map(p => p.zen ? 1 : 0); out.mk = TRADE.res.map(k => pl.mkt[k]);
   const gf = G.gifts.filter(g => g.to === slot && g.i > view.gift); if (gf.length) out.gf = gf.map(g => [g.from, g.k, g.n]);
   view.gift = G.giftN;
   out.d = G.pl.map(p => p.defeated ? 1 : 0);
   out.ag = G.pl.map(p => ageOf(p));
+  if (G.ecl && G.ecl.until > G.time) out.ec = [+G.ecl.t0.toFixed(1), +G.ecl.until.toFixed(1)];
   if (G.over) { out.over = 1; out.win = G.winTeam; }
   view.lastT = G.time;
   return out;
@@ -2897,7 +3151,7 @@ function netUnit(r) {
   if (Math.abs(u.x - x) + Math.abs(u.y - y) > 3 * T) { u.x = x; u.y = y; }
   u.hp = hp; u.mhp = mhp; u.st = NET_ST[st] || 'idle'; u.face = face;
   u.netMoving = !!(fl & 1);
-  if ((fl & 2) && !u.netAtk) { u.atkAnim = 0.3; if (!U[t].proj) H.sfxAt(U[t].cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8); }
+  if ((fl & 2) && !u.netAtk) { u.atkAnim = 0.3; if (!isFar(U[t])) H.sfxAt(U[t].cls === 'siege' ? 'thud' : 'hit', u.x, u.y, 0.8); }
   u.netAtk = !!(fl & 2);
   u.sub = (fl & 4) ? 'work' : (fl & 64) ? 'drop' : null;
   u.frozen = (fl & 8) ? G.time + 1 : 0; u.shield = (fl & 16) ? G.time + 1 : 0; u.buff = (fl & 32) ? G.time + 1 : 0; u.turbo = (fl & 128) ? G.time + 1 : 0;
@@ -2935,10 +3189,17 @@ function netFx(f) {
   if (k === 'frost') H.sfxAt('frost', e.x, e.y, 1, true);
   if (k === 'bless') H.sfxAt('heal', e.x, e.y, 1, true);
   if (k === 'dome') H.sfxAt('aegis', e.x, e.y, 1, true);
-  if (k === 'summon') H.sfxAt('summon', e.x, e.y, 1, true);
+  if (k === 'summon') H.sfxAt('summon', e.x, e.y, 0.7);
   if (k === 'jet') H.sfxAt('jet', e.x, e.y, 1, true);
   if (k === 'turbo') H.sfxAt('turbo', e.x, e.y, 1, true);
   if (k === 'blast') { H.sfxAt('blast', e.x, e.y, 1); addParts(e.x, e.y, 12, '#5d5850', 28, 70, 0.9, 3.4, -14); }
+  if (k === 'arc' || k === 'ray') { e.x2 = f[3]; e.y2 = f[4]; H.sfxAt(k === 'arc' ? 'zap' : 'ray', e.x2, e.y2, 0.6); }
+  if (k === 'spark') { e.seed = f[3]; H.sfxAt('zap', e.x, e.y, 1); addParts(e.x, e.y, 8, '#dff1ff', 16, 55, 0.4, 2.4, 0); }
+  if (k === 'loot') { e.n = f[3]; e.o = G.me; }
+  if (k === 'avatar') { e.t = NET_UT[f[3]]; e.o = f[4]; e.on = f[5]; if (!e.on) e.life = 1.6; avatarSay(e.t, e.o, e.x, e.y, !!e.on); }
+  if (k === 'chute') { e.t = NET_UT[f[3]]; e.o = f[4]; }
+  if (k === 'cargo') H.sfxAt('jet', e.x, e.y, 1, true);
+  if (k === 'bifrost') H.sfxAt('bifrost', e.x, e.y, 1, true);
   if (k === 'boom') addParts(e.x, e.y, 6, '#ffb347', 14, 40, 0.5, 3, 0);
   G.fx.push(e);
 }
@@ -2953,6 +3214,9 @@ function netClientSnap(s) {
     const t = {}; for (const k of s.tech) t[k] = true; me.tech = t;
   }
   if (s.cd) me.cd = s.cd;
+  if (s.dn) { me.don = s.dn[0]; me.zenX = s.dn[1]; }
+  if (s.zn) s.zn.forEach((v, i) => { const p = G.pl[i]; if (!p) return; if (v && !p.zen && i === G.me && !G.netFirst) H.sfx('zenith'); p.zen = !!v; });
+  if (s.ec && !(G.ecl && G.ecl.until === s.ec[1])) { G.ecl = { t0: s.ec[0], until: s.ec[1] }; if (!G.netFirst) H.sfx('eclipse'); }
   for (const [from, k, n] of s.gf || []) { // dons reçus : cumulés, puis annoncés en une fois (netClientFrame)
     let g = G.gifts.find(x => x.from === from && x.k === k); if (!g) G.gifts.push(g = { from, k, n: 0 });
     g.n += n; g.t = G.time;
@@ -2971,7 +3235,7 @@ function netClientSnap(s) {
     G.proj.push({ x: p[0], y: p[1], sx: p[0], sy: p[1], tid: p[2], tx: p[3], ty: p[4], kind, sp: p[6], d0: Math.max(1, Math.hypot(p[3] - p[0], p[4] - p[1])), dead: false });
     H.sfxAt(PROJ[kind].sfx, p[0], p[1], 0.7);
   }
-  G.zones = (s.z || []).map(z => ({ k: 'sun', x: z[0], y: z[1], r: z[2], until: z[3], o: -1 }));
+  G.zones = (s.z || []).map(z => ({ k: NET_ZK[z[4]] || 'sun', x: z[0], y: z[1], r: z[2], until: z[3], o: -1 }));
   if (s.over && !G.over) { G.over = true; G.winTeam = s.win; G.endT = G.time; G.revealAll = true; H.onEnd(G.winTeam); }
   G.netFirst = false; G.dirty = true;
 }
@@ -3002,6 +3266,182 @@ function netClientFrame(dt) {
   if (G.gifts.length) G.gifts = G.gifts.filter(g => !g.done);
   G.fogT -= dt; if (G.fogT <= 0) { G.fogT = 0.2; updateFog(); }
   cleanup();
+}
+
+/* ===== Dessins propres à chaque dieu : troupes d'élite, avatars, éclairs, rayons et pouvoirs ultimes =====
+   Mêmes repères que 07-sprites.js : unité tournée vers la droite, pieds en (0, 0). */
+const GOD_COL = { zeus: '#bfe0ff', odin: '#c79bff', ra: '#ffd35a', nitro: '#ff4fb0' };
+const RAINBOW = ['#ff5a5a', '#ff9d3c', '#ffe14f', '#62d66a', '#4fb7ff', '#a06bff'];
+/* Trait en zigzag de (x0, y0) à (x1, y1) : foudre tenue en main ou arc électrique */
+function zig(c, x0, y0, x1, y1, amp, n, rnd) {
+  const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l, ny = (x1 - x0) / l;
+  c.beginPath(); c.moveTo(x0, y0);
+  for (let k = 1; k < n; k++) { const f = k / n, a = rnd ? (rnd() - 0.5) * 2 * amp : (k % 2 ? amp : -amp); c.lineTo(x0 + (x1 - x0) * f + nx * a, y0 + (y1 - y0) * f + ny * a); }
+  c.lineTo(x1, y1);
+}
+function boltStick(c, x0, y0, x1, y1, w) {
+  zig(c, x0, y0, x1, y1, w * 1.5, 5); c.strokeStyle = 'rgba(120,180,255,0.45)'; c.lineWidth = w * 2.6; c.stroke();
+  zig(c, x0, y0, x1, y1, w * 1.5, 5); c.strokeStyle = '#f4fbff'; c.lineWidth = w; c.stroke();
+}
+function raven(c, x, y, fl) { P_(c, [x - 1, y, x - 7, y - 3 - fl * 4, x - 4, y + 1], '#1b1e2a'); P_(c, [x + 1, y, x + 7, y - 3 - fl * 4, x + 4, y + 1], '#1b1e2a'); E_(c, x, y, 3.4, 1.7, '#23273a'); P_(c, [x + 3, y - 0.8, x + 5.6, y, x + 3, y + 0.6], '#8d96a8'); }
+
+/* Dessine l'unité si elle appartient en propre à un dieu ; sinon renvoie false */
+function drawGodUnit(c, u, col, walk, atk, skin) {
+  const t = u.t, e = 'rgba(30,24,30,0.6)';
+  if (t === 'kera') { // Porte-foudre : bronze, cape d'orage, foudre à trois pointes
+    const s = 1.18; P_(c, [-3 * s, -14 * s, 1 * s, -14 * s, -3.5 * s - walk, -1.5, -8.5 * s - walk, -2.5], '#2b3f7a', e, 0.7); L_(c, -7 * s - walk, -3, -3 * s - walk, -2, '#bfe0ff', 1.1);
+    legs(c, s, walk, '#6d5640'); for (const k of [-1, 1]) R_(c, k * 1.9 * s - 1.4, -4.4 * s, 2.8, 3.6, '#c99a3f');
+    torso(c, s, '#c99a3f', e); L_(c, 0, -13.4 * s, 0, -8.4 * s, 'rgba(60,40,15,0.45)', 0.9); R_(c, -4 * s, -8.4 * s, 8 * s, 3 * s, col);
+    headC(c, s, skin); helmet(c, s, 'greek', '#dff1ff', 'hoplite');
+    c.save(); c.translate(4.6 * s, -11 * s); c.rotate(0.3 + atk * 1.3); boltStick(c, 0, 9, 0, -14, 2); for (const k of [-1, 1]) boltStick(c, 0, -8, k * 5, -17, 1.3); c.restore();
+    shieldDisc(c, -2.6 * s, -8.6 * s, 5.2, col, '#c99a3f'); P_(c, [-3.6 * s, -12.4 * s, -1.6 * s, -9 * s, -3 * s, -9 * s, -2 * s, -5.6 * s, -4.4 * s, -8.8 * s, -3 * s, -8.8 * s], '#f4fbff');
+  } else if (t === 'ulf') { // Ulfhednar : torse nu, peau de loup, deux haches ; ses yeux rougeoient quand il est blessé
+    const s = 1.15, rage = u.mhp ? clamp(1.2 - u.hp / u.mhp, 0, 1) : 0.2, f = '#7d838c', f2 = '#5a6069';
+    P_(c, [-4.4 * s, -15 * s, 2 * s, -15 * s, -1 * s - walk, -3, -9 * s - walk, -2.5], f2, e, 0.7); // peau dans le dos
+    legs(c, s, walk, '#5b4330'); torso(c, s, skin, e); L_(c, -3.4 * s, -13 * s, 3.4 * s, -7 * s, '#4a3524', 1.8); R_(c, -4 * s, -8.2 * s, 8 * s, 2.8 * s, col); L_(c, 1 * s, -12.6 * s, 3 * s, -10.6 * s, '#3f6f9e', 1.1);
+    for (const k of [-1, 1]) E_(c, k * 4.4 * s, -13.6 * s, 3, 2.6, f);
+    headC(c, s, skin); P_(c, [-2.2 * s, -14.4 * s, 3.6 * s, -14.6 * s, 2 * s, -11.4 * s], '#c98a4a'); // barbe
+    P_(c, [-4 * s, -16 * s, -3.6 * s, -21 * s, -2.6 * s, -25 * s, -0.8 * s, -21.6 * s, 1.4 * s, -21.8 * s, 2.6 * s, -25 * s, 3.8 * s, -20.6 * s, 8.4 * s, -18.8 * s, 8 * s, -17.2 * s, 3.6 * s, -17.4 * s], f, e, 0.8);
+    C_(c, 7.8 * s, -18.2 * s, 1.1, '#1b1e2a'); C_(c, 4 * s, -19.4 * s, 1.1 + rage * 0.6, rage > 0.45 ? '#ff4a36' : '#f2c94c');
+    for (const k of [0, 1]) { c.save(); c.translate((k ? 5 : -2) * s, -10.5 * s); c.rotate((k ? 0.35 : -1.05) + atk * (k ? 1.4 : 1.5)); L_(c, 0, 4, 0, -11, '#6b4a2b', 2); P_(c, [0, -12, 6, -13.5, 7.4, -8.6, 5.4, -5, 0, -7], '#c3cad3', 'rgba(40,40,50,0.6)', 0.7); c.restore(); }
+  } else if (t === 'mirror') { // Miroitier : lin blanc, grand miroir de bronze poli tourné vers l'ennemi
+    legs(c, 1.05, walk, '#a5744a'); P_(c, [-4.4, -9, 4.4, -9, 5, -3.4, -5, -3.4], '#fbf6e8', e, 0.7); R_(c, -1.4, -9, 2.8, 6, col);
+    torso(c, 1.05, skin, e); c.beginPath(); c.arc(0, -14, 5, 0.1, Math.PI - 0.1); c.strokeStyle = '#e0b23e'; c.lineWidth = 2.2; c.stroke();
+    headC(c, 1.05, skin); c.beginPath(); c.arc(0.4, -18.4, 3.8, Math.PI * 1.02, Math.PI * 1.98); c.fillStyle = '#1d1712'; c.fill(); L_(c, -3.2, -19, 4, -19, '#e0b23e', 1.3); C_(c, 4.2, -20.4, 1.2, '#ffd35a');
+    const lit = atk > 0.05 || (G && u.o != null && G.pl[u.o] && G.pl[u.o].zen), mx = 8.6, my = -14;
+    L_(c, 6, -1, 7.6, -8, '#8a6a3a', 1.8); if (lit) { const g = c.createRadialGradient(mx, my, 1, mx, my, 16); g.addColorStop(0, 'rgba(255,240,170,0.85)'); g.addColorStop(1, 'rgba(255,190,60,0)'); c.fillStyle = g; c.beginPath(); c.arc(mx, my, 16, 0, TAU); c.fill(); }
+    c.beginPath(); c.ellipse(mx, my, 4.4, 7.6, 0.12, 0, TAU); c.fillStyle = '#b8822e'; c.fill(); c.strokeStyle = e; c.lineWidth = 0.8; c.stroke(); c.beginPath(); c.ellipse(mx + 0.4, my, 3.2, 6.2, 0.12, 0, TAU); c.fillStyle = lit ? '#fff6cf' : '#f0c96a'; c.fill(); L_(c, mx - 1, my + 3.4, mx + 1.8, my - 4, 'rgba(255,255,255,0.8)', 1.1);
+    L_(c, 2, -12, 6.6, -12.5, skin, 2.2);
+  } else if (t === 'heist') { // Braqueur : cagoule, sac plein de billets, pistolet-mitrailleur
+    legs(c, 1.05, walk, '#23283a'); c.save(); c.translate(-6.4, -8 + Math.abs(walk) * 0.8); RR_(c, -5, -4.6, 9, 9, 3, '#4a4f3a', e, 0.8); L_(c, -4, -1, 3.4, -1, '#2d3124', 1.1); for (const [x, r] of [[-3, -0.4], [-0.4, 0.1], [2, 0.5]]) { c.save(); c.translate(x, -4.6); c.rotate(r); R_(c, -1.7, -4, 3.4, 4.6, '#6fbf73', e, 0.5); C_(c, 0, -2, 0.9, '#dff2d8'); c.restore(); } c.restore();
+    torso(c, 1.05, '#343b54', e); L_(c, -4, -13, 3.6, -7, '#4a4f3a', 1.6); R_(c, -4.2, -8.4, 8.4, 2.2, col);
+    C_(c, 0.4, -17.8, 3.8, shade(col, -0.35), e, 0.7); RR_(c, 0.6, -19.4, 3.8, 2.4, 1, skin); C_(c, 3, -18.2, 0.7, '#0f1220');
+    const k = -atk * 1.4; L_(c, 1, -12, 5 + k, -11.4, '#343b54', 2.4); R_(c, 4 + k, -13.6, 7, 2.8, '#23262f', e, 0.5); R_(c, 6 + k, -11, 1.8, 4.4, '#23262f'); L_(c, 11 + k, -12.4, 13.6 + k, -12.4, '#4d5468', 1.6); flash(c, 14 + k, -12.4, atk, 0.9);
+  } else if (t === 'azeus') { // Zeus incarné : géant drapé sur un nuage, foudre au poing
+    const s = 2.5, bob = Math.sin((u.anim || 0) * 2.4) * 1.2, w = '#f5f1e6', cl = '#dfe6f2';
+    glowDisc(c, 0, -30, 40, '#bfe0ff', 0.32);
+    for (const [x, y, r] of [[-15, -2, 7], [-6, 0, 9], [6, 0, 9], [15, -2, 7], [0, -5, 9]]) C_(c, x, y, r, cl); for (const [x, y, r] of [[-12, -5, 5], [2, -8, 6], [12, -5, 5]]) C_(c, x, y, r, '#ffffff');
+    c.translate(0, -4 + bob); P_(c, [-10, -32, 9, -32, 13, -3, -13, -3], w, e, 1); for (const x of [-6, -1, 5]) L_(c, x, -26, x * 1.4, -5, 'rgba(120,110,90,0.35)', 1.2);
+    P_(c, [-10, -34, -3, -35, 10, -12, 11, -5, 4, -8], col, e, 0.8); R_(c, -10, -17, 20, 2.6, '#e0b23e');
+    P_(c, [-9, -35, 9, -35, 8, -25, -8, -26], skin, e, 0.8); L_(c, -9, -33, -13, -21, skin, 5.4); // torse et bras gauche
+    C_(c, 1, -43, 7, skin, e, 0.8); P_(c, [-5, -42, 8, -43, 7, -35, 2, -29, -4, -34], '#eef1f6', e, 0.6); c.beginPath(); c.arc(0.6, -45, 7.4, Math.PI * 0.95, Math.PI * 1.98); c.fillStyle = '#eef1f6'; c.fill();
+    for (let k = 0; k < 6; k++) E_(c, -5 + k * 2.4, -49 - Math.sin(k * 0.6) * 1.6, 2, 1.2, '#e8c45a'); C_(c, 4.4, -44, 1.1, atk > 0.05 ? '#8fd0ff' : '#2b3f7a'); L_(c, 2, -46.4, 7, -46.8, '#cfd4de', 1.6);
+    c.save(); c.translate(9, -33); c.rotate(-0.9 + atk * 1.7); L_(c, 0, 0, 3, -13, skin, 5); boltStick(c, -7, -7, 13, -25, 2.6); c.restore();
+  } else if (t === 'aodin') { // Odin sur Sleipnir : huit pattes, chapeau, lance, deux corbeaux
+    const hc = '#aab3c2', g = walk * 4; c.save(); c.scale(1.45, 1.45);
+    for (const [x, ph] of [[-10, 1], [-8, -0.6], [-6, -1], [-4, 0.5], [4, 0.7], [6, -1], [8, -0.5], [10, 1]]) L_(c, x, -11, x + g * ph, -0.4, shade(hc, ph > 0 ? -0.12 : -0.35), 2.2);
+    c.beginPath(); c.moveTo(-12, -15); c.quadraticCurveTo(-19, -12, -17, -4); c.strokeStyle = '#eef1f6'; c.lineWidth = 3; c.stroke();
+    E_(c, 0, -14.5, 12.8, 5.8, hc); P_(c, [6, -17, 9.5, -27, 14.5, -28, 13, -22, 10, -13], hc); E_(c, 14.6, -26.8, 4.8, 2.7, hc); L_(c, 7, -18.6, 10, -27.4, '#eef1f6', 2.4); C_(c, 14.4, -27.6, 0.8, '#7de8ff');
+    P_(c, [-8, -20, 5, -20, 6, -13, -9, -13], '#3b4a6b', e, 0.7); P_(c, [-2, -31, 3, -31, 0, -14, -12 - g * 0.4, -10, -8, -22], shade(col, -0.12), e, 0.8); RR_(c, -3.4, -31, 7.4, 11, 2.2, '#5d6782', e, 0.7); L_(c, -3, -24, 3.6, -24, '#c9a46a', 1.4);
+    C_(c, 0.8, -34.6, 3.6, skin, e, 0.6); P_(c, [-2, -34, 4.4, -34, 3, -27.6, -0.6, -28.4], '#dfe3ea'); E_(c, 0.6, -37, 7.4, 1.7, '#39445f'); P_(c, [-3, -37.4, 0, -43, 3.8, -37.4], '#39445f'); L_(c, 0.6, -35.4, 4.2, -35, '#1b1e2a', 1.5); C_(c, 3, -33.8, 0.7, '#7de8ff');
+    const th = atk * 6; L_(c, -11 + th, -22, 20 + th, -34, '#8a6a3a', 1.8); P_(c, [26 + th, -36.3, 18.6 + th, -36, 20.4 + th, -31.4], '#e6eef7', '#7de8ff', 0.9); C_(c, 2, -26.6, 2, skin); c.restore();
+    const a = (u.anim || 0) * 1.7, fl = Math.sin((u.anim || 0) * 11); raven(c, Math.cos(a) * 24, -58 + Math.sin(a) * 7, fl); raven(c, -Math.cos(a) * 24, -54 - Math.sin(a) * 7, -fl);
+  } else if (t === 'ara') { // Barque solaire : Râ à tête de faucon à la barre, disque en feu
+    const sw = Math.sin((u.anim || 0) * 3), gold = '#e8b93c'; glowDisc(c, 2, -34, 44, '#ffc94a', 0.42);
+    for (let k = -2; k <= 2; k++) L_(c, k * 7, -9, k * 9 + sw * 3, 3, 'rgba(255,214,110,0.55)', 2); // rames de lumière
+    c.beginPath(); c.moveTo(-31, -26); c.quadraticCurveTo(-25, -6, -8, -6); c.lineTo(10, -6); c.quadraticCurveTo(26, -6, 32, -30); c.quadraticCurveTo(24, -15, 10, -15); c.lineTo(-8, -15); c.quadraticCurveTo(-24, -15, -31, -26); c.closePath(); c.fillStyle = gold; c.fill(); c.strokeStyle = 'rgba(80,50,10,0.7)'; c.lineWidth = 1.1; c.stroke();
+    c.beginPath(); c.moveTo(-26, -15); c.quadraticCurveTo(-18, -9.6, -7, -9.6); c.lineTo(9, -9.6); c.quadraticCurveTo(21, -9.6, 27, -17); c.strokeStyle = col; c.lineWidth = 2.8; c.stroke();
+    E_(c, -31.6, -28.4, 3.2, 3.8, '#2f63b0'); E_(c, 32.6, -32.4, 3.2, 3.8, '#2f63b0'); for (const x of [-10, 12]) L_(c, x, -15, x, -31, '#8a5a24', 1.6); P_(c, [-13, -31, 15, -31, 13, -35, -11, -35], col, e, 0.7); // dais
+    P_(c, [-3, -16, 6, -16, 4.6, -28, -1.6, -28], '#fbf6e8', e, 0.7); R_(c, -2, -22, 6.8, 2, gold); C_(c, 2, -38.6, 4.4, '#7a4a24', e, 0.6); P_(c, [5.4, -40.4, 10.6, -37.6, 5.6, -36.4], '#e8b93c', e, 0.5); C_(c, 3.6, -39.4, 1, '#0f0c08'); P_(c, [-2.4, -40, -4, -31, 0, -31, 1, -35.6], '#2f63b0');
+    const g = c.createRadialGradient(2, -51, 1, 2, -51, 11); g.addColorStop(0, '#fffbe0'); g.addColorStop(0.55, '#ffcf4a'); g.addColorStop(1, '#ff8a2a'); C_(c, 2, -51, 8.6 + atk * 1.6, g); for (let k = 0; k < 10; k++) { const a = k * TAU / 10 + (u.anim || 0) * 0.5; L_(c, 2 + Math.cos(a) * 11, -51 + Math.sin(a) * 11, 2 + Math.cos(a) * (14 + atk * 4), -51 + Math.sin(a) * (14 + atk * 4), '#ffd35a', 1.8); }
+  } else if (t === 'anitro') { // Nitro au volant : camion géant, flammes peintes, échappements en feu
+    const roll = u.moving ? u.anim * 26 : 0, hop = u.moving ? Math.sin(u.anim * 16) * 1.1 : 0, k = atk * 5;
+    E_(c, 0, -1, 30, 7, rgba(NEON.pink, 0.3)); c.save(); c.translate(k, hop); L_(c, -16, -12, -14, -23, '#8d96a8', 3); L_(c, 17, -12, 15, -23, '#8d96a8', 3); L_(c, -16, -16, 17, -16, '#5d6782', 3.4);
+    P_(c, [-29, -20, -29, -29, -13, -30, -8, -42, 8, -42, 14, -31, 28, -29, 31, -20], col, e, 1.1); P_(c, [-10, -31, -6, -39.6, 0, -39.6, 0, -31], '#a9ecff', e, 0.8); P_(c, [2, -31, 2, -39.6, 6.6, -39.6, 11, -31], '#a9ecff', e, 0.8);
+    C_(c, 5.4, -34.4, 2.9, SKINS[1]); L_(c, 5, -35, 8.6, -34.8, '#0f1220', 1.7); c.beginPath(); c.arc(5.2, -35.8, 3, Math.PI, 0); c.fillStyle = NEON.pink; c.fill(); // Nitro : lunettes noires et crête rose
+    P_(c, [31, -21, 14, -22, 20, -25, 6, -23.4, 12, -28, -4, -24, 2, -29, -13, -23, -13, -20.4, 31, -20.4], '#ffb02e'); P_(c, [31, -20.6, 18, -21, 22, -23, 8, -21.6, 11, -20.4], '#ffe27a');
+    R_(c, 27, -27, 4.4, 3.4, '#fff2b0', e, 0.6); RR_(c, 26, -21.4, 8, 4, 1.4, '#d5dbe4', e, 0.8); for (const x of [-22, -18]) { L_(c, x, -29, x - 2, -44, '#c3cad3', 2.8); if (G) P_(c, [x - 4, -44, x - 3 - Math.random() * 3, -51 - Math.random() * 5, x - 0.6, -44], Math.random() < 0.5 ? '#ff8a2a' : '#ffd35a'); }
+    c.restore(); for (const x of [-17, 18]) { C_(c, x, -11, 12, '#1b1e2a', 'rgba(0,0,0,0.6)', 1); for (let q = 0; q < 10; q++) { const a = q * TAU / 10 + roll; L_(c, x + Math.cos(a) * 9.4, -11 + Math.sin(a) * 9.4, x + Math.cos(a) * 12, -11 + Math.sin(a) * 12, '#4d5468', 2.2); } C_(c, x, -11, 6, '#c3cad3'); for (let q = 0; q < 5; q++) { const a = q * TAU / 5 + roll; L_(c, x, -11, x + Math.cos(a) * 5.6, -11 + Math.sin(a) * 5.6, '#59627b', 1.6); } C_(c, x, -11, 2, NEON.pink); }
+  } else return false;
+  return true;
+}
+function glowDisc(c, x, y, r, col, a) { const g = c.createRadialGradient(x, y, 2, x, y, r); g.addColorStop(0, rgba(col, a)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); }
+
+/* ----- Effets ----- */
+/* Âge connu d'un joueur (en ligne, seul le serveur connaît les recherches des autres) */
+function ageSeen(p) { return Math.max(ageOf(p), p.netAge || 0); }
+/* Hauteur du faîte de la Cité selon le style, depuis le haut de son emprise */
+const CITY_TOP = { greek: -4, norse: -42, egypt: 24, modern: -72 };
+/* Âge IV : colonne de lumière et couronne au-dessus de la Cité, à la couleur du dieu */
+function drawCityHalo(c, b) {
+  const god = G.pl[b.o].patron, col = GOD_COL[god], x = b.x, y = b.ty * T + CITY_TOP[P[god].style], a = 0.75 + Math.sin(G.time * 2) * 0.2;
+  const g = c.createLinearGradient(0, y - 120, 0, y + 16); g.addColorStop(0, rgba(col, 0)); g.addColorStop(1, rgba(col, 0.34 * a)); P_(c, [x - 26, y - 120, x + 26, y - 120, x + 13, y + 16, x - 13, y + 16], g);
+  c.beginPath(); c.ellipse(x, y - 12, 25, 8, 0, 0, TAU); c.strokeStyle = rgba(col, 0.85 * a); c.lineWidth = 2.4; c.stroke();
+  for (let k = 0; k < 6; k++) { const q = k * TAU / 6 + G.time * 0.8; C_(c, x + Math.cos(q) * 25, y - 12 + Math.sin(q) * 8, 2.1, '#ffffff'); }
+}
+function drawArc(c, f, p) {
+  const r = mulberry32((f.x * 13 + f.y2 * 7 + Math.floor(p * 4) * 101) | 0), l = Math.hypot(f.x2 - f.x, f.y2 - f.y), n = Math.max(3, Math.round(l / 15)), amp = Math.min(7, 1.5 + l * 0.08), s = r();
+  for (const [w, k] of [[5, 'rgba(130,180,255,' + 0.5 * (1 - p) + ')'], [1.7, 'rgba(255,255,255,' + (1 - p) + ')']]) { zig(c, f.x, f.y, f.x2, f.y2, amp, n, mulberry32((s * 1e6) | 0)); c.strokeStyle = k; c.lineWidth = w; c.stroke(); }
+}
+function drawRay(c, f, p) {
+  const a = p < 0.8 ? 1 : (1 - p) * 5, fl = 0.8 + Math.random() * 0.2;
+  L_(c, f.x, f.y, f.x2, f.y2, 'rgba(255,190,60,' + 0.3 * a * fl + ')', 9); L_(c, f.x, f.y, f.x2, f.y2, 'rgba(255,224,120,' + 0.6 * a * fl + ')', 4); L_(c, f.x, f.y, f.x2, f.y2, 'rgba(255,255,240,' + 0.9 * a + ')', 1.5);
+  glowDisc(c, f.x2, f.y2, 13, '#ffd35a', 0.75 * a * fl); if (Math.random() < 0.25) addParts(f.x2, f.y2, 1, '#ffb347', 8, 30, 0.4, 2.2, -6);
+}
+function drawSpark(c, f, p) {
+  const a = 1 - p; jagged(c, f.x, f.y, f.seed, 170); c.strokeStyle = 'rgba(140,185,255,' + 0.45 * a + ')'; c.lineWidth = 6; c.stroke(); jagged(c, f.x, f.y, f.seed, 170); c.strokeStyle = 'rgba(255,255,255,' + a + ')'; c.lineWidth = 1.8; c.stroke(); glowDisc(c, f.x, f.y, 24, '#cfe6ff', 0.9 * a);
+}
+function drawAvatarFx(c, f, p) {
+  const col = f.on ? GOD_COL[G.pl[f.o] ? G.pl[f.o].patron : 'zeus'] : '#9aa0b4', a = f.on ? Math.min(1, p * 5) * (1 - p) : (1 - p) * 0.5, w = f.on ? 34 : 26;
+  const g = c.createLinearGradient(f.x - w, 0, f.x + w, 0); g.addColorStop(0, rgba(col, 0)); g.addColorStop(0.5, rgba(col, 0.9 * a)); g.addColorStop(1, rgba(col, 0)); c.fillStyle = g; c.fillRect(f.x - w, f.y - 520, w * 2, 520);
+  for (let k = 0; k < 3; k++) { const q = clamp(p * 1.6 - k * 0.22, 0, 1); if (q <= 0 || q >= 1) continue; c.beginPath(); c.ellipse(f.x, f.y, 20 + q * 110, (20 + q * 110) * 0.5, 0, 0, TAU); c.strokeStyle = rgba(col, 0.9 * (1 - q)); c.lineWidth = 4; c.stroke(); }
+}
+function drawBifrost(c, f, p) {
+  const a = p < 0.15 ? p / 0.15 : p > 0.65 ? (1 - p) / 0.35 : 1, w = f.r * 0.62, n = RAINBOW.length;
+  for (let k = 0; k < n; k++) { const x = f.x - w + k * 2 * w / n, g = c.createLinearGradient(0, f.y - 460, 0, f.y); g.addColorStop(0, rgba(RAINBOW[k], 0)); g.addColorStop(1, rgba(RAINBOW[k], 0.62 * a)); P_(c, [x + 60, f.y - 460, x + 60 + 2 * w / n, f.y - 460, x + 2 * w / n, f.y, x, f.y], g); }
+  c.beginPath(); c.ellipse(f.x, f.y, f.r * (0.5 + p * 0.5), f.r * 0.8 * (0.5 + p * 0.5), 0, 0, TAU); c.strokeStyle = 'rgba(255,255,255,' + 0.85 * a + ')'; c.lineWidth = 2.6; c.stroke();
+}
+function drawCargo(c, f, age) {
+  const x = f.x + (age - 1.1) * 470, y = f.y - 190; if (Math.abs(x - f.x) > 1100) return;
+  const body = (b, trim) => { P_(c, [4, -5, -14, -46, -26, -46, -18, -5], shade(b, -0.16)); P_(c, [4, 5, -14, 44, -26, 44, -18, 5], shade(b, 0.1)); RR_(c, -52, -9, 100, 18, 9, b, 'rgba(10,12,22,0.5)', 1); P_(c, [-40, -6, -58, -24, -64, -24, -54, -4], shade(b, -0.1)); P_(c, [-40, 6, -58, 22, -64, 22, -54, 4], b); P_(c, [38, -6, 46, -3, 46, 1, 36, 0], '#a9ecff'); L_(c, -44, 5, 40, 5, trim, 2); for (const k of [-30, 28]) { E_(c, -4, k, 8, 3, '#3a4157'); E_(c, 5, k, 1.6, 9, 'rgba(230,236,246,0.55)'); } };
+  c.save(); c.globalAlpha = 0.22; c.translate(x, f.y + 12); c.scale(1, 0.5); body('#000000', '#000000'); c.restore(); c.save(); c.translate(x, y); body('#6b7550', '#7de0a0'); c.restore();
+}
+function drawChute(c, f, p) {
+  const h = 175 * (1 - p), y = f.y - h, sw = Math.sin(f.t0 * 9 + p * 7) * 5 * (1 - p), col = G.pl[f.o] ? G.pl[f.o].color : '#fff', w = f.t === 'tank' ? 30 : 19;
+  E_(c, f.x, f.y, w * (0.35 + p * 0.3), w * 0.2, 'rgba(0,0,0,' + (0.1 + p * 0.18) + ')');
+  for (const k of [-1, -0.35, 0.35, 1]) L_(c, f.x + sw + k * w * 0.9, y - w * 1.7, f.x, y - 16, 'rgba(240,240,250,0.75)', 0.9);
+  c.beginPath(); c.arc(f.x + sw, y - w * 1.7, w, Math.PI, 0); c.closePath(); c.fillStyle = col; c.fill(); for (const k of [-0.5, 0.5]) { c.beginPath(); c.ellipse(f.x + sw, y - w * 1.7, w * Math.abs(k), w, 0, Math.PI, 0); c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.4; c.stroke(); }
+  c.save(); c.translate(f.x, y); drawUnitBody(c, { t: f.t, id: 1, anim: 0, moving: false, atkAnim: 0, carry: { amt: 0 }, skin: SKINS[1], st: 'idle', face: 1 }, col, 'modern', false); c.restore();
+}
+function drawLoot(c, f, p) {
+  if (f.o !== G.me) return; const y = f.y - 26 - p * 24, a = Math.min(1, (1 - p) * 2);
+  c.globalAlpha = a; c.font = '700 13px system-ui, sans-serif'; c.textAlign = 'center'; c.lineWidth = 3; c.strokeStyle = 'rgba(10,20,10,0.75)'; c.strokeText('+' + f.n, f.x + 5, y); c.fillStyle = '#8df0a0'; c.fillText('+' + f.n, f.x + 5, y); C_(c, f.x - 12, y - 4, 4.4, '#f4cf4a', '#8a6414', 1); c.globalAlpha = 1; c.textAlign = 'start';
+}
+/* Nuée d'orage : nuage sombre au-dessus de son ombre, pluie et lueurs */
+function drawStorm(c, z) {
+  const x = z.x, y = z.y - 118, r = z.r, t = G.time, fade = Math.min(1, (z.until - t) / 1.2), rnd = mulberry32(77);
+  c.save(); c.globalAlpha = Math.max(0, fade) * 0.86;
+  for (let k = 0; k < 16; k++) { const px = x + (rnd() - 0.5) * r * 1.7, ph = (rnd() + t * 1.7) % 1; L_(c, px - ph * 6, y + 22 + ph * 88, px - ph * 6 - 2, y + 32 + ph * 88, 'rgba(170,200,255,0.4)', 1.1); }
+  const lit = Math.sin(t * 23) * Math.sin(t * 7.3) > 0.55;
+  for (let k = 0; k < 13; k++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r * 0.82, px = x + Math.cos(a) * d + Math.sin(t * 1.3 + k) * 4, py = y + Math.sin(a) * d * 0.34, s = 15 + rnd() * 11; C_(c, px, py + 4, s, '#20243a'); C_(c, px - 3, py - 3, s * 0.78, lit && k % 3 === 0 ? '#aab9e8' : k % 2 ? '#454d70' : '#383f60'); }
+  c.restore();
+}
+/* Éclipse : la carte s'assombrit, un anneau de feu en rappel au centre du ciel */
+function drawEclipse(c, vx0, vy0, vx1, vy1) {
+  const E = G.ecl; if (!E || G.time >= E.until || G.time < E.t0) return;
+  const a = Math.min(1, (G.time - E.t0) / 1.5, (E.until - G.time) / 1.5), z = G.cam.z, top = vy0 + (UI.topH || 0) / z, x = (vx0 + vx1) / 2, r = 26 / z, y = top + 52 / z;
+  c.fillStyle = 'rgba(14,8,44,' + 0.5 * a + ')'; c.fillRect(vx0, vy0, vx1 - vx0, vy1 - vy0);
+  glowDisc(c, x, y, r * 2.5, '#ffb84a', 0.85 * a); C_(c, x, y, r * 1.06, 'rgba(255,226,150,' + a + ')'); C_(c, x, y, r, 'rgba(10,6,26,' + a + ')');
+}
+
+/* ----- Glyphes des pouvoirs ultimes, des dogmes et de l'âge IV ----- */
+function godGlyph(c, kind, color) {
+  switch (kind) {
+    case 'storm': for (const [x, y, r] of [[20, 26, 11], [32, 20, 13], [45, 26, 11], [32, 28, 11]]) C_(c, x, y, r, color); for (const x of [20, 34, 48]) P_(c, [x, 38, x - 7, 50, x - 1, 50, x - 5, 61, x + 6, 47, x, 47, x + 4, 38], '#ffe27a'); break;
+    case 'bifrost': RAINBOW.forEach((k, i) => { c.beginPath(); c.arc(32, 50, 27 - i * 3.6, Math.PI, 0); c.strokeStyle = k; c.lineWidth = 3.8; c.stroke(); }); R_(c, 3, 49, 58, 4.4, color); break;
+    case 'eclipse': for (let k = 0; k < 14; k++) { const a = k * TAU / 14; P_(c, [32 + Math.cos(a - 0.13) * 19, 32 + Math.sin(a - 0.13) * 19, 32 + Math.cos(a) * (k % 2 ? 25 : 30), 32 + Math.sin(a) * (k % 2 ? 25 : 30), 32 + Math.cos(a + 0.13) * 19, 32 + Math.sin(a + 0.13) * 19], color); } C_(c, 32, 32, 18.5, '#ffe9a0'); C_(c, 32, 32, 16, '#140c2c'); break;
+    case 'airdrop': c.beginPath(); c.arc(32, 30, 23, Math.PI, 0); c.closePath(); c.fillStyle = color; c.fill(); for (const k of [8, 15]) { c.beginPath(); c.ellipse(32, 30, k, 23, 0, Math.PI, 0); c.strokeStyle = 'rgba(10,30,20,0.4)'; c.lineWidth = 2; c.stroke(); } for (const k of [-22, -8, 8, 22]) L_(c, 32 + k, 30, 32, 45, '#e8ecf2', 1.6); R_(c, 23, 44, 18, 14, '#c98c4a', 'rgba(0,0,0,0.4)', 1.4); L_(c, 23, 51, 41, 51, 'rgba(0,0,0,0.4)', 1.4); break;
+    case 'age3': // deux dieux s'affrontent : foudre et soleil dans une couronne
+      for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { const a = Math.PI / 2 - s * (0.25 + k * 0.47); c.save(); c.translate(32 + Math.cos(a) * 24, 32 + Math.sin(a) * 24); c.rotate(a - s * (Math.PI / 2 - 0.5)); E_(c, 0, 0, 6, 2.7, color); c.restore(); } P_(c, [36, 11, 21, 34, 30, 34, 26, 52, 44, 27, 34, 27, 40, 11], '#ffffff', 'rgba(0,0,0,0.35)', 1.2); break;
+    case 'legend': c.save(); c.translate(32, 32); c.rotate(0.78); P_(c, [-4, -28, 4, -28, 4, 10, 0, 17, -4, 10], color); R_(c, -12, 9, 24, 5, '#e8b93c'); R_(c, -2.5, 14, 5, 13, '#6b4a2b'); c.restore(); for (const [x, y, r] of [[14, 16, 5], [50, 44, 4], [18, 46, 3]]) P_(c, [x, y - r, x + r * 0.3, y - r * 0.3, x + r, y, x + r * 0.3, y + r * 0.3, x, y + r, x - r * 0.3, y + r * 0.3, x - r, y, x - r * 0.3, y - r * 0.3], '#fff4c2'); break;
+    case 'stone': for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) R_(c, 8 + k * 16 + (r % 2) * 6 - 2, 24 + r * 11, 15, 10, color, 'rgba(0,0,0,0.3)'); c.beginPath(); c.moveTo(20, 30); c.quadraticCurveTo(32, 20, 30, 6); c.strokeStyle = '#6fbf4a'; c.lineWidth = 3; c.stroke(); E_(c, 38, 12, 8, 4, '#7fd05a'); E_(c, 21, 16, 7, 3.6, '#5fae45'); break;
+    case 'clouds': C_(c, 22, 24, 10, color); C_(c, 34, 19, 12, color); C_(c, 45, 25, 9, color); for (const [x, y] of [[12, 56], [32, 58], [52, 56]]) { zig(c, 32, 32, x, y, 3, 4); c.strokeStyle = '#ffe27a'; c.lineWidth = 3; c.stroke(); C_(c, x, y, 3, '#ffffff'); } break;
+    case 'gates': for (const k of [-1, 1]) R_(c, 32 + k * 19 - 4, 14, 8, 44, color); c.beginPath(); c.arc(32, 22, 19, Math.PI, 0); c.strokeStyle = color; c.lineWidth = 7; c.stroke(); { const g = c.createLinearGradient(0, 16, 0, 58); g.addColorStop(0, '#8ff0e0'); g.addColorStop(1, 'rgba(143,240,224,0.15)'); R_(c, 17, 22, 30, 36, g); } P_(c, [27, 58, 27, 38, 32, 30, 37, 38, 37, 58], '#ffffff'); break;
+    case 'obelisk': P_(c, [24, 56, 40, 56, 37, 20, 32, 10, 27, 20], color, 'rgba(0,0,0,0.35)', 1.2); R_(c, 18, 55, 28, 4, '#a9793f'); for (const y of [28, 35, 42]) R_(c, 29.5, y, 5, 2.6, '#8a5a24'); for (let k = 0; k < 7; k++) { const a = Math.PI + k * Math.PI / 6; L_(c, 32 + Math.cos(a) * 14, 12 + Math.sin(a) * 6, 32 + Math.cos(a) * 24, 12 + Math.sin(a) * 9, '#ffd35a', 2.6); } break;
+    case 'laundry': RR_(c, 11, 8, 42, 48, 5, '#c3cad3', 'rgba(0,0,0,0.4)', 1.4); R_(c, 11, 17, 42, 2, '#8d96a8'); C_(c, 18, 12.6, 2.2, '#ff4fb0'); C_(c, 25, 12.6, 2.2, '#3fe0ff'); C_(c, 32, 37, 15, '#59627b'); C_(c, 32, 37, 12, '#9be8ff'); for (const [x, y, a] of [[27, 34, 0.5], [36, 40, -0.4], [33, 31, 1.3]]) { c.save(); c.translate(x, y); c.rotate(a); R_(c, -5, -3, 10, 6, color, 'rgba(10,50,20,0.6)', 0.9); C_(c, 0, 0, 1.6, '#eaffea'); c.restore(); } break;
+    default: return false;
+  }
+  return true;
 }
 
 /* ===== Dessins du peuple moderne (Nitro, Néopolis) : bâtiments, unités communes, char et hélicoptère =====
@@ -3151,12 +3591,6 @@ function drawModernUnit(c, u, col, walk, atk, skin) {
     legs(c, 1, walk, '#2f6fa0'); torso(c, 1, '#f5f7fa', e); R_(c, -4, -8.2, 8, 2.2, col); R_(c, -0.9, -13, 1.8, 4.6, '#22a35a'); R_(c, -2.3, -11.6, 4.6, 1.8, '#22a35a');
     headC(c, 1, skin); c.beginPath(); c.arc(0.4, -18, 3.7, Math.PI, 0); c.fillStyle = '#f5f7fa'; c.fill(); L_(c, -3.3, -18, 5.4, -18, col, 1.5);
     RR_(c, 4.4, -8.6 - atk * 4, 7, 5.4, 1, '#22a35a', e, 0.7); R_(c, 7.3, -7.8 - atk * 4, 1.2, 3.8, '#ffffff'); R_(c, 6, -6.5 - atk * 4, 3.8, 1.2, '#ffffff'); L_(c, 6.4, -9 - atk * 4, 9.4, -9 - atk * 4, '#23262f', 1);
-  } else if (t === 'champion') { // colosse : armure lourde, masse de chantier
-    const s = 1.22; legs(c, s * 1.1, walk, '#2a3044'); for (const k of [-1, 1]) R_(c, k * 2.1 * s - 1.8, -4.6 * s, 3.6, 4, '#5d6782', e, 0.5);
-    torso(c, s * 1.1, '#46506e', e); RR_(c, -3.4 * s, -14.6 * s, 7 * s, 5 * s, 1.5, '#6b7694', e, 0.7); R_(c, -4.4 * s, -8.2 * s, 8.8 * s, 2.4 * s, col); C_(c, 0.2 * s, -12 * s, 1.5, NEON.pink);
-    for (const k of [-1, 1]) E_(c, k * 5 * s, -13.6 * s, 3.4, 3, col);
-    RR_(c, -3.4 * s, -21.6 * s, 7.6 * s, 7.4 * s, 2.6, '#333b54', e, 0.8); L_(c, 0, -18 * s, 4 * s, -18 * s, NEON.pink, 2.2);
-    c.save(); c.translate(5 * s, -11 * s); c.rotate(-0.55 + atk * 1.9); L_(c, 0, 5, 0, -15, '#8a6a3a', 2.4); R_(c, -4.6, -20, 9.4, 6.4, '#8d96a8', e, 0.9); R_(c, -4.6, -18, 9.4, 1.8, '#f2c12e'); c.restore();
   } else if (t === 'cavalier') { // motard
     if (u.moving) for (let k = 0; k < 2; k++) C_(c, -16 - k * 4 - (u.anim * 30 % 3), -5 + k, 1.8 - k * 0.5, 'rgba(210,214,224,0.5)');
     wheel(c, -9, -4.6, 4.8, roll); wheel(c, 10, -4.6, 4.8, roll);
@@ -3628,6 +4062,7 @@ function helmet(c, s, style, col, kind) {
 function drawUnitBody(c, u, col, style, ghost) {
   const t = u.t, walk = u.moving ? Math.sin(u.anim * 13) : 0, atk = u.atkAnim > 0 ? Math.sin((0.3 - u.atkAnim) / 0.3 * Math.PI) : 0;
   const skin = ghost ? '#bff7ff' : (u.skin || SKINS[1]);
+  if (drawGodUnit(c, u, col, walk, atk, skin)) return;
   if (style === 'modern' && drawModernUnit(c, u, col, walk, atk, skin)) return;
   if (t === 'villager') {
     legs(c, 1, walk, '#4a3626');
@@ -3669,11 +4104,15 @@ function drawUnitBody(c, u, col, style, ghost) {
     L_(c, 4 + Math.cos(-1.2) * 8, -13 + Math.sin(-1.2) * 8, 4 - pull, -13, '#ede4cc', 0.7); L_(c, 4 - pull, -13, 4 + Math.cos(1.2) * 8, -13 + Math.sin(1.2) * 8, '#ede4cc', 0.7);
   } else if (t === 'peltast') {
     legs(c, 1, walk, '#4a3a2a');
-    for (const k of [0, 1]) L_(c, -7 - k * 1.6, -5, -3 - k * 1.6, -25, '#8a6238', 1.1); // javelots de réserve
+    if (style === 'greek') for (const k of [0, 1]) L_(c, -7 - k * 1.6, -5, -3 - k * 1.6, -25, '#8a6238', 1.1); // javelots de réserve
+    else if (style === 'norse') for (const k of [0, 1]) { L_(c, -4 - k * 2, -4, -6 - k * 2, -13, '#6b4a2b', 1.4); P_(c, [-6 - k * 2, -14, -10 - k * 2, -13, -9 - k * 2, -9, -5.6 - k * 2, -11], '#a9b0b5'); } // haches à la ceinture
     torso(c, 1, shade(col, 0.05), 'rgba(40,30,20,0.5)'); P_(c, [-4, -14, 4, -8, 4, -6, -4, -12], '#6b4a2b');
     headC(c, 1, skin); c.beginPath(); c.arc(0.4, -17.6, 3.5, Math.PI * 1.05, Math.PI * 1.98); c.fillStyle = HAIR[style]; c.fill();
     L_(c, -3, -18.6, 3.9, -18.6, col, 1.5);
-    const th = atk * 6; L_(c, -5 + th, -19 - atk * 2, 11 + th, -22 + atk * 3, '#7a5530', 1.4); P_(c, [11 + th, -23 + atk * 3, 15 + th, -22 + atk * 3.6, 11 + th, -20.6 + atk * 3], '#c9ccd0');
+    const th = atk * 6;
+    if (style === 'norse') { c.save(); c.translate(3, -14); c.rotate(-0.8 + atk * 2.2); L_(c, 0, 2, 0, -9, '#6b4a2b', 1.7); P_(c, [0, -10, 5, -11.5, 6, -7, 4.4, -4.6, 0, -6], '#c3cad3', 'rgba(40,40,50,0.6)', 0.6); c.restore(); }
+    else if (style === 'egypt') { const a = -2.2 + atk * 5; L_(c, 3, -14, 3 + Math.cos(a) * 11, -16 + Math.sin(a) * 9, '#8a6a3a', 1.2); C_(c, 3 + Math.cos(a) * 11, -16 + Math.sin(a) * 9, 1.9, '#9a9184', 'rgba(40,35,30,0.6)', 0.6); R_(c, -7.4, -10, 4, 4.6, '#a9793f', 'rgba(40,25,10,0.6)', 0.6); } // fronde et sac de pierres
+    else { L_(c, -5 + th, -19 - atk * 2, 11 + th, -22 + atk * 3, '#7a5530', 1.4); P_(c, [11 + th, -23 + atk * 3, 15 + th, -22 + atk * 3.6, 11 + th, -20.6 + atk * 3], '#c9ccd0'); }
     c.beginPath(); c.arc(4.4, -9.5, 5, 0.45, Math.PI * 2 - 0.45 - 1.2); c.closePath(); c.fillStyle = style === 'egypt' ? '#d9c7a1' : '#a9793f'; c.fill(); c.strokeStyle = 'rgba(40,25,10,0.6)'; c.lineWidth = 0.8; c.stroke(); // pelta en croissant
     C_(c, 4, -9.6, 1.9, col);
   } else if (t === 'priest') {
@@ -3689,21 +4128,6 @@ function drawUnitBody(c, u, col, style, ghost) {
     if (style === 'greek') { C_(c, 7, -27 - lift, 2.6, null, '#e8c45a', 1.3); } else if (style === 'norse') { P_(c, [7, -31 - lift, 9.4, -26 - lift, 7, -23 - lift, 4.6, -26 - lift], '#8ff0e0', '#4a8a86', 0.7); }
     else { C_(c, 7, -28 - lift, 2.1, null, '#e8c45a', 1.3); L_(c, 4.4, -25 - lift, 9.6, -25 - lift, '#e8c45a', 1.4); }
     if (atk > 0.2) C_(c, 7, -27 - lift, 5, 'rgba(255,240,170,' + (atk * 0.45).toFixed(2) + ')');
-  } else if (t === 'champion') {
-    const s = 1.18, metal = { greek: '#c99a3f', norse: '#a3abb3', egypt: '#d8b45a' }[style], th = atk * 1.7;
-    P_(c, [-3 * s, -14 * s, 1 * s, -14 * s, -3.5 * s - walk, -1.5, -8.5 * s - walk, -2.5], shade(col, -0.18), 'rgba(0,0,0,0.35)', 0.7); // cape
-    legs(c, s, walk, '#6d5640'); for (const k of [-1, 1]) R_(c, k * 1.9 * s - 1.4, -4.4 * s, 2.8, 3.6, metal);
-    torso(c, s, metal, 'rgba(40,30,20,0.6)'); L_(c, 0, -13.4 * s, 0, -8.4 * s, 'rgba(60,40,15,0.45)', 0.9); R_(c, -4 * s, -8.4 * s, 8 * s, 3 * s, col);
-    C_(c, -4.2 * s, -12.4 * s, 2.6, shade(metal, 0.2), 'rgba(40,30,20,0.5)', 0.7);
-    headC(c, s, skin); helmet(c, s, style, col, 'hoplite');
-    if (style === 'norse') for (const k of [-1, 1]) P_(c, [0.4 * s + k * 3.4 * s, -17.4 * s, 0.4 * s + k * 7.4 * s, -23.5 * s, 0.4 * s + k * 2.8 * s, -20 * s], '#f1f4f8', 'rgba(40,40,50,0.6)', 0.6); // casque ailé
-    else if (style === 'egypt') for (const k of [0, 1]) E_(c, -0.6 * s + k * 2.2 * s, -24 * s, 1.1 * s, 3.6 * s, k ? shade(col, 0.25) : col); // double plume
-    c.save(); c.translate(4.6 * s, -11 * s); c.rotate(-0.5 + th);
-    if (style === 'norse') { L_(c, 0, 4, 0, -15, '#6b4a2b', 2); P_(c, [0, -15, 7, -17, 8.5, -11, 6.5, -6, 0, -9], '#c3cad3', 'rgba(40,40,50,0.6)', 0.7); }
-    else if (style === 'egypt') { L_(c, 0, 4, 0, -7, '#8a6a3a', 2.4); c.beginPath(); c.moveTo(0, -6); c.quadraticCurveTo(8, -9, 3, -18); c.strokeStyle = '#d5dbe0'; c.lineWidth = 2.6; c.stroke(); }
-    else { P_(c, [-1.7, -1, 1.7, -1, 1.4, -15, 0, -18, -1.4, -15], '#d5dbe0', 'rgba(40,40,50,0.6)', 0.7); L_(c, -3.4, -1, 3.4, -1, '#8a6a3a', 1.8); L_(c, 0, 0, 0, 3.6, '#5a3d22', 1.8); }
-    c.restore();
-    shieldDisc(c, -2.6 * s, -8.6 * s, 5, col, metal);
   } else if (t === 'catapult') {
     // le bras se détend au tir (atkAnim), puis revient au repos
     const a = 1.74 + atk * 1.7;
@@ -3781,6 +4205,7 @@ function drawUnitAt(c, u, x, y, col, style) {
   const d = U[u.t], fly = !!d.fly;
   const bob = fly ? -22 + Math.sin(u.anim * 3) * 2.5 : (u.t === 'valkyrie' ? -4 + Math.sin(u.anim * 3) * 1.5 : 0);
   E_(c, x + 1.5, y + 1, d.r * 0.95, d.r * 0.42, fly ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.28)');
+  if (G && u.o != null && G.pl[u.o].zen) { E_(c, x, y, d.r + 5, (d.r + 5) * 0.5, 'rgba(255,205,80,' + (0.36 + Math.sin(G.time * 4 + x) * 0.08) + ')'); if (Math.random() < 0.02) addParts(x, y - d.h * 0.4, 1, '#ffe27a', d.r * 2, 24, 0.8, 1.8, -8); } // zénith
   c.save(); c.translate(x, y + bob);
   if (u.face < 0) c.scale(-1, 1);
   const ghost = u.t === 'einherjar';
@@ -3808,10 +4233,10 @@ function iconURL(key, draw, size) {
 }
 function unitIcon(t, col, style) {
   return iconURL('u:' + t + col + style, c => {
-    const d = U[t]; const big = d.h > 30 || d.r > 13 ? 0.95 : 1.55;
+    const d = U[t]; const big = d.avatar ? 0.74 : d.h > 30 || d.r > 13 ? 0.95 : 1.55;
     c.translate(32, 54); c.scale(big, big);
     const fake = { t, id: 1, anim: 0.4, moving: false, atkAnim: 0, carry: { amt: 0 }, skin: SKINS[1], st: 'idle', face: 1 };
-    if (t === 'phoenix') c.translate(0, 10); else if (t === 'heli' || t === 'tank') c.translate(-3, -6);
+    if (d.avatar) c.translate(0, t === 'ara' ? 8 : t === 'aodin' ? 8 : 6); else if (t === 'phoenix') c.translate(0, 10); else if (t === 'heli' || t === 'tank') c.translate(-3, -6);
     drawUnitBody(c, fake, col, style, t === 'einherjar');
   });
 }
@@ -3823,6 +4248,7 @@ function bldIcon(t, style, col) {
   });
 }
 function glyph(c, kind, color) {
+  if (godGlyph(c, kind, color)) return;
   c.fillStyle = color; c.strokeStyle = color;
   switch (kind) {
     case 'bolt': P_(c, [36, 6, 18, 36, 30, 36, 24, 58, 46, 26, 33, 26, 40, 6], color, 'rgba(0,0,0,0.35)', 1.2); break;
@@ -3838,7 +4264,7 @@ function glyph(c, kind, color) {
     case 'turbo': // compteur dans le rouge
       c.lineWidth = 6; c.beginPath(); c.arc(32, 38, 21, Math.PI * 0.9, Math.PI * 1.72); c.strokeStyle = '#3fe0ff'; c.stroke(); c.beginPath(); c.arc(32, 38, 21, Math.PI * 1.76, Math.PI * 2.1); c.strokeStyle = color; c.stroke();
       P_(c, [29, 35, 47, 24, 35, 41], '#ffffff'); C_(c, 32, 38, 5, color); break;
-    case 'tools2': case 'tools': c.save(); c.translate(32, 32); c.rotate(-0.7); R_(c, -3, -22, 6, 44, '#8a5a30'); R_(c, -12, -24, 24, 9, color); c.restore(); c.save(); c.translate(32, 32); c.rotate(0.7); R_(c, -2.5, -20, 5, 42, '#a0703c'); c.beginPath(); c.moveTo(-14, -14); c.quadraticCurveTo(0, -26, 14, -14); c.lineWidth = 5; c.strokeStyle = color; c.stroke(); c.restore(); break;
+    case 'tools3': case 'tools2': case 'tools': c.save(); c.translate(32, 32); c.rotate(-0.7); R_(c, -3, -22, 6, 44, '#8a5a30'); R_(c, -12, -24, 24, 9, color); c.restore(); c.save(); c.translate(32, 32); c.rotate(0.7); R_(c, -2.5, -20, 5, 42, '#a0703c'); c.beginPath(); c.moveTo(-14, -14); c.quadraticCurveTo(0, -26, 14, -14); c.lineWidth = 5; c.strokeStyle = color; c.stroke(); c.restore(); break;
     case 'walls': for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) R_(c, 8 + k * 12 + (r % 2) * 6 - 3, 22 + r * 9, 11, 8, color, 'rgba(0,0,0,0.3)'); for (let k = 0; k < 4; k++) R_(c, 8 + k * 13, 12, 8, 9, color); break;
     case 'iron': c.save(); c.translate(32, 32); c.rotate(0.78); P_(c, [-3.5, -26, 3.5, -26, 3.5, 12, 0, 18, -3.5, 12], color); R_(c, -11, 10, 22, 5, '#8a6a3a'); R_(c, -2.5, 15, 5, 12, '#6b4a2b'); c.restore(); break;
     case 'shields': C_(c, 32, 32, 24, color); C_(c, 32, 32, 17, 'rgba(0,0,0,0.25)'); C_(c, 32, 32, 6, color); break;
@@ -3867,7 +4293,7 @@ function glyph(c, kind, color) {
     case 'pop': C_(c, 32, 20, 10, color); c.beginPath(); c.moveTo(12, 58); c.quadraticCurveTo(12, 34, 32, 34); c.quadraticCurveTo(52, 34, 52, 58); c.closePath(); c.fill(); break;
   }
 }
-const GLYPH_COL = { tools2: '#9fb8d0', forge: '#9aa3ad', age1: '#f3dd92', age2: '#ffd35a', bolt: '#cfe6ff', aegis: '#ffd35a', frost: '#bdf0ff', einherjar: '#8ff0e0', sun: '#ffae42', blessing: '#c8ff7a', strike: '#ff7a4a', turbo: '#ff4fb0', tools: '#c9ccd0', walls: '#d8cbb0', iron: '#d7dde3', shields: '#c99a3f', rites: '#ffb347', blood: '#d0283c', stop: '#f2e6c4', amove: '#f2e6c4', rally: '#f2e6c4', del: '#ff8a7a', chat: '#f2e6c4', army: '#f2e6c4', idle: '#f2e6c4', box: '#f2e6c4', city: '#f2e6c4', food: '#e3b23c', wood: '#d9b07a', gold: '#f4cf4a', foi: '#cdb8ff', pop: '#e8e1cf' };
+const GLYPH_COL = { storm: '#8fa2d8', bifrost: '#eef1ff', eclipse: '#ffb84a', airdrop: '#7de0a0', age3: '#ffd35a', tools3: '#ffe27a', stone: '#cfc6b2', legend: '#dff1ff', clouds: '#9fb8ff', gates: '#c9a46a', obelisk: '#f0d9a0', laundry: '#6fbf73', tools2: '#9fb8d0', forge: '#9aa3ad', age1: '#f3dd92', age2: '#ffd35a', bolt: '#cfe6ff', aegis: '#ffd35a', frost: '#bdf0ff', einherjar: '#8ff0e0', sun: '#ffae42', blessing: '#c8ff7a', strike: '#ff7a4a', turbo: '#ff4fb0', tools: '#c9ccd0', walls: '#d8cbb0', iron: '#d7dde3', shields: '#c99a3f', rites: '#ffb347', blood: '#d0283c', stop: '#f2e6c4', amove: '#f2e6c4', rally: '#f2e6c4', del: '#ff8a7a', chat: '#f2e6c4', army: '#f2e6c4', idle: '#f2e6c4', box: '#f2e6c4', city: '#f2e6c4', food: '#e3b23c', wood: '#d9b07a', gold: '#f4cf4a', foi: '#cdb8ff', pop: '#e8e1cf' };
 function glyphIcon(kind, color) { return iconURL('g:' + kind + (color || ''), c => glyph(c, kind, color || GLYPH_COL[kind] || '#fff')); }
 /* Emblèmes des dieux (menu) */
 function drawEmblem(c, patron, size) {
@@ -4029,7 +4455,7 @@ function drawBuilding(c, b, ghostAlpha) {
   const spr = B[b.t].wall ? wallSprite(b.t, style, pl.color, wallMask(b.tx, b.ty, b.o, b.ghosts), OPEN_GATES.has(b.id)) : bldSprite(b.t, style, pl.color), an = bldAnchor(b.t);
   const x0 = b.tx * T - an.ox, y0 = b.ty * T - an.oy;
   if (ghostAlpha) { c.globalAlpha = ghostAlpha; c.drawImage(spr.cv, x0, y0, spr.w, spr.h); c.globalAlpha = 1; return; }
-  if (b.built) c.drawImage(spr.cv, x0, y0, spr.w, spr.h);
+  if (b.built) { c.drawImage(spr.cv, x0, y0, spr.w, spr.h); if (b.t === 'city' && ageSeen(pl) >= 3) drawCityHalo(c, b); }
   else {
     const s = b.size * T;
     R_(c, b.tx * T + 2, b.ty * T + 2, s - 4, s - 4, 'rgba(110,90,60,0.35)', 'rgba(235,215,165,0.7)', 1.2);
@@ -4049,7 +4475,7 @@ function drawTree(c, tx, ty, v) { const s = treeSprite(v); c.drawImage(s.cv, tx 
 function drawCorpse(c, f, a) {
   const pl = G.pl[f.o]; if (!pl) return; const style = P[pl.patron].style;
   c.save(); c.globalAlpha = a; c.translate(f.x, f.y);
-  if (f.t === 'phoenix' || f.t === 'einherjar') { c.restore(); return; }
+  if (f.t === 'phoenix' || f.t === 'einherjar' || (U[f.t].avatar && !U[f.t].boom)) { c.restore(); return; }
   if (U[f.t].boom || (style === 'modern' && U[f.t].cls === 'siege')) { // épave : l'engin reste debout, noirci, et fume
     if ((f.face || 1) < 0) c.scale(-1, 1);
     drawUnitBody(c, { t: f.t, id: 1, anim: 0, moving: false, atkAnim: 0, carry: { amt: 0 }, st: 'idle', face: 1 }, '#3a3632', style, false); c.restore();
@@ -4066,6 +4492,7 @@ function jagged(c, x, y, seed, len) {
 function drawFxGround(c, vx0, vy0, vx1, vy1) {
   for (const z of G.zones) {
     if (z.x + z.r < vx0 || z.x - z.r > vx1 || z.y + z.r < vy0 || z.y - z.r > vy1) continue;
+    if (z.k === 'storm') { E_(c, z.x, z.y, z.r, z.r * 0.8, 'rgba(12,16,40,0.32)'); continue; }
     const a = 0.32 + Math.sin(G.time * 9 + z.x) * 0.06;
     const g = c.createRadialGradient(z.x, z.y, 4, z.x, z.y, z.r); g.addColorStop(0, 'rgba(255,220,120,' + (a + 0.25) + ')'); g.addColorStop(0.6, 'rgba(255,120,30,' + a + ')'); g.addColorStop(1, 'rgba(255,80,0,0)');
     c.fillStyle = g; c.beginPath(); c.ellipse(z.x, z.y, z.r, z.r * 0.8, 0, 0, TAU); c.fill();
@@ -4130,6 +4557,14 @@ function drawFxAir(c, vx0, vy0, vx1, vy1) {
         c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y - p * 8, s, 0, TAU); c.fill(); c.beginPath(); c.ellipse(f.x, f.y, s * 1.25, s * 0.62, 0, 0, TAU); c.strokeStyle = 'rgba(255,225,170,' + 0.6 * (1 - p) + ')'; c.lineWidth = 2; c.stroke(); break;
       }
       case 'jet': drawJet(c, f, age); break;
+      case 'arc': drawArc(c, f, p); break;
+      case 'ray': drawRay(c, f, p); break;
+      case 'spark': drawSpark(c, f, p); break;
+      case 'loot': drawLoot(c, f, p); break;
+      case 'avatar': drawAvatarFx(c, f, p); break;
+      case 'bifrost': drawBifrost(c, f, p); break;
+      case 'cargo': drawCargo(c, f, age); break;
+      case 'chute': drawChute(c, f, p); break;
       case 'turbo': { for (let k = 0; k < 3; k++) { const q = clamp(p * 1.5 - k * 0.2, 0, 1); if (q <= 0 || q >= 1) continue; c.beginPath(); c.ellipse(f.x, f.y, f.r * q, f.r * 0.8 * q, 0, 0, TAU); c.strokeStyle = rgba(k % 2 ? '#3fe0ff' : '#ff4fb0', 0.85 * (1 - q)); c.lineWidth = 3.5; c.stroke(); } break; }
       case 'boom': { const g = c.createRadialGradient(f.x, f.y, 1, f.x, f.y, 6 + p * 20); g.addColorStop(0, 'rgba(255,240,170,' + (1 - p) + ')'); g.addColorStop(1, 'rgba(255,90,20,0)'); c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y, 6 + p * 20, 0, TAU); c.fill(); break; }
     }
@@ -4152,6 +4587,9 @@ function drawProj(c) {
     else if (p.kind === 'bullet') { const l = Math.max(1, d); L_(c, p.x - (p.tx - p.x) / l * 15, p.y - (p.ty - p.y) / l * 15, p.x, p.y, 'rgba(255,214,110,0.9)', 1.7); C_(c, p.x, p.y, 1.3, '#fffbe6'); }
     else if (p.kind === 'shell') { const l = Math.max(1, d), lx = (p.tx - p.x) / l, ly = (p.ty - p.y) / l; L_(c, p.x - lx * 20, p.y - ly * 20, p.x, p.y, 'rgba(255,150,60,0.45)', 4); L_(c, p.x - lx * 7, p.y - ly * 7, p.x, p.y, '#2b2f3d', 3.6); if (Math.random() < 0.6) addParts(p.x - lx * 12, p.y - ly * 12, 1, '#b5aea6', 3, 6, 0.5, 2.4, -4); }
     else if (p.kind === 'grenade') { C_(c, x, y - arc * 0.6, 2.9, '#3f4630', 'rgba(0,0,0,0.6)', 0.7); C_(c, x + 1, y - arc * 0.6 - 2.6, 1.1, '#c3cad3'); }
+    else if (p.kind === 'axe') { c.save(); c.translate(x, y - arc * 0.4); c.rotate(G.time * 22); L_(c, 0, 5, 0, -5, '#6b4a2b', 1.6); P_(c, [0, -6, 5, -7, 5.6, -2.6, 0, -2], '#d5dbe4', 'rgba(40,40,50,0.6)', 0.6); c.restore(); }
+    else if (p.kind === 'rune') { C_(c, x, y, 5.5, 'rgba(140,240,224,0.35)'); P_(c, [x, y - 4, x + 2.6, y, x, y + 4, x - 2.6, y], '#c9fff4'); }
+    else if (p.kind === 'pebble') { C_(c, x, y - arc * 0.4, 2.3, '#8f877a', 'rgba(40,35,30,0.7)', 0.7); }
     else if (p.kind === 'stone') { C_(c, x, y - arc, 4.6, '#6d655a'); C_(c, x - 1.2, y - arc - 1.3, 2.4, '#a39a8c'); }
     else {
       const vx = p.tx - p.x, vy = (p.ty - p.y) - Math.cos(prog * Math.PI) * Math.min(42, p.d0 * 0.22) * 2.2, l = Math.hypot(vx, vy) || 1;
@@ -4232,14 +4670,16 @@ function render() {
   for (const u of fly) { const pl = G.pl[u.o]; drawUnitAt(c, u, u.x, u.y, pl.color, P[pl.patron].style); }
   drawProj(c);
   drawFxAir(c, vx0, vy0, vx1, vy1);
+  for (const z of G.zones) if (z.k === 'storm') drawStorm(c, z);
   // brouillard
   if (!rv) { refreshFog(); c.imageSmoothingEnabled = true; c.drawImage(G.fogCv, 0, 0, G.W, G.H, 0, 0, mw, mh); }
+  drawEclipse(c, vx0, vy0, vx1, vy1);
   // barres de vie
   for (const u of G.units) {
     if (u.dead || u.x < vx0 - 30 || u.x > vx1 + 30 || u.y < vy0 - 10 || u.y > vy1 + 60) continue;
     if (u.o !== G.me && !rv && !visibleAt(u.x, u.y)) continue;
     const d = U[u.t];
-    if (sel.has(u.id) || (u.hp < u.mhp && G.time - u.hitT < 5)) hpBar(c, u.x, u.y - d.h - (d.fly ? 28 : d.t === 'valkyrie' ? 6 : 4) - 4, d.cls === 'myth' ? 30 : 20, u.hp / u.mhp);
+    if (sel.has(u.id) || (u.hp < u.mhp && G.time - u.hitT < 5)) hpBar(c, u.x, u.y - d.h - (d.fly ? 28 : d.t === 'valkyrie' ? 6 : 4) - 4, d.avatar ? 50 : d.cls === 'myth' ? 30 : 20, u.hp / u.mhp);
   }
   for (const b of G.blds) {
     if (b.dead || b.t === 'farm' && !sel.has(b.id)) continue;
@@ -4287,7 +4727,7 @@ function drawModeOverlay(c) {
       c.fillStyle = good ? 'rgba(120,255,140,0.28)' : 'rgba(255,80,70,0.42)'; c.fillRect(x * T + 1, y * T + 1, T - 2, T - 2);
     }
     drawBuilding(c, fake, ok ? 0.75 : 0.4);
-  } else if (UI.mode === 'power' && UI.ptarget) {
+  } else if (UI.mode === 'power' && UI.ptarget && GP[UI.powerId].r) {
     const gp = GP[UI.powerId], r = gp.r * T, p = UI.ptarget;
     c.beginPath(); c.ellipse(p.x, p.y, r, r * 0.8, 0, 0, TAU); c.fillStyle = rgba(gp.color, 0.16); c.fill();
     c.setLineDash([8, 6]); c.lineDashOffset = -performance.now() / 40; c.strokeStyle = rgba(gp.color, 0.9); c.lineWidth = 2; c.stroke(); c.setLineDash([]);
@@ -4313,7 +4753,7 @@ function drawMini() {
   for (const u of G.units) {
     if (u.dead) continue;
     if (u.o !== G.me && !G.revealAll && !visibleAt(u.x, u.y)) continue;
-    c.fillStyle = G.pl[u.o].color; const s = U[u.t].cls === 'myth' ? 3 : 2;
+    c.fillStyle = G.pl[u.o].color; const s = U[u.t].avatar ? 5 : U[u.t].cls === 'myth' ? 3 : 2;
     c.fillRect(ox + u.x / T * k - s / 2, oy + u.y / T * k - s / 2, s, s);
   }
   const now = performance.now();
@@ -4550,13 +4990,15 @@ function startPower(pid) {
   UI.mode = 'power'; UI.powerId = pid;
   const p = (!UI.touch && UI.mouseW) ? UI.mouseW : viewCenterW();
   UI.ptarget = { x: p.x, y: p.y };
-  showConfirm(UI.touch ? gp.name + ' : touchez la zone visée' : gp.name + ' : cliquez sur la zone visée', UI.touch ? 'Invoquer' : null);
+  const n = gp.kind === 'warp' ? selUnits().filter(u => u.t !== 'villager').length : 0;
+  showConfirm(gp.name + ' : ' + (gp.kind === 'global' ? (UI.touch ? 'agit sur toute la carte' : 'cliquez pour l’invoquer sur toute la carte')
+    : (gp.kind === 'warp' ? (n ? Math.min(30, n) + (n > 1 ? ' soldats choisis' : ' soldat choisi') : 'toute l’armée (30 au plus)') + ', ' : '') + (UI.touch ? 'touchez' : 'cliquez sur') + (gp.kind === 'warp' ? ' l’arrivée' : ' la zone visée')), UI.touch ? 'Invoquer' : null);
   refreshPanels(true);
 }
 function confirmPower() {
   if (!UI.ptarget) return;
-  if (ACT.power(UI.powerId, UI.ptarget.x, UI.ptarget.y)) { sfx('cast'); cancelMode(); }
-  else { toast('Pouvoir indisponible pour le moment.', 'warn'); sfx('err'); }
+  if (ACT.power(UI.powerId, UI.ptarget.x, UI.ptarget.y, selUnits())) { sfx('cast'); cancelMode(); }
+  else { toast(GP[UI.powerId].kind === 'warp' && !exploredAt(UI.ptarget.x, UI.ptarget.y) ? 'Bifröst ne mène qu’aux lieux déjà explorés.' : GP[UI.powerId].kind === 'warp' ? 'Aucun soldat à transporter, ou aucune place à l’arrivée.' : 'Pouvoir indisponible pour le moment.', 'warn'); sfx('err'); }
 }
 function setBoxMode(on) { UI.boxMode = on; $('q-box').setAttribute('aria-pressed', on ? 'true' : 'false'); }
 
@@ -4571,6 +5013,7 @@ function doAction(a) {
       const cost = k === 'train' ? U[v].cost : R[v].cost;
       const r = ACT.queue(b, k === 'train' ? 'u' : 'r', v);
       if (r === 'age') ageToast(k === 'train' ? U[v] : R[v]);
+      else if (r === 'one') { toast('Votre dieu est déjà descendu : un seul avatar à la fois.', 'warn'); sfx('err'); }
       else if (r === 'cost') { toast(missingText(cost), 'warn'); sfx('err'); }
       else if (r === 'full') { toast('File de production pleine.', 'warn'); sfx('err'); }
       else if (r === 'ok') sfx('click');
@@ -4676,7 +5119,7 @@ function updateSelPanel() {
       if (e.t === 'villager') {
         s = e.st === 'gather' ? ('Récolte : ' + RES_SHORT[e.lastType || 'food'] + (e.carry.amt > 0 ? ' (' + Math.floor(e.carry.amt) + '/' + CARRY + ')' : '')) : STATE_TXT[e.st];
       } else {
-        s = 'Attaque ' + Math.round(atkOf(e) * 10) / 10 + ' · Armure ' + armorOf(e) + (d.proj ? ' · Portée ' + d.range : '') + ' · ' + STATE_TXT[e.st];
+        s = 'Attaque ' + Math.round(atkOf(e) * 10) / 10 + ' · Armure ' + armorOf(e) + (isFar(d) ? ' · Portée ' + d.range : '') + ' · ' + STATE_TXT[e.st];
         if (d.summon) s += ' · disparaît dans ' + Math.max(0, Math.ceil(e.expire - G.time)) + ' s';
       }
       if (e.frozen > G.time) s += ' · gelé';
@@ -4685,7 +5128,7 @@ function updateSelPanel() {
       if (!e.built) s = 'En construction : ' + Math.floor(e.prog * 100) + ' %';
       else {
         const parts = [];
-        if (d.pop) parts.push('+' + d.pop + ' population');
+        if (d.pop) parts.push('+' + popOf(G.pl[e.o], e.t) + ' population');
         if (d.foi && e.o >= 0) parts.push('+' + (d.foi * foiMult(G.pl[e.o]) * 60).toFixed(0) + ' Foi par minute');
         if (d.shoot) parts.push('Tir ' + (d.shoot.atk + (G.pl[e.o].tech.walls ? 3 : 0)) + ', portée ' + d.shoot.range);
         if (d.market && e.o === G.me) parts.push('Cours : ' + TRADE.res.map(k => RES_SHORT[k] + ' ' + tradePrice(G.pl[G.me], k, false) + '/' + tradePrice(G.pl[G.me], k, true) + ' or').join(', '));
@@ -4711,7 +5154,7 @@ function buildCmdPanel() {
   const el = $('cmdp'); const units = selUnits(); const pl = G.pl[G.me]; const sty = myStyle(); let h = '';
   if (units.length) {
     if (units.some(u => u.t === 'villager')) {
-      for (const t of BUILD_LIST) { const lk = !unlocked(pl, B[t]); h += cmdBtn('build:' + t, bldIcon(t, sty, pl.color), B[t].name, B[t].cost, B[t].name + ' — ' + B[t].desc + (lk ? lockTip(B[t]) : ''), (lk ? 'lock ' : '') + (UI.mode === 'place' && UI.placeType === t ? 'on' : ''), lk ? ageBadge(B[t]) : ''); }
+      for (const t of BUILD_LIST) { const lk = !unlocked(pl, B[t]); h += cmdBtn('build:' + t, bldIcon(t, sty, pl.color), B[t].name, B[t].cost, B[t].name + ' — ' + (t === 'house' ? '+' + popOf(pl, t) + ' de population.' : B[t].desc) + (lk ? lockTip(B[t]) : ''), (lk ? 'lock ' : '') + (UI.mode === 'place' && UI.placeType === t ? 'on' : ''), lk ? ageBadge(B[t]) : ''); }
     }
     if (units.some(u => u.t !== 'villager')) h += cmdBtn('amove', glyphIcon('amove'), 'Attaquer', null, 'Attaque-déplacement : vos unités combattent tout ennemi rencontré en chemin.', UI.mode === 'amove' ? 'on' : '');
     h += cmdBtn('stop', glyphIcon('stop'), 'Stop', null, 'Arrêter l’action en cours.');
@@ -4719,12 +5162,13 @@ function buildCmdPanel() {
     const b = selBld();
     if (b) {
       if (b.built) {
-        for (const t of trainable(b)) { const lk = !unlocked(pl, U[t]), lo = unitLook(t, pl.patron); h += cmdBtn('train:' + t, unitIcon(t, pl.color, sty), lo.name, U[t].cost, lo.name + ' — ' + lo.desc + ' (' + U[t].time + ' s, population ' + U[t].pop + ')' + (lk ? lockTip(U[t]) : ''), lk ? 'lock' : '', lk ? ageBadge(U[t]) : ''); }
-        for (const r of (B[b.t].research || [])) {
+        for (const t of trainable(b)) { const lk = !unlocked(pl, U[t]), lo = unitLook(t, pl.patron); h += cmdBtn('train:' + t, unitIcon(t, pl.color, sty), U[t].avatar ? 'Avatar' : lo.name, U[t].cost, lo.name + ' — ' + lo.desc + ' (' + U[t].time + ' s, population ' + U[t].pop + ')' + (lk ? lockTip(U[t]) : ''), (lk ? 'lock' : '') + (U[t].avatar ? ' ageup' : ''), lk ? ageBadge(U[t]) : ''); }
+        for (const r of researchList(b)) {
           if (pl.tech[r]) continue;
           const queued = G.blds.some(x => !x.dead && x.o === G.me && x.q.some(it => it.k === 'r' && it.id === r));
           if (queued) continue;
           if (R[r].ageUp && R[r].ageUp !== ageOf(pl) + 1) continue; // seul le prochain âge est proposé
+          if (R[r].req && !pl.tech[R[r].req]) continue;
           const lk = !unlocked(pl, R[r]);
           h += cmdBtn('res:' + r, glyphIcon(R[r].icon), R[r].ageUp ? 'Âge ' + AGES[R[r].ageUp].short : R[r].name, R[r].cost, R[r].name + ' — ' + R[r].desc + ' (' + R[r].time + ' s)' + (lk ? lockTip(R[r]) : ''), (lk ? 'lock' : '') + (R[r].ageUp ? ' ageup' : ''), lk ? ageBadge(R[r]) : '');
         }
@@ -4748,6 +5192,7 @@ function updateCmdPanel() {
     let ok = afford(pl, JSON.parse(c));
     const a = btn.dataset.a;
     if (a === 'build:temple' && countB(G.me, 'temple') >= B.temple.max) ok = false;
+    if (a.startsWith('train:') && U[a.slice(6)].avatar && avatarBusy(G.me)) ok = false;
     btn.classList.toggle('na', !ok);
     if (a.startsWith('train:')) {
       const b = selBld(); const n = b ? b.q.filter(it => it.k === 'u' && it.id === a.slice(6)).length : 0;
@@ -4776,6 +5221,23 @@ function updatePowers() {
     btn.classList.toggle('on', UI.mode === 'power' && UI.powerId === pid);
   }
 }
+/* Pastille du Don : où en est la mécanique propre au dieu */
+function donState(pl) {
+  const n = Math.floor(pl.don || 0);
+  if (pl.patron === 'zeus') return { t: n + '/' + DON.hits, f: n / DON.hits };
+  if (pl.patron === 'odin') { const m = pl.tech.gates ? DON.gates : DON.fallen; return { t: n + '/' + m, f: n / m }; }
+  if (pl.patron === 'ra') { const z = zenithOf(pl); return { t: z.on ? 'Zénith' : Math.ceil(z.left) + ' s', f: z.on ? 1 : 1 - z.left / DON.zenP, on: z.on }; }
+  return { t: '+' + n, f: 0 };
+}
+const DON_ICON = { zeus: 'bolt', odin: 'einherjar', ra: 'sun', nitro: 'gold' };
+function buildDon() {
+  const d = P[G.pl[G.me].patron].don, el = $('don');
+  el.title = d.name + ' — ' + d.desc; el.setAttribute('aria-label', d.name); el.innerHTML = '<img src="' + glyphIcon(DON_ICON[G.pl[G.me].patron]) + '" alt=""><span id="don-t"></span>'; UI.donKey = '';
+}
+function updateDon() {
+  const s = donState(G.pl[G.me]), k = s.t + '|' + (s.on ? 1 : 0); if (k === UI.donKey) return; UI.donKey = k;
+  $('don-t').textContent = s.t; const el = $('don'); el.style.setProperty('--p', (clamp(s.f, 0, 1) * 100).toFixed(0) + '%'); el.classList.toggle('on', !!s.on);
+}
 function syncBars() {
   const t = $('top').offsetHeight, b = $('bottom').offsetHeight;
   if (t !== UI.topH || b !== UI.botH) { UI.topH = t; UI.botH = b; document.documentElement.style.setProperty('--topH', t + 'px'); document.documentElement.style.setProperty('--botH', b + 'px'); }
@@ -4799,14 +5261,15 @@ function hudUpdate() {
     el.querySelector('b').textContent = AGES[ag].short; el.classList.toggle('up', up >= 0); el.style.setProperty('--p', (up >= 0 ? up * 100 : 0).toFixed(0) + '%');
     el.title = AGES[ag].name + (up >= 0 ? ' — passage à l’' + AGES[ag + 1].name + ' : ' + Math.floor(up * 100) + ' %' : ag < AGES.length - 1 ? ' — passez à l’âge suivant depuis la Cité' : '');
   }
-  updatePowers();
+  updatePowers(); updateDon();
   if (UI.mode) updateConfirm();
   // conseils de départ
   if (!G.over && UI.hintsOn) {
     const H0 = [[2, UI.touch ? 'Touchez un citoyen, puis un buisson, un arbre ou la mine d’or pour récolter.' : 'Clic gauche pour choisir une unité, clic droit pour lui donner un ordre.'],
       [22, 'Formez des citoyens à la Cité et bâtissez des maisons pour loger votre peuple.'],
       [80, 'La Caserne forme l’armée. À la Cité, passez à l’Âge des Cités pour débloquer le Temple et les pouvoirs divins.'],
-      [160, 'Hoplite bat cavalier, cavalier bat archer, archer bat hoplite.']];
+      [160, (([a, b, c]) => a + ' bat ' + b + ', ' + b + ' bat ' + c + ', ' + c + ' bat ' + a + '.')(['hoplite', 'cavalier', 'archer'].map(t => unitLook(t, pl.patron).name))],
+      [230, P[pl.patron].don.name + ' : ' + P[pl.patron].don.desc]];
     while (G.hints < H0.length && G.time >= H0[G.hints][0]) { toast(H0[G.hints][1], 'info'); G.hints++; }
   }
 }
@@ -5005,7 +5468,7 @@ function showScreen(id) { for (const s of ['menu', 'pause', 'end', 'help']) { co
 function enterGame() {
   $('menu').hidden = true; $('end').hidden = true; $('pause').hidden = true; $('help').hidden = true; $('hud').hidden = false;
   UI.mode = null; UI.box = null; UI.pings = []; MARKS.length = 0; $('confirm').hidden = true; setBoxMode(false);
-  layout(); buildPowers(); refreshPanels(true);
+  layout(); buildPowers(); buildDon(); refreshPanels(true);
   G.paused = false;
   $('b-speed').hidden = !!G.mp; $('b-chat').hidden = !G.mp; $('chatbar').hidden = true;
   try { UI.hintsOn = !localStorage.getItem('mythomachie.hints'); localStorage.setItem('mythomachie.hints', '1'); } catch (_) { UI.hintsOn = true; }
@@ -5067,9 +5530,10 @@ function renderGods() {
   for (const pid of PATRONS) {
     const p = P[pid];
     h += '<button class="god" data-god="' + pid + '" aria-pressed="' + (MENU.patron === pid) + '"><canvas width="144" height="144" aria-hidden="true"></canvas><span class="gn">' + p.name + '</span><span class="gr">' + p.realm + ' · ' + p.people + '</span>' +
-      '<span class="gl"><b>' + (p.myth2 ? 'Créatures' : 'Créature') + '</b> ' + mythsOf({ patron: pid }).map(t => U[t].name).join(' · ') + '</span><span class="gl"><b>Pouvoirs</b> ' + p.powers.map(x => GP[x].name + (GP[x].age ? ' (âge ' + AGES[GP[x].age].short + ')' : '')).join(' · ') + '</span><span class="gl"><b>Bienfait</b> ' + p.bonus + '</span></button>';
+      '<span class="gw">« ' + p.way + ' »</span><span class="gl gd"><b>Don</b> <em>' + p.don.name + '</em> : ' + p.don.desc + ' ' + p.bonus + '</span>' +
+      [[1, mythsOf({ patron: pid }).map(t => U[t].name)], [2, [U[p.elite].name, R[p.dogma].name]], [3, [U[p.avatar].name]]].map(([a, l]) => '<span class="gl"><b>Âge ' + AGES[a].short + '</b> ' + l.concat(GP[p.powers[a - 1]].name).join(' · ') + '</span>').join('') + '</button>';
   }
-  el.innerHTML = h;
+  el.innerHTML = h.replace(/(\d) (%|s\b|PV)/g, '$1\u00a0$2');
   for (const b of el.querySelectorAll('.god')) { const c = b.querySelector('canvas').getContext('2d'); c.scale(2, 2); drawEmblem(c, b.dataset.god, 72); }
 }
 function syncMenu() {
@@ -5116,6 +5580,7 @@ function initUI() {
   try { const m = JSON.parse(localStorage.getItem('mythomachie.menu') || 'null'); if (m) for (const k in MENU) if (m[k] != null) MENU[k] = m[k]; } catch (_) { }
   if (!P[MENU.patron]) MENU.patron = 'zeus';
   renderGods(); syncMenu(); initSky(); refreshContinue();
+  $('help-gods').innerHTML = PATRONS.map(g => { const p = P[g]; return '<li><b>' + p.name + ' — ' + p.way.toLowerCase() + '</b><br>' + ['<b>' + p.don.name + '.</b> ' + p.don.desc + ' ' + p.bonus].concat([p.elite, p.avatar].map(t => '<b>' + U[t].name + '.</b> ' + U[t].desc)).join('<br>') + '</li>'; }).join('').replace(/(\d) (%|s\b|PV)/g, '$1\u00a0$2');
   $('gods').addEventListener('click', e => { const b = e.target.closest('.god'); if (!b) return; MENU.patron = b.dataset.god; syncMenu(); audioUnlock(); sfx('click'); });
   for (const seg of document.querySelectorAll('.seg[data-opt]')) seg.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const k = seg.dataset.opt;
@@ -5141,6 +5606,7 @@ function initUI() {
   $('confirm-ok').addEventListener('click', () => { if (UI.mode === 'place') confirmPlace(false); else if (UI.mode === 'power') confirmPower(); });
   $('confirm-no').addEventListener('click', cancelMode);
   $('q-idle').addEventListener('click', idleNext);
+  $('don').addEventListener('click', () => { const p = P[G.pl[G.me].patron]; toast(p.don.name + ' : ' + p.don.desc, 'info'); sfx('click'); });
   $('q-army').addEventListener('click', selectArmy);
   $('q-box').addEventListener('click', () => { setBoxMode(!UI.boxMode); if (UI.boxMode) toast('Glissez le doigt pour entourer vos unités.', 'info'); });
   const panelClick = e => { const b = e.target.closest('[data-a]'); if (!b) return; hideTip(); audioUnlock(); doAction(b.dataset.a); };
@@ -5242,7 +5708,7 @@ function noiseB(dur, vol, ft, f, q, delay) {
   const g = c.createGain(); g.gain.setValueAtTime(Math.max(0.0002, vol), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(fl); fl.connect(g); g.connect(AU.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
 }
-const GAP = { hit: 0.07, arrow: 0.09, build: 0.15, thud: 0.1, die: 0.12, fire: 0.18, thunder: 0.12, collapse: 0.3, horn: 2 };
+const GAP = { zap: 0.09, ray: 0.35, summon: 0.4, hit: 0.07, arrow: 0.09, build: 0.15, thud: 0.1, die: 0.12, fire: 0.18, thunder: 0.12, collapse: 0.3, horn: 2 };
 function sfx(name, vol) {
   if (!AU.on || !AU.ctx || AU.ctx.state !== 'running') return;
   const now = AU.ctx.currentTime, gap = GAP[name] == null ? 0.05 : GAP[name];
@@ -5261,6 +5727,12 @@ function sfx(name, vol) {
       case 'blast': noiseB(0.05, 0.22 * vol, 'highpass', 1500, 0.7); noiseB(0.7, 0.34 * vol, 'lowpass', 420, 0.7, 0.02); tone('sine', 95, 35, 0.45, 0.18 * vol); break;
       case 'jet': noiseB(1.7, 0.2 * vol, 'bandpass', 1100, 0.8); tone('sawtooth', 320, 120, 1.5, 0.03 * vol); break;
       case 'turbo': tone('sawtooth', 90, 340, 0.6, 0.07 * vol); tone('sawtooth', 135, 510, 0.6, 0.035 * vol, 0.04); noiseB(0.35, 0.1 * vol, 'highpass', 2200, 0.7, 0.35); break;
+      case 'zap': noiseB(0.07, 0.16 * vol, 'highpass', 2600, 0.8); tone('square', 1400, 240, 0.08, 0.025 * vol); break;
+      case 'ray': tone('sine', 1180, 1240, 0.38, 0.022 * vol); tone('sine', 1770, 1700, 0.38, 0.012 * vol); break;
+      case 'zenith': [523, 784, 1047].forEach((f, i) => tone('sine', f, f, 0.7, 0.045 * vol, i * 0.13)); break;
+      case 'eclipse': tone('sine', 196, 58, 2.2, 0.17 * vol); tone('triangle', 294, 87, 2.2, 0.06 * vol, 0.1); noiseB(1.8, 0.09 * vol, 'lowpass', 340, 0.7, 0.2); break;
+      case 'bifrost': [523, 659, 784, 988, 1175, 1319].forEach((f, i) => tone('triangle', f, f * 1.01, 0.5, 0.05 * vol, i * 0.07)); break;
+      case 'avatar': tone('sawtooth', 73, 147, 1.6, 0.08 * vol); tone('triangle', 147, 294, 1.6, 0.09 * vol, 0.1); [294, 440, 587].forEach((f, i) => tone('triangle', f, f, 1.1, 0.055 * vol, 0.5 + i * 0.12)); noiseB(1.1, 0.16 * vol, 'lowpass', 300, 0.7); break;
       case 'fire': noiseB(0.4, 0.18 * vol, 'bandpass', 900, 0.6); break;
       case 'build': noiseB(0.04, 0.16 * vol, 'bandpass', 1400, 3); tone('triangle', 300, 200, 0.05, 0.06 * vol); break;
       case 'die': tone('sawtooth', 220, 90, 0.18, 0.04 * vol); break;
@@ -5300,7 +5772,7 @@ function serialize() {
   return {
     v: 1, opts: G.opts, time: G.time, nextId: G.nextId, W: G.W, H: G.H, starts: G.starts,
     ter: u8ToB64(G.ter), tree: u8ToB64(Uint8Array.from(G.tree, v => Math.ceil(v))), stump: u8ToB64(G.stump), ex: u8ToB64(G.ex),
-    ents, pl: G.pl, ai: G.ai.map(a => { const c = Object.assign({}, a); delete c.I; return c; }), zones: G.zones, timers: G.timers,
+    ents, pl: G.pl, ai: G.ai.map(a => { const c = Object.assign({}, a); delete c.I; return c; }), zones: G.zones, timers: G.timers, ecl: G.ecl,
     cam: G.cam, speed: G.speed, hints: G.hints, groups: G.groups, tv: Object.keys(G.tv).map(t => [+t, u8ToB64(G.tv[t].ex)]),
   };
 }
@@ -5313,8 +5785,9 @@ function deserialize(s) {
   G.occ = new Int32Array(N); G.blk = new Uint8Array(N); G.vis = new Uint8Array(N);
   computeTreeVars();
   for (const [t, ex] of s.tv || []) G.tv[t] = { vis: new Uint8Array(N), ex: b64ToU8(ex), t: -1 };
-  G.pl = s.pl; G.ai = s.ai || []; G.zones = s.zones || []; G.timers = s.timers || [];
-  for (const o of s.ents) { o.dead = false; G.list.push(o); G.byId.set(o.id, o); (o.k === 'u' ? G.units : o.k === 'b' ? G.blds : G.ress).push(o); }
+  G.pl = s.pl; G.ai = s.ai || []; G.ecl = s.ecl || null;
+  const heir = (t, o) => (U[t] ? t : P[G.pl[o].patron].elite); // sauvegarde d'avant les élites : le Champion devient celle de son dieu G.zones = s.zones || []; G.timers = s.timers || [];
+  for (const o of s.ents) { o.dead = false; if (o.k === 'u') o.t = heir(o.t, o.o); else if (o.k === 'b') for (const it of o.q) if (it.k === 'u') it.id = heir(it.id, o.o); G.list.push(o); G.byId.set(o.id, o); (o.k === 'u' ? G.units : o.k === 'b' ? G.blds : G.ress).push(o); }
   for (const e of G.list) if (e.k !== 'u') { for (let dy = 0; dy < e.size; dy++) for (let dx = 0; dx < e.size; dx++) if (inb(e.tx + dx, e.ty + dy)) G.occ[idx(e.tx + dx, e.ty + dy)] = e.id; }
   for (let i = 0; i < N; i++) updBlk(i);
   pfInit(); rebuildSpatial(); recountPop(); updateFog();
@@ -5558,6 +6031,7 @@ const ACT = {
     if (!G.mp) return enqueue(b, k, id);
     if (b.q.length >= 6) return 'full';
     if (!unlocked(G.pl[G.me], k === 'u' ? U[id] : R[id])) return 'age';
+    if (k === 'u' && U[id].avatar && avatarBusy(G.me)) return 'one';
     if (!afford(G.pl[G.me], k === 'u' ? U[id].cost : R[id].cost)) return 'cost';
     netCmd([k === 'u' ? 'train' : 'research', b.id, id]); return 'ok';
   },
@@ -5568,10 +6042,11 @@ const ACT = {
     if (!b.built) refund(G.pl[G.me], B[b.t].cost, b.prog < 0.05 ? 1 : 0.5);
     kill(b, null, true);
   },
-  power(pid, x, y) {
-    if (!G.mp) return castPower(G.me, pid, x, y);
+  power(pid, x, y, units) {
+    if (!G.mp) return castPower(G.me, pid, x, y, ids(units || []));
     if (!canCast(G.pl[G.me], pid)) return false;
-    netCmd(['power', pid, Math.round(x), Math.round(y)]); return true;
+    if (GP[pid].kind === 'warp' && !exploredAt(x, y)) return false;
+    netCmd(['power', pid, Math.round(x), Math.round(y), ids(units || [])]); return true;
   },
 };
 /* ----- Écran « Jouer en ligne » ----- */

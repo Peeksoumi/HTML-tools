@@ -199,9 +199,12 @@ function aiEconomy(ai, pl, D) {
   // rééquilibrage selon les stocks
   if (G.time > ai.rebT) {
     ai.rebT = G.time + 15;
-    if ((I.blds.market || []).some(b => b.built)) for (const k of TRADE.res) { // marché : l'excédent contre ce qui manque
-      if (pl.res[k] > 500 && pl.res.gold < 250) trade(pl, k, false);
-      else if (pl.res[k] < 80 && pl.res.gold > 500) trade(pl, k, true);
+    if ((I.blds.market || []).some(b => b.built)) { // marché : l'excédent contre ce qui manque, y compris pour l'achat mis de côté (âge suivant…)
+      const want = ai.reserve || {}, need = k => Math.max(k === 'gold' ? 250 : 80, want[k] || 0), short = k => pl.res[k] < need(k);
+      for (let n = 0; n < 2; n++) for (const k of TRADE.res) {
+        if (pl.res[k] > need(k) + 400 && (short('gold') || TRADE.res.some(short))) trade(pl, k, false);
+        else if (short(k) && pl.res.gold > need('gold') + (want.gold ? 130 : 250)) trade(pl, k, true);
+      }
     }
     const r = pl.res, types = ['food', 'wood', 'gold'].sort((a, b) => r[a] - r[b]);
     const hi = types[2];
@@ -323,7 +326,7 @@ function aiBuild(ai, pl, D) {
   aiResearch(ai, pl);
 }
 /* Passage d'âge : dès qu'il y a assez de citoyens et que l'heure est venue ; sinon les ressources sont mises de côté. */
-const AI_AGE = { easy: [[300, 12], [960, 20]], normal: [[210, 12], [600, 20]], hard: [[160, 12], [460, 20]] };
+const AI_AGE = { easy: [[300, 12], [960, 20], [1560, 18]], normal: [[210, 12], [600, 20], [1000, 24]], hard: [[160, 12], [460, 20], [780, 28]] };
 function aiAge(ai, pl) {
   ai.ageRes = null;
   const a = ageOf(pl); if (a >= AGES.length - 1) return;
@@ -335,11 +338,12 @@ function aiAge(ai, pl) {
   if (afford(pl, R[id].cost) && enqueue(c, 'r', id) === 'ok') return;
   ai.reserve = ai.ageRes = R[id].cost; // on économise : ni citoyens, ni soldats, ni bâtiments en attendant
 }
-const AI_RESEARCH = [['tools', 'city', 200], ['rites', 'temple', 320], ['iron', 'barracks', 480], ['shields', 'barracks', 560], ['blood', 'temple', 720], ['tools2', 'city', 760], ['forge', 'barracks', 800], ['walls', 'city', 840]];
+const AI_RESEARCH = [['tools', 'city', 200], ['rites', 'temple', 320], ['iron', 'barracks', 480], ['shields', 'barracks', 560], ['blood', 'temple', 720], ['tools2', 'city', 760], ['dogma', 'temple', 780], ['forge', 'barracks', 800], ['walls', 'city', 840], ['legend', 'barracks', 1120], ['tools3', 'city', 1160], ['stone', 'city', 1240]];
 function aiResearch(ai, pl) {
   const slow = pl.diff === 'easy' ? 1.6 : pl.diff === 'hard' ? 0.8 : 1;
-  for (const [id, at, tm] of AI_RESEARCH) {
-    if (pl.tech[id] || !unlocked(pl, R[id]) || G.time < tm * slow) continue;
+  for (const [key, at, tm] of AI_RESEARCH) {
+    const id = key === 'dogma' ? P[pl.patron].dogma : key;
+    if (pl.tech[id] || !unlocked(pl, R[id]) || (R[id].req && !pl.tech[R[id].req]) || G.time < tm * slow) continue;
     const bs = ai.I.blds[at] || [];
     if (bs.some(b => b.q.some(it => it.k === 'r' && it.id === id))) continue;
     const b = bs.find(x => x.built && x.q.length === 0);
@@ -350,16 +354,18 @@ function aiResearch(ai, pl) {
 }
 function mergeReserve(a, b) { if (!a) return b; if (!b) return a; const r = Object.assign({}, a); for (const k in b) r[k] = (r[k] || 0) + b[k]; return r; }
 function centroid(arr) { let x = 0, y = 0; for (const u of arr) { x += u.x; y += u.y; } return { x: x / arr.length, y: y / arr.length }; }
+/* Contre quoi l'élite de chaque dieu est la meilleure */
+const AI_ELITE = { kera: ['inf', 'skir'], ulf: ['arch', 'skir'], mirror: ['inf', 'myth'], heist: ['arch', 'skir'] };
 function aiPickUnit(ai, pl, D) {
-  const I = ai.I;
+  const I = ai.I, el = P[pl.patron].elite;
   const siege = Math.random() < 0.5 ? 'ram' : 'catapult';
   if (unlocked(pl, U[siege]) && (I.counts.ram || 0) + (I.counts.catapult || 0) < (G.time > 900 ? 3 : 2) && I.mil.length >= 8 && G.time > 480 && Math.random() < 0.3 && afford(pl, U[siege].cost)) return siege;
   let w;
-  if (!D.counters) w = { hoplite: 1, archer: 1, peltast: 0.5, cavalier: 0.7, champion: 1 };
+  if (!D.counters) w = { hoplite: 1, archer: 1, peltast: 0.5, cavalier: 0.7, [el]: 1 };
   else {
     const { inf, arch, skir, cav, myth } = ai.army;
     const tot = inf + arch + skir + cav + myth + 2;
-    w = { hoplite: 1 + 3 * cav / tot + myth / tot, archer: 1 + 3 * inf / tot, peltast: 0.4 + 2.5 * arch / tot, cavalier: 0.7 + 3 * (arch + skir) / tot, champion: 1 + 1.5 * (inf + cav) / tot };
+    w = { hoplite: 1 + 3 * cav / tot + myth / tot, archer: 1 + 3 * inf / tot, peltast: 0.4 + 2.5 * arch / tot, cavalier: 0.7 + 3 * (arch + skir) / tot, [el]: 1.2 + 2 * AI_ELITE[el].reduce((n, c) => n + ai.army[c], 0) / tot };
   }
   const keys = Object.keys(w).filter(k => unlocked(pl, U[k]) && afford(pl, U[k].cost)); if (!keys.length) return null;
   let s = 0; for (const k of keys) s += w[k];
@@ -386,7 +392,10 @@ function aiPickTarget(ai, pl, x, y) {
 function aiMilitary(ai, pl, D) {
   const I = ai.I;
   const vRes = (I.vill.length + I.qVill < D.vill) ? { food: 50 } : null;
-  const reserve = mergeReserve(ai.reserve, vRes);
+  // avatar : dès que la Foi est presque là, l'or est mis de côté
+  const av = P[pl.patron].avatar, wantAv = (I.blds.temple || []).some(b => b.built) && unlocked(pl, U[av]) && !avatarBusy(pl.i);
+  ai.foiKeep = wantAv ? U[av].cost.foi : 0;
+  const reserve = mergeReserve(mergeReserve(ai.reserve, vRes), wantAv && pl.res.foi > ai.foiKeep * 0.6 ? { gold: U[av].cost.gold } : null);
   const cap = D.armyBase + D.armyGrow * ai.waveN;
   if (G.time > D.milStart && I.mil.length < cap) for (const b of (I.blds.barracks || [])) {
     if (!b.built || b.q.length >= 2) continue;
@@ -396,8 +405,9 @@ function aiMilitary(ai, pl, D) {
   const myths = mythsOf(pl);
   for (const b of (I.blds.temple || [])) {
     if (!b.built || b.q.length >= 1) continue;
+    if (wantAv && afford(pl, U[av].cost) && enqueue(b, 'u', av) === 'ok') break;
     const nM = myths.reduce((n, t) => n + (I.counts[t] || 0), 0), mt = myths[nM % myths.length];
-    if (nM < Math.min(4, 1 + Math.floor(I.mil.length / 6)) && pl.res.foi >= U[mt].cost.foi + 25 && afford(pl, U[mt].cost, reserve)) enqueue(b, 'u', mt);
+    if (nM < Math.min(4, 1 + Math.floor(I.mil.length / 6)) && pl.res.foi >= U[mt].cost.foi + 25 + ai.foiKeep && afford(pl, U[mt].cost, reserve)) enqueue(b, 'u', mt);
     else if ((I.counts.priest || 0) < Math.min(4, Math.floor(I.mil.length / 8)) && afford(pl, U.priest.cost, reserve)) enqueue(b, 'u', 'priest');
   }
   ai.wave = ai.wave.filter(id => { const u = G.byId.get(id); return u && !u.dead; });
@@ -456,12 +466,33 @@ function nearOwn(o, x, y, d) {
   for (const b of G.blds) if (!b.dead && b.o === o && (b.x - x) ** 2 + (b.y - y) ** 2 < d2) return true;
   return false;
 }
+/* Bifröst : ramène l'armée si la cité est attaquée, sinon la dépose devant l'ennemi */
+function aiWarp(ai, pl, pid) {
+  const w = ai.wave.map(id => G.byId.get(id)).filter(u => u && !u.dead); if (w.length < 8) return false;
+  const c = centroid(w); let to = null;
+  if (ai.I.threats.length >= 5) { const h = centroid(ai.I.threats); if (Math.hypot(h.x - c.x, h.y - c.y) > 16 * T) to = { x: h.x, y: h.y, px: h.x, py: h.y }; }
+  else if (!w.some(u => u.st === 'attack')) {
+    const t = aiPickTarget(ai, pl, c.x, c.y), d = t ? Math.hypot(t.x - c.x, t.y - c.y) : 0;
+    if (d > 18 * T) to = { x: t.x, y: t.y, px: t.x + (c.x - t.x) / d * 7 * T, py: t.y + (c.y - t.y) / d * 7 * T };
+  }
+  if (!to || !castPower(pl.i, pid, to.px, to.py, w.map(u => u.id))) return false;
+  cmdMove(w, to.x, to.y, true); for (const u of w) u.cmd = false;
+  return true;
+}
 function aiPowers(ai, pl, D) {
   if (!hasTemple(pl)) return;
   if (pl.diff === 'easy' && Math.random() < 0.6) return;
-  for (const pid of P[pl.patron].powers) {
+  for (const pid of P[pl.patron].powers.slice().reverse()) { // le plus fort d'abord
     if (!canCast(pl, pid)) continue;
     const gp = GP[pid], r = gp.r * T;
+    if (ai.foiKeep && pl.res.foi - gp.cost < ai.foiKeep && ai.I.threats.length < 4) continue; // la Foi va d'abord à l'avatar
+    if (gp.kind === 'warp') { if (aiWarp(ai, pl, pid)) return; continue; }
+    if (gp.kind === 'global') { // pendant un assaut : sous le feu d'une tour ou d'une cité, ou en pleine mêlée
+      const f = ai.wave.map(id => G.byId.get(id)).filter(u => u && u.st === 'attack'); if (f.length < 6) continue;
+      const c = centroid(f), fire = G.blds.some(b => !b.dead && b.built && B[b.t].shoot && isEnemy(pl.i, b.o) && aiKnows(pl, b) && Math.hypot(b.x - c.x, b.y - c.y) < 10 * T);
+      if (fire || (f.length >= 10 && !pl.zen)) { castPower(pl.i, pid, c.x, c.y); return; }
+      continue;
+    }
     if (gp.kind === 'hostile') {
       const c = bestCluster(pl.i, true, r, u => aiSees(pl, u));
       if (c && c.n >= D.powerMin && nearOwn(pl.i, c.x, c.y, 12 * T)) { castPower(pl.i, pid, c.x, c.y); return; }

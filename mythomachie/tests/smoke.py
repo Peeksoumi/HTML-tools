@@ -64,7 +64,19 @@ async def main():
             const b = makeBuilding('temple', 0, s[0], s[1], true); setSel([b.id]); refreshPanels(true); const names = [...document.querySelectorAll('#cmdp [data-a^="train:"] .cn')].map(e => e.textContent).join();
             for (const g of PATRONS) { for (const t in U) unitIcon(t, '#3f7fe8', P[g].style); for (const t in B) bldIcon(t, P[g].style, '#3f7fe8'); for (const p of P[g].powers) glyphIcon(p); }
             kill(b, null, true); pl.patron = old; setSel([]); return [names, document.querySelectorAll('#gods .god').length]; })()""")
-        assert nitro == ["Char,Hélico,Secouriste", 4], ("dieu moderne", nitro)
+        assert nitro == ["Char,Hélico,Secouriste,Avatar", 4], ("dieu moderne", nitro)
+        # quatre dieux à l'âge IV : trois pouvoirs, avatar, pouvoir ultime lancé depuis les boutons, tout dessiné sans erreur
+        gods = await pg.evaluate("""(() => { const G = MYTH.G, pl = G.pl[0], keep = [pl.patron, pl.tech, Object.assign({}, pl.res), G.units.slice(), pl.don], out = []; const c = G.blds.find(b => b.o === 0 && b.t === 'city'); let s = null;
+            for (let r = 5; r < 14 && !s; r++) forRing(c.tx, c.ty, r, (x, y) => { if (!s && canPlace('temple', 0, x, y, false)) s = [x, y]; });
+            const b = makeBuilding('temple', 0, s[0], s[1], true);
+            for (const g of PATRONS) { pl.patron = g; pl.tech = { age1: true, age2: true, age3: true }; pl.cd = {}; pl.res.foi = 300; pl.res.gold = 1000; const p = P[g];
+              buildPowers(); buildDon(); const u = makeUnit(p.elite, 0, c.x, c.y + 90), a = makeUnit(p.avatar, 0, c.x + 60, c.y + 90), e = makeUnit('hoplite', 1, c.x + 100, c.y + 90); setSel([b.id]); hudUpdate();
+              glyphIcon(p.dogma); avatarFx(p.avatar, 0, a.x, a.y, true); const n = document.querySelectorAll('#powers .pw.ready').length; setSel([u.id]); startPower(p.powers[2]); UI.ptarget = { x: c.x + 60, y: c.y + 80 }; confirmPower();
+              for (let i = 0; i < 90; i++) { tick(0.05); if (i % 6 === 0) { hudUpdate(); render(); } } kill(a, 1); render();
+              out.push([n, UI.mode, 300 - pl.res.foi > 50, $('don-t').textContent.length > 0]); }
+            G.zones = []; G.fx = []; G.ecl = null; for (const p of G.pl) p.zenX = p.dark = 0;
+            for (const u of G.units.slice()) if (!keep[3].includes(u)) kill(u, null, true); kill(b, null, true); [pl.patron, pl.tech, , , pl.don] = keep; pl.res = keep[2]; pl.cd = {}; buildPowers(); buildDon(); setSel([]); return out; })()""")
+        assert gods == [[3, None, True, True]] * 4, ("âge IV des quatre dieux", gods)
         # muraille tracée à la souris, puis porte posée dessus
         await pg.evaluate("setSel(MYTH.G.units.filter(u => u.o === 0 && u.t === 'villager').map(u => u.id))")
         await pg.click('#cmdp [data-a="build:wall"]')
@@ -84,9 +96,9 @@ async def main():
         assert sold == [100, 75, "+71"], ("vente au marché", sold)
         # envoi à un allié : aucun bouton seul contre tous ; avec un allié, un lot part et arrive
         assert await pg.evaluate("document.querySelectorAll('#cmdp [data-a^=\"give:\"]').length") == 0, "pas d'envoi sans allié"
-        await pg.evaluate("(() => { const G = MYTH.G; G.pl[1].team = 0; window.__w = [G.pl[0].res.wood, G.pl[1].res.wood]; refreshPanels(false); })()")
+        await pg.evaluate("(() => { const G = MYTH.G; G.pl[1].team = 0; G.paused = true; window.__w = [G.pl[0].res.wood, G.pl[1].res.wood]; refreshPanels(false); })()")
         await pg.click('#cmdp [data-a="give:1:wood"]')
-        gave = await pg.evaluate("(() => { const G = MYTH.G, r = [document.querySelectorAll('#cmdp [data-a^=\"give:\"]').length, window.__w[0] - G.pl[0].res.wood, G.pl[1].res.wood - window.__w[1]]; G.pl[1].team = 1; return r; })()")
+        gave = await pg.evaluate("(() => { const G = MYTH.G, r = [document.querySelectorAll('#cmdp [data-a^=\"give:\"]').length, window.__w[0] - G.pl[0].res.wood, G.pl[1].res.wood - window.__w[1]]; G.pl[1].team = 1; G.paused = false; return r; })()")
         assert gave == [3, 100, 100], ("envoi à un allié", gave)
         await pg.evaluate("(() => { for (const b of MYTH.G.blds.slice()) if (B[b.t].wall || b.t === 'market') kill(b, null, true); setSel([]); })()")
         await pg.evaluate("Object.assign(MYTH.G.pl[0].res, window.__res)")  # la suite du test repart avec des ressources normales
@@ -102,6 +114,9 @@ async def main():
         r = await pg.evaluate("(() => { const known = () => teamView(1).ex.reduce((n, v) => n + v, 0), n = MYTH.G.units.length, k = known(); const s = saveGame(); const ok = loadGame(); return [s, ok, n, MYTH.G.units.length, k, known()]; })()")
         assert r[0] and r[1] and r[2] == r[3], r
         assert r[4] > 500 and r[5] == r[4], ("ce que l'ordinateur a exploré survit au rechargement", r)
+        # sauvegarde d'avant les élites : un Champion devient l'élite de son dieu
+        old = await pg.evaluate("(() => { const s = JSON.parse(JSON.stringify(MYTH.serialize())), u = s.ents.find(e => e.k === 'u' && e.o === 0); u.t = 'champion'; for (const p of s.pl) { delete p.don; delete p.zen; } MYTH.load(s); return MYTH.G.byId.get(u.id).t; })()")
+        assert old == "kera", ("ancienne sauvegarde", old)
         await pg.evaluate("MYTH.fast(20)")
         # téléchargement : depuis une copie locale, la page s'enregistre elle-même
         await pg.evaluate("quitToMenu()")
