@@ -27,7 +27,7 @@ function noiseB(dur, vol, ft, f, q, delay) {
   const g = c.createGain(); g.gain.setValueAtTime(Math.max(0.0002, vol), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(fl); fl.connect(g); g.connect(AU.master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
 }
-const GAP = { hit: 0.07, arrow: 0.09, build: 0.15, thud: 0.1, die: 0.12, fire: 0.18, thunder: 0.12, collapse: 0.3, horn: 2 };
+const GAP = { zap: 0.09, ray: 0.35, summon: 0.4, hit: 0.07, arrow: 0.09, build: 0.15, thud: 0.1, die: 0.12, fire: 0.18, thunder: 0.12, collapse: 0.3, horn: 2 };
 function sfx(name, vol) {
   if (!AU.on || !AU.ctx || AU.ctx.state !== 'running') return;
   const now = AU.ctx.currentTime, gap = GAP[name] == null ? 0.05 : GAP[name];
@@ -46,6 +46,12 @@ function sfx(name, vol) {
       case 'blast': noiseB(0.05, 0.22 * vol, 'highpass', 1500, 0.7); noiseB(0.7, 0.34 * vol, 'lowpass', 420, 0.7, 0.02); tone('sine', 95, 35, 0.45, 0.18 * vol); break;
       case 'jet': noiseB(1.7, 0.2 * vol, 'bandpass', 1100, 0.8); tone('sawtooth', 320, 120, 1.5, 0.03 * vol); break;
       case 'turbo': tone('sawtooth', 90, 340, 0.6, 0.07 * vol); tone('sawtooth', 135, 510, 0.6, 0.035 * vol, 0.04); noiseB(0.35, 0.1 * vol, 'highpass', 2200, 0.7, 0.35); break;
+      case 'zap': noiseB(0.07, 0.16 * vol, 'highpass', 2600, 0.8); tone('square', 1400, 240, 0.08, 0.025 * vol); break;
+      case 'ray': tone('sine', 1180, 1240, 0.38, 0.022 * vol); tone('sine', 1770, 1700, 0.38, 0.012 * vol); break;
+      case 'zenith': [523, 784, 1047].forEach((f, i) => tone('sine', f, f, 0.7, 0.045 * vol, i * 0.13)); break;
+      case 'eclipse': tone('sine', 196, 58, 2.2, 0.17 * vol); tone('triangle', 294, 87, 2.2, 0.06 * vol, 0.1); noiseB(1.8, 0.09 * vol, 'lowpass', 340, 0.7, 0.2); break;
+      case 'bifrost': [523, 659, 784, 988, 1175, 1319].forEach((f, i) => tone('triangle', f, f * 1.01, 0.5, 0.05 * vol, i * 0.07)); break;
+      case 'avatar': tone('sawtooth', 73, 147, 1.6, 0.08 * vol); tone('triangle', 147, 294, 1.6, 0.09 * vol, 0.1); [294, 440, 587].forEach((f, i) => tone('triangle', f, f, 1.1, 0.055 * vol, 0.5 + i * 0.12)); noiseB(1.1, 0.16 * vol, 'lowpass', 300, 0.7); break;
       case 'fire': noiseB(0.4, 0.18 * vol, 'bandpass', 900, 0.6); break;
       case 'build': noiseB(0.04, 0.16 * vol, 'bandpass', 1400, 3); tone('triangle', 300, 200, 0.05, 0.06 * vol); break;
       case 'die': tone('sawtooth', 220, 90, 0.18, 0.04 * vol); break;
@@ -85,7 +91,7 @@ function serialize() {
   return {
     v: 1, opts: G.opts, time: G.time, nextId: G.nextId, W: G.W, H: G.H, starts: G.starts,
     ter: u8ToB64(G.ter), tree: u8ToB64(Uint8Array.from(G.tree, v => Math.ceil(v))), stump: u8ToB64(G.stump), ex: u8ToB64(G.ex),
-    ents, pl: G.pl, ai: G.ai.map(a => { const c = Object.assign({}, a); delete c.I; return c; }), zones: G.zones, timers: G.timers,
+    ents, pl: G.pl, ai: G.ai.map(a => { const c = Object.assign({}, a); delete c.I; return c; }), zones: G.zones, timers: G.timers, ecl: G.ecl,
     cam: G.cam, speed: G.speed, hints: G.hints, groups: G.groups, tv: Object.keys(G.tv).map(t => [+t, u8ToB64(G.tv[t].ex)]),
   };
 }
@@ -98,8 +104,9 @@ function deserialize(s) {
   G.occ = new Int32Array(N); G.blk = new Uint8Array(N); G.vis = new Uint8Array(N);
   computeTreeVars();
   for (const [t, ex] of s.tv || []) G.tv[t] = { vis: new Uint8Array(N), ex: b64ToU8(ex), t: -1 };
-  G.pl = s.pl; G.ai = s.ai || []; G.zones = s.zones || []; G.timers = s.timers || [];
-  for (const o of s.ents) { o.dead = false; G.list.push(o); G.byId.set(o.id, o); (o.k === 'u' ? G.units : o.k === 'b' ? G.blds : G.ress).push(o); }
+  G.pl = s.pl; G.ai = s.ai || []; G.ecl = s.ecl || null;
+  const heir = (t, o) => (U[t] ? t : P[G.pl[o].patron].elite); // sauvegarde d'avant les élites : le Champion devient celle de son dieu G.zones = s.zones || []; G.timers = s.timers || [];
+  for (const o of s.ents) { o.dead = false; if (o.k === 'u') o.t = heir(o.t, o.o); else if (o.k === 'b') for (const it of o.q) if (it.k === 'u') it.id = heir(it.id, o.o); G.list.push(o); G.byId.set(o.id, o); (o.k === 'u' ? G.units : o.k === 'b' ? G.blds : G.ress).push(o); }
   for (const e of G.list) if (e.k !== 'u') { for (let dy = 0; dy < e.size; dy++) for (let dx = 0; dx < e.size; dx++) if (inb(e.tx + dx, e.ty + dy)) G.occ[idx(e.tx + dx, e.ty + dy)] = e.id; }
   for (let i = 0; i < N; i++) updBlk(i);
   pfInit(); rebuildSpatial(); recountPop(); updateFog();

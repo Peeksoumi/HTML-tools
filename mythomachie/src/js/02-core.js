@@ -19,6 +19,7 @@ function makePlayer(i, patron, ai, diff, name, team) {
   return {
     i, patron, ai, diff, name, team: team == null ? i : team, color: TEAM[i], res: { food: 300, wood: 250, gold: 150, foi: 0 }, tech: {}, cd: {}, mkt: { food: 1, wood: 1 }, mktT: 0,
     defeated: false, popUsed: 0, popCap: 0, alertT: -99,
+    don: 0, zen: false, zenX: 0, dark: 0, // don : compteur du Don ; zen : au zénith (Râ) ; zenX : zénith forcé jusque-là ; dark : aveuglé par une éclipse jusque-là
     stats: { gathered: 0, trained: 0, lost: 0, kills: 0, bBuilt: 0, bLost: 0, bKilled: 0 },
   };
 }
@@ -30,7 +31,6 @@ function addEnt(e) {
 }
 function unitMhp(pl, t) {
   const d = U[t]; let h = d.hp;
-  if (t === 'villager' && pl.patron === 'odin') h *= 1.2;
   if (d.cls === 'myth' && pl.tech.blood) h *= 1.3;
   return Math.round(h);
 }
@@ -154,23 +154,31 @@ function afford(pl, cost, reserve) {
 function pay(pl, cost) { for (const k in cost) pl.res[k] -= cost[k]; }
 function refund(pl, cost, f) { for (const k in cost) pl.res[k] += cost[k] * (f == null ? 1 : f); }
 function mythsOf(pl) { const p = P[pl.patron]; return p.myth2 ? [p.myth, p.myth2] : [p.myth]; }
-/* Âge atteint (0, 1 ou 2), déduit des recherches age1 et age2 ; unlocked : l'âge suffit-il pour cette unité, ce bâtiment, cette recherche ou ce pouvoir ? */
-function ageOf(pl) { return pl.tech.age2 ? 2 : pl.tech.age1 ? 1 : 0; }
+/* Âge atteint (0 à 3), déduit des recherches age1 à age3 ; unlocked : l'âge suffit-il pour cette unité, ce bâtiment, cette recherche ou ce pouvoir ? */
+function ageOf(pl) { return pl.tech.age3 ? 3 : pl.tech.age2 ? 2 : pl.tech.age1 ? 1 : 0; }
 function unlocked(pl, d) { return !d || (d.age || 0) <= ageOf(pl); }
-function trainList(b) { const pl = G.pl[b.o]; return (B[b.t].trains || []).flatMap(t => t === '$myth' ? mythsOf(pl) : [t]); }
+/* Dans les listes d'un bâtiment, « $… » désigne ce qui dépend du dieu */
+function trainList(b) { const pl = G.pl[b.o], p = P[pl.patron]; return (B[b.t].trains || []).flatMap(t => t === '$myth' ? mythsOf(pl) : [t === '$elite' ? p.elite : t === '$avatar' ? p.avatar : t]); }
+function researchList(b) { return (B[b.t].research || []).map(r => r === '$dogma' ? P[G.pl[b.o].patron].dogma : r); }
+/* L'avatar du joueur est-il déjà sur le terrain ou en route ? */
+function avatarBusy(o) { return G.units.some(u => !u.dead && u.o === o && U[u.t].avatar) || G.blds.some(b => !b.dead && b.o === o && b.q.some(it => it.k === 'u' && U[it.id].avatar)); }
 
 /* ----- Modificateurs ----- */
 function atkOf(u) {
   const d = U[u.t], pl = G.pl[u.o]; let a = d.atk;
-  if (d.cls !== 'vill') { if (pl.tech.iron) a += 2; if (pl.tech.forge) a += 2; if (pl.patron === 'zeus') a *= 1.1; }
+  if (d.cls !== 'vill') { if (pl.tech.iron) a += 2; if (pl.tech.forge) a += 2; if (pl.tech.legend) a += 3; }
+  else if (pl.patron === 'odin') a *= 2;
   if (d.cls === 'myth' && pl.tech.blood) a *= 1.2;
   if (u.buff > G.time) a *= 1.3;
+  if (pl.zen) a *= DON.zenAtk;
+  if (pl.dark > G.time) a *= 0.75;
   return a;
 }
 function armorOf(u) {
   const d = U[u.t], pl = G.pl[u.o]; let ar = d.armor;
   if (pl.tech.shields && d.cls !== 'vill' && d.cls !== 'myth') ar += 2;
   if (pl.tech.forge && d.cls !== 'vill') ar += 1;
+  if (pl.tech.legend && d.cls !== 'vill') ar += 1;
   return ar;
 }
 function gatherRate(u, rtype, farm) {
@@ -178,11 +186,12 @@ function gatherRate(u, rtype, farm) {
   let r = farm ? 0.55 : rtype === 'food' ? 0.75 : rtype === 'wood' ? 0.6 : 0.55;
   if (pl.tech.tools) r *= 1.2;
   if (pl.tech.tools2) r *= 1.15;
-  if (pl.patron === 'odin') r *= 1.15;
+  if (pl.tech.tools3) r *= 1.15;
+  if (pl.patron === 'odin') r *= 1.08;
   if (pl.ai) r *= DIFF[pl.diff].gather;
   return r;
 }
-function foiMult(pl) { let m = 1; if (pl.tech.rites) m *= 1.6; if (pl.patron === 'ra') m *= 1.3; return m; }
+function foiMult(pl) { let m = 1; if (pl.tech.rites) m *= 1.6; if (pl.patron === 'ra') m *= 1.25; return m; }
 function spd(u) { return U[u.t].speed * T * (G.pl[u.o].patron === 'nitro' ? 1.1 : 1) * (u.turbo > G.time ? 1.5 : 1); }
 
 /* ----- Grille spatiale des unités ----- */
@@ -218,7 +227,9 @@ function enqueue(b, k, id) {
   const pl = G.pl[b.o]; const cost = k === 'u' ? U[id].cost : R[id].cost;
   if (b.q.length >= 6) return 'full';
   if (!unlocked(pl, k === 'u' ? U[id] : R[id])) return 'age';
+  if (k === 'u' && U[id].avatar && avatarBusy(b.o)) return 'one';
   if (k === 'r' && (pl.tech[id] || G.blds.some(x => !x.dead && x.o === b.o && x.q.some(it => it.k === 'r' && it.id === id)))) return 'done';
+  if (k === 'r' && R[id].req && !pl.tech[R[id].req]) return 'done';
   if (!afford(pl, cost)) return 'cost';
   pay(pl, cost); b.q.push({ k, id, p: 0, started: false });
   return 'ok';

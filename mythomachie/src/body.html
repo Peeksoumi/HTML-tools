@@ -23,6 +23,7 @@
       <button id="q-idle" class="qb" type="button" title="Citoyen inactif suivant" aria-label="Citoyen inactif suivant"><img data-g="idle" alt=""><span id="idle-n" class="badge" hidden>0</span></button>
       <button id="q-army" class="qb" type="button" title="Sélectionner toute l’armée (deux fois : centrer)" aria-label="Sélectionner l’armée"><img data-g="army" alt=""></button>
       <button id="q-box" class="qb" type="button" aria-pressed="false" title="Sélection par zone" aria-label="Sélection par zone"><img data-g="box" alt=""></button>
+      <button id="don" class="don" type="button"></button>
       <div id="powers"></div>
     </aside>
     <footer id="bottom">
@@ -70,7 +71,8 @@
           <li><b>Déplacements</b> : recherche de chemin A* sur une grille de cases, avec évitement entre unités ; chaque camp a sa grille, où seules ses portes et celles de ses alliés sont ouvertes.</li>
           <li><b>Murailles</b> : une armée dont la cible est enfermée cherche le passage le moins coûteux et n’abat que les murs qui le barrent.</li>
           <li><b>Marché</b> : lots de 100 échangés contre de l’or ; le cours bouge de 5 % par échange et revient de 5 % toutes les 12 s. Un envoi à un allié arrive aussitôt, sans perte.</li>
-          <li><b>Âges</b> : trois âges ; chaque passage se recherche à la Cité et débloque bâtiments, unités, recherches et pouvoirs.</li>
+          <li><b>Âges</b> : quatre âges ; chaque passage se recherche à la Cité et débloque bâtiments, unités, recherches et pouvoirs.</li>
+          <li><b>Dieux</b> : chacun a une mécanique propre (coups comptés, soldats tombés, cycle du soleil, butin), une élite, un dogme et un avatar ; leurs forces ont été réglées par des centaines de combats et de parties simulés entre ordinateurs.</li>
           <li><b>Adversaires</b> : IA à règles (éclaireur, économie, fermes, marché, passages d’âge, bâtiments, recherches, armée qui contre la vôtre, enceinte avec portes, vagues d’attaque, défense, pouvoirs). Elle ne connaît que ce que son camp a exploré.</li>
           <li><b>Brouillard de guerre</b> : vous ne voyez que ce que vos unités et bâtiments voient.</li>
           <li><b>Seul</b> : tout tourne sur l’appareil ; la sauvegarde reste dans le stockage local du navigateur.</li>
@@ -176,22 +178,25 @@
           <h3>Économie</h3>
           <ul>
             <li>Les citoyens récoltent nourriture (baies, fermes), bois et or, puis les rapportent à la cité ou à un entrepôt.</li>
-            <li>Chaque maison loge 6 habitants de plus (150 au maximum).</li>
+            <li>Chaque maison loge 6 habitants de plus, 7 chez Zeus (150 au maximum).</li>
             <li>Le marché échange nourriture et bois contre de l’or, par lots de 100 : vendre fait baisser le cours, acheter le fait monter. En ligne, il envoie aussi nourriture, bois et or à vos alliés.</li>
             <li>Les recherches de la cité, de la caserne et du temple renforcent tout votre peuple.</li>
-            <li>Âges : à la Cité, passez à l’Âge des Cités (Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre, nouvelles recherches), puis à l’Âge des Prodiges (Champion, Bélier, Catapulte, second pouvoir divin, améliorations les plus fortes). Ce qui est grisé avec un chiffre attend cet âge.</li>
+            <li>Âges : à la Cité, passez à l’Âge des Cités (Temple, Tour, Marché, Muraille, Porte, Cavalier, Peltaste, Prêtre, nouvelles recherches), puis à l’Âge des Prodiges (troupe d’élite et dogme de votre dieu, second pouvoir, Bélier, Catapulte, fortes améliorations) et à l’Âge de la Mythomachie (avatar, pouvoir ultime, améliorations légendaires). Ce qui est grisé avec un chiffre attend cet âge.</li>
           </ul>
         </div>
         <div>
           <h3>Guerre et dieux</h3>
           <ul>
-            <li>Le peltaste domine les archers mais craint les cavaliers ; le champion est un fantassin lourd ; le prêtre soigne le plus blessé autour de lui.</li>
+            <li>Le peltaste domine les archers mais craint les cavaliers ; le prêtre soigne le plus blessé autour de lui. Selon le peuple, ces troupes changent de nom et d’allure, pas de force.</li>
             <li>Béliers, catapultes et créatures abattent vite les bâtiments ; les archers y sont peu efficaces. La catapulte tire de plus loin que les tours.</li>
-            <li>Une muraille arrête tout le monde, vous compris : posez-y une porte, qui ne s’ouvre qu’à votre camp et à vos alliés. Phénix, hélicos et projectiles passent au-dessus.</li>
-            <li>Nitro, dieu moderne, a deux engins : le char, lent et blindé, dont les obus touchent une zone, et l’hélico, rapide, qui survole tout. Ses vigiles, tireurs et motards valent les hoplites, archers et cavaliers des autres peuples.</li>
-            <li>Le temple produit la Foi : dépensez-la en pouvoirs (boutons ronds) et en créatures.</li>
+            <li>Une muraille arrête tout le monde, vous compris : posez-y une porte, qui ne s’ouvre qu’à votre camp et à vos alliés. Phénix, hélicos, barque solaire et projectiles passent au-dessus.</li>
+            <li>Le temple produit la Foi : dépensez-la en pouvoirs (boutons ronds), en créatures et, à l’âge IV, pour faire descendre votre dieu en personne : un seul avatar à la fois.</li>
             <li>Un camp est vaincu quand il n’a plus ni cité, caserne, temple, ni citoyen.</li>
           </ul>
+        </div>
+        <div class="wide">
+          <h3>Quatre dieux, quatre façons de gagner</h3>
+          <ul id="help-gods"></ul>
         </div>
       </div>
       <div class="row" style="justify-content:flex-end"><button id="help-close" class="btn gold" type="button">Compris</button></div>

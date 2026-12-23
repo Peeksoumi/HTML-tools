@@ -168,6 +168,7 @@ const ACT = {
     if (!G.mp) return enqueue(b, k, id);
     if (b.q.length >= 6) return 'full';
     if (!unlocked(G.pl[G.me], k === 'u' ? U[id] : R[id])) return 'age';
+    if (k === 'u' && U[id].avatar && avatarBusy(G.me)) return 'one';
     if (!afford(G.pl[G.me], k === 'u' ? U[id].cost : R[id].cost)) return 'cost';
     netCmd([k === 'u' ? 'train' : 'research', b.id, id]); return 'ok';
   },
@@ -178,10 +179,11 @@ const ACT = {
     if (!b.built) refund(G.pl[G.me], B[b.t].cost, b.prog < 0.05 ? 1 : 0.5);
     kill(b, null, true);
   },
-  power(pid, x, y) {
-    if (!G.mp) return castPower(G.me, pid, x, y);
+  power(pid, x, y, units) {
+    if (!G.mp) return castPower(G.me, pid, x, y, ids(units || []));
     if (!canCast(G.pl[G.me], pid)) return false;
-    netCmd(['power', pid, Math.round(x), Math.round(y)]); return true;
+    if (GP[pid].kind === 'warp' && !exploredAt(x, y)) return false;
+    netCmd(['power', pid, Math.round(x), Math.round(y), ids(units || [])]); return true;
   },
 };
 /* ----- Écran « Jouer en ligne » ----- */
