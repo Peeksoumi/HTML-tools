@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Planning de voyage à pied</title>
+<title>Planning de voyage</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234d7c0f'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🥾%3C/text%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
@@ -31,6 +31,15 @@
   .champs .large { grid-column:1/-1; }
   .ligne { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 0; }
   .ligne > input, .ligne > select { flex:1 1 170px; width:auto; }
+  h2 { font-size:1.05rem; margin:0; }
+  #etatIti { margin:8px 0 0; font-size:.88rem; color:var(--mut); }
+  #etatIti:empty, #itineraires:empty { display:none; }
+  #itineraires { list-style:none; margin:8px 0 0; padding:0; max-height:45vh; overflow:auto; }
+  #itineraires button { display:block; width:100%; text-align:left; border:0; border-top:1px solid var(--bd); border-radius:0; background:none; }
+  #itineraires button[aria-pressed=true] { background:var(--bg); font-weight:700; }
+  #itineraires span { display:block; color:var(--mut); font-size:.85rem; font-weight:400; }
+  .sites { margin:10px 0 0; font-size:.85rem; color:var(--mut); }
+  .sites button { min-height:0; padding:2px 8px; }
   #total { margin:.6rem 0 0; font-weight:600; }
   #msg { color:var(--mut); }
   #msg:not(:empty) { margin:0 0 10px; }
@@ -67,7 +76,7 @@
   .impr { display:none; }
   @media print {
     :root { --bg:#fff; --card:#fff; --txt:#000; --mut:#444; --bd:#ccc; --ko:#000; }
-    .liens, #reglages, #map, #pentes, #cherche, #msg, .fonct, .ligne, .champs, .edit, #ajoutJour, .depot-github, #bandeau-installer { display:none !important; }
+    .liens, #explo, #fiche, #reglages, #map, #pentes, #cherche, #msg, .fonct, .ligne, .champs, .edit, #ajoutJour, .depot-github, #bandeau-installer { display:none !important; }
     .impr { display:block; }
     .ferme .corps { display:block; }
     .jour { break-inside:avoid; }
@@ -76,9 +85,31 @@
 </head>
 <body>
 <main>
-  <h1>🥾 <span id="titre">Planning de voyage à pied</span></h1>
+  <h1>🥾 <span id="titre">Planning de voyage</span></h1>
   <p class="liens"><a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bplanning-voyage%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20planning-voyage%0A%0A**Ma%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A**%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
     <a href="index.html" download="planning-voyage.html" title="Planning utilisable hors ligne ; connexion requise pour la carte et la recherche de lieu. Tes voyages ne sont pas dans le fichier : utilise « Sauvegarder »">⬇️ Télécharger la page</a></p>
+
+  <p id="msg" role="status"></p>
+  <section id="explo" class="card" hidden>
+    <h2>Itinéraires existants</h2>
+    <div class="champs">
+      <label class="large">Sport<select id="sport"></select></label>
+    </div>
+    <form id="zone" class="ligne"><input type="search" id="ou" placeholder="Ville, massif… (vide : zone de la carte)" aria-label="Où chercher" autocomplete="off"><button class="pri">Voir les itinéraires</button></form>
+    <p id="etatIti" role="status"></p>
+    <ul id="itineraires"></ul>
+    <p class="sites">Autres sites (télécharge leur GPX puis <button type="button" id="importer">importe-le</button>) : <span id="sites"></span></p>
+  </section>
+  <div id="map">Carte indisponible sans connexion. Le planning reste utilisable.</div>
+  <section id="fiche" class="card" hidden></section>
+  <section id="pentes" class="card" hidden>
+    <label>Pentes sur la carte<select id="modePentes"><option value="">Masquées</option><option value="incl">Colorées par inclinaison</option><option value="orient">Colorées par orientation</option></select></label>
+    <div id="filtresPentes">
+      <fieldset><legend>Inclinaisons affichées</legend><div class="puces" id="puIncl"></div></fieldset>
+      <fieldset><legend>Orientations affichées (côté vers lequel la pente descend)</legend><div class="puces" id="puOrient"></div></fieldset>
+      <p id="infoPentes" role="status"></p>
+    </div>
+  </section>
 
   <section class="card">
     <div id="reglages">
@@ -86,7 +117,7 @@
         <label class="large">Voyage<select id="choix"></select></label>
         <label class="large">Nom<input id="nom" autocomplete="off"></label>
         <label>Premier jour<input type="date" id="debut"></label>
-        <label>Allure de marche<select id="allure"><option value="0.8">Tranquille</option><option value="1">Normale</option><option value="1.25">Rapide</option></select></label>
+        <label>Allure<select id="allure"><option value="0.8">Tranquille</option><option value="1">Normale</option><option value="1.25">Rapide</option></select></label>
       </div>
       <div class="ligne">
         <button type="button" id="imprimer">Imprimer / PDF</button>
@@ -98,22 +129,11 @@
     <p id="total"></p>
   </section>
 
-  <p id="msg" role="status"></p>
   <form id="cherche" class="card">
     <label for="q">Ajouter un lieu au jour ouvert (ou touche la carte)</label>
     <div class="ligne" style="margin-top:4px"><input type="search" id="q" placeholder="Refuge, col, village…" autocomplete="off"><button class="pri">Chercher</button></div>
     <div id="lieux" class="ligne"></div>
   </form>
-  <div id="map">Carte indisponible sans connexion. Le planning reste utilisable.</div>
-  <section id="pentes" class="card" hidden>
-    <label>Pentes sur la carte<select id="modePentes"><option value="">Masquées</option><option value="incl">Colorées par inclinaison</option><option value="orient">Colorées par orientation</option></select></label>
-    <div id="filtresPentes">
-      <fieldset><legend>Inclinaisons affichées</legend><div class="puces" id="puIncl"></div></fieldset>
-      <fieldset><legend>Orientations affichées (côté vers lequel la pente descend)</legend><div class="puces" id="puOrient"></div></fieldset>
-      <p id="infoPentes" role="status"></p>
-    </div>
-  </section>
-
   <div id="jours"></div>
   <button type="button" id="ajoutJour" class="pri">+ Ajouter un jour</button>
   <input type="file" id="gpx" accept=".gpx,application/gpx+xml,application/octet-stream,text/xml" hidden>
@@ -121,9 +141,9 @@
 
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
-    <h3>Fonctionnement</h3><ul><li><b>Temps de marche</b>, étape par étape : 4 km/h à plat, 300 m/h en montée, 500 m/h en descente ; la plus longue des deux durées (distance, dénivelé) plus la moitié de l’autre. « Tranquille » : vitesses × 0,8 ; « Rapide » : × 1,25.</li><li><b>GPX</b> : distance et dénivelé lus dans la trace (variations de moins de 5 m ignorées). Une étape ajoutée est rattachée au point de trace le plus proche.</li><li><b>Nuit</b> : l’arrivée est comparée au coucher du soleil calculé au dernier lieu connu du jour, à l’heure de ton appareil.</li><li><b>Pentes</b> : inclinaison et orientation calculées dans la page à partir des altitudes, entre points voisins. Un secteur n’est coloré que s’il passe les deux filtres ; sous 5°, rien n’est affiché.</li><li><b>Tes données</b> : voyages et traces restent dans ce navigateur. Seuls le texte cherché et la zone de carte affichée partent vers les services ci-dessous.</li></ul>
-    <h3>Sources de données</h3><ul><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Altitudes des pentes</b> : IGN (Géoplateforme) en France, d’après les contours Admin Express ; ailleurs, Terrain Tiles (Mapzen, AWS : EU-DEM/Copernicus, SRTM…), moins précises.</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
-    <h3>Limites</h3><ul><li>Temps indicatifs, sans les pauses non saisies, la neige, la technicité ni la météo. Sans GPX, distance et dénivelé sont à saisir.</li><li>Pentes : ordre de grandeur, qui change avec le zoom ; un ressaut court ou une barre peut ne pas apparaître, surtout hors de France. En neige, cela ne remplace pas le bulletin d’avalanche ni l’observation sur place.</li><li>Sur un aller-retour, une étape peut être rattachée à l’aller plutôt qu’au retour. En fond de vallée, l’ombre arrive avant le coucher du soleil.</li><li>La page du site ne s’ouvre pas sans réseau : avant de partir, fais « Imprimer / PDF ». Effacer les données du navigateur efface les voyages : pense à « Sauvegarder ».</li></ul>
+    <h3>Fonctionnement</h3><ul><li><b>Itinéraires</b> : cherchés dans la zone de la carte selon le sport ; le tracé choisi est converti en GPX, affiché puis ajouté au jour.</li><li><b>Temps de parcours</b>, étape par étape : vitesses propres à l’activité (randonnée : 4 km/h, 300 m/h en montée, 500 m/h en descente ; VTT : 12, 500, 1500…) ; la plus longue des deux durées (distance, dénivelé) plus la moitié de l’autre. « Tranquille » : × 0,8 ; « Rapide » : × 1,25.</li><li><b>GPX</b> : distance et dénivelé lus dans la trace (variations de moins de 5 m ignorées). Une étape ajoutée est rattachée au point de trace le plus proche.</li><li><b>Nuit</b> : l’arrivée est comparée au coucher du soleil calculé au dernier lieu connu du jour, à l’heure de ton appareil.</li><li><b>Pentes</b> : inclinaison et orientation calculées dans la page à partir des altitudes, entre points voisins. Un secteur n’est coloré que s’il passe les deux filtres ; sous 5°, rien n’est affiché.</li><li><b>Tes données</b> : voyages et traces restent dans ce navigateur. Seuls le texte cherché, la zone de carte et l’itinéraire choisi (ses points, pour les altitudes) partent vers les services ci-dessous.</li></ul>
+    <h3>Sources de données</h3><ul><li><b>Waymarked Trails</b> : itinéraires balisés d’OpenStreetMap (ODbL) : rando, trail, vélo, VTT, cheval, roller, ski.</li><li><b>Camptocamp.org</b> (CC BY-SA) : topos avec trace : rando, VTT, ski de rando, raquettes, alpinisme, via ferrata. N’accepte que les sites qu’il a autorisés.</li><li><b>Altitudes des itinéraires sans relief</b> : service altimétrique de l’IGN.</li><li><b>Fonds de carte</b> : Plan IGN (Géoplateforme), OpenTopoMap (CC-BY-SA), OpenStreetMap (ODbL).</li><li><b>Altitudes des pentes</b> : IGN (Géoplateforme) en France, d’après les contours Admin Express ; ailleurs, Terrain Tiles (Mapzen, AWS : EU-DEM/Copernicus, SRTM…), moins précises.</li><li><b>Nominatim</b> (OpenStreetMap) : recherche de lieu. <b>Leaflet</b> (unpkg) : affichage de la carte.</li></ul>
+    <h3>Limites</h3><ul><li>Tant que Camptocamp n’a pas autorisé ce site, ski de rando, raquettes, alpinisme et via ferrata ne donnent pas de liste : passe par leur site puis importe le GPX.</li><li>Au plus 60 itinéraires Waymarked Trails et 100 topos Camptocamp par recherche (seuls ceux avec trace sont listés).</li><li>Un grand itinéraire (GR…) arrive entier dans un seul jour ; ses variantes ne sont pas reprises, et un trou dans les données est relié en ligne droite. Son dénivelé, lu sur 750 points au plus, est sous-estimé.</li><li>Visorando, Openrunner, UtagawaVTT… n’ont pas d’accès libre : télécharge leur GPX puis importe-le.</li><li>Temps indicatifs, sans les pauses non saisies, la neige, la technicité ni la météo. Sans GPX, distance et dénivelé sont à saisir.</li><li>Pentes : ordre de grandeur, qui change avec le zoom ; un ressaut court ou une barre peut ne pas apparaître, surtout hors de France. En neige, cela ne remplace pas le bulletin d’avalanche ni l’observation sur place.</li><li>Sur un aller-retour, une étape peut être rattachée à l’aller plutôt qu’au retour. En fond de vallée, l’ombre arrive avant le coucher du soleil.</li><li>La page du site ne s’ouvre pas sans réseau : avant de partir, fais « Imprimer / PDF ». Effacer les données du navigateur efface les voyages : pense à « Sauvegarder ».</li></ul>
   </div>
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
 <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
@@ -136,6 +156,25 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const msg = (t, err) => { $('msg').textContent = t || ''; $('msg').className = err ? 'err' : ''; };
 const fr = (n, d = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: d });
 const couleur = j => COULEURS[j % COULEURS.length];
+
+// ---------- Sports ----------
+// v : [km/h à plat, m/h en montée, m/h en descente] ; wmt : sous-domaine Waymarked Trails ; c2c : activités Camptocamp.
+const SPORTS = {
+  rando: { nom: 'Randonnée', v: [4, 300, 500], wmt: 'hiking', c2c: 'hiking', sites: ['visorando', 'openrunner', 'camptocamp'] },
+  trail: { nom: 'Trail', v: [8, 600, 900], wmt: 'hiking', sites: ['tracedetrail', 'openrunner'] },
+  velo: { nom: 'Vélo route', v: [18, 600, 2500], wmt: 'cycling', sites: ['openrunner', 'francevelo'] },
+  vtt: { nom: 'VTT', v: [12, 500, 1500], wmt: 'mtb', c2c: 'mountain_biking', sites: ['utagawa', 'openrunner'] },
+  cheval: { nom: 'Équitation', v: [6, 400, 600], wmt: 'riding', sites: ['openrunner'] },
+  roller: { nom: 'Roller', v: [12, 300, 2000], wmt: 'skating', sites: ['openrunner'] },
+  ski: { nom: 'Ski : pistes et nordique', v: [8, 300, 2000], wmt: 'slopes', sites: [] },
+  skirando: { nom: 'Ski de randonnée', v: [4, 300, 1500], c2c: 'skitouring', sites: ['camptocamp', 'skitour'] },
+  raquettes: { nom: 'Raquettes', v: [3, 250, 400], c2c: 'snowshoeing', sites: ['camptocamp', 'visorando'] },
+  alpi: { nom: 'Alpinisme', v: [3, 250, 350], c2c: 'mountain_climbing,snow_ice_mixed', sites: ['camptocamp'] },
+  ferrata: { nom: 'Via ferrata', v: [2, 200, 300], c2c: 'via_ferrata', sites: ['camptocamp'] },
+};
+const SITES = { visorando: ['Visorando', 'https://www.visorando.com/'], openrunner: ['Openrunner', 'https://www.openrunner.com/'], tracedetrail: ['Trace de Trail', 'https://tracedetrail.fr/'],
+  francevelo: ['France Vélo Tourisme', 'https://www.francevelotourisme.com/'], utagawa: ['UtagawaVTT', 'https://www.utagawavtt.com/'], skitour: ['Skitour', 'https://skitour.fr/'], camptocamp: ['Camptocamp', 'https://www.camptocamp.org/routes'] };
+const sportOk = v => Object.hasOwn(SPORTS, v) ? v : 'rando';
 
 // ---------- Données ----------
 // Tout ce qui est relu (stockage, sauvegarde) passe par ces fonctions : types sûrs, champs manquants complétés.
@@ -156,7 +195,7 @@ function lireJour(j) {
     const p = j.trace.p.filter(q => Array.isArray(q) && q.length === 5 && q.every(Number.isFinite));
     if (p.length > 1) trace = { alt: !!j.trace.alt, p };
   }
-  return { titre: texte(j.titre), depart: heureOk(j.depart), nuit: texte(j.nuit), note: texte(j.note), trace,
+  return { sport: sportOk(j.sport), titre: texte(j.titre), depart: heureOk(j.depart), nuit: texte(j.nuit), note: texte(j.note), trace,
     etapes: (Array.isArray(j.etapes) ? j.etapes : []).map(e => lireEtape(e, trace)) };
 }
 function lireVoyage(v) {
@@ -173,10 +212,10 @@ function lirePentes(p) {
   const bools = (t, defaut) => Array.isArray(t) && t.length === defaut.length ? t.map(Boolean) : defaut;
   return { mode: ['incl', 'orient'].includes(p?.mode) ? p.mode : '', incl: bools(p?.incl, [false, true, true, true, true]), orient: bools(p?.orient, Array(8).fill(true)) };
 }
-let S = { voyages: [], actif: 0, fond: '', pentes: lirePentes() };
+let S = { voyages: [], actif: 0, fond: '', sport: 'rando', pentes: lirePentes() };
 try {
   const lu = JSON.parse(localStorage.getItem(CLE));
-  if (lu && Array.isArray(lu.voyages)) S = { voyages: lu.voyages.map(lireVoyage), actif: nombre(lu.actif) ?? 0, fond: texte(lu.fond), pentes: lirePentes(lu.pentes) };
+  if (lu && Array.isArray(lu.voyages)) S = { voyages: lu.voyages.map(lireVoyage), actif: nombre(lu.actif) ?? 0, fond: texte(lu.fond), sport: sportOk(lu.sport), pentes: lirePentes(lu.pentes) };
 } catch (e) { msg('Les voyages enregistrés n’ont pas pu être lus.', true); }
 if (!S.voyages.length) S.voyages.push(lireVoyage());
 if (!S.voyages[S.actif]) S.actif = 0;
@@ -193,8 +232,8 @@ function distKm(a, b) {
   const h = Math.sin((b[0] - a[0]) * p / 2) ** 2 + Math.cos(a[0] * p) * Math.cos(b[0] * p) * Math.sin((b[1] - a[1]) * p / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
 }
-function minutesMarche(km, dp, dm, allure) {
-  const h = km / (4 * allure), v = dp / (300 * allure) + dm / (500 * allure);
+function minutesMarche(km, dp, dm, allure, sport = 'rando') {
+  const [plat, monte, descente] = SPORTS[sport].v, h = km / (plat * allure), v = dp / (monte * allure) + dm / (descente * allure);
   return (Math.max(h, v) + Math.min(h, v) / 2) * 60;
 }
 function calculer(jour, allure) {
@@ -210,7 +249,7 @@ function calculer(jour, allure) {
         s.km = b[2] - a[2]; s.vide = false;
         if (jour.trace.alt) { s.dp = b[3] - a[3]; s.dm = b[4] - a[4]; }
       }
-      s.min = e.duree ?? minutesMarche(s.km, s.dp, s.dm, allure);
+      s.min = e.duree ?? minutesMarche(s.km, s.dp, s.dm, allure, jour.sport);
       if (e.duree === null) { r.km += s.km; r.dp += s.dp; r.dm += s.dm; r.marche += s.min; }
     }
     t += s.min;
@@ -248,6 +287,7 @@ function rendre() {
     <button type="button" class="tete" data-a="ouvrir" aria-expanded="${j === ouvert}"><b data-o="titre"></b><span data-o="resume"></span></button>
     <div class="corps">
       <div class="champs">
+        <label class="large">Activité<select data-c="sport">${optionsSports(jour.sport)}</select></label>
         <label class="large">Titre du jour<input data-c="titre" value="${esc(jour.titre)}" placeholder="Ex. Du col au refuge"></label>
         <label>Heure de départ<input type="time" data-c="depart" value="${jour.depart}"></label>
         <label>Nuit<input data-c="nuit" value="${esc(jour.nuit)}" placeholder="Refuge, gîte, tente…"></label>
@@ -270,6 +310,7 @@ function rendre() {
   </section>`).join('');
   actualiser();
 }
+function optionsSports(choisi) { return Object.entries(SPORTS).map(([k, x]) => `<option value="${k}" ${k === choisi ? 'selected' : ''}>${x.nom}</option>`).join(''); }
 function etapeHtml(jour, j, e, k) {
   const edite = j === ouvert && k === enEdition, t = jour.trace;
   const ch = (c, lib, pas) => `<label>${lib}<input type="number" inputmode="decimal" min="0" step="${pas}" data-e="${c}" value="${e[c] ?? ''}"></label>`;
@@ -307,7 +348,7 @@ function actualiser() {
     const lieu = jour.etapes.findLast(e => e.lat !== null), c = lieu && coucher(date, lieu.lat, lieu.lon);
     o(bloc, 'alerte').textContent = c != null && r.fin !== null && r.fin > c ? `Arrivée prévue à ${heure(r.fin)}, après le coucher du soleil (${heure(c)}).` : '';
   });
-  $('total').textContent = `${v.jours.length} jour${v.jours.length > 1 ? 's' : ''} · ${effort(tot)} · ${duree(tot.marche)} de marche`;
+  $('total').textContent = `${v.jours.length} jour${v.jours.length > 1 ? 's' : ''} · ${effort(tot)} · ${duree(tot.marche)} de parcours`;
   enregistrer();
   dessiner();
 }
@@ -555,6 +596,164 @@ async function importerGpx(fichier) {
   } catch (e) { msg(e.message, true); }
 }
 
+// ---------- Itinéraires existants ----------
+async function json(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error('Service indisponible');
+  return r.json();
+}
+const chercherLieux = (q, limit = 5) => json('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit, 'accept-language': 'fr' }));
+const R = 6378137;
+const versMetres = (lat, lon) => [lon * Math.PI / 180 * R, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R];
+const versPoint = ([x, y, ele]) => ({ lat: (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * 180 / Math.PI, lon: x / R * 180 / Math.PI, ele: Number.isFinite(ele) && ele > 0 ? ele : null });
+// Tous les tronçons d'une réponse (Waymarked Trails ou GeoJSON), dans l'ordre ; les variantes annexes sont ignorées.
+function troncons(n, sortie = []) {
+  if (Array.isArray(n)) n.forEach(x => troncons(x, sortie));
+  else if (!n) return sortie;
+  else if (n.type === 'LineString') sortie.push(n.coordinates);
+  else if (n.type === 'MultiLineString') sortie.push(...n.coordinates);
+  else troncons(n.geometry || n.ways || n.main || n.forward || n.route, sortie);
+  return sortie;
+}
+// Met les tronçons bout à bout, en retournant ceux qui sont décrits à l'envers.
+function raccorder(listes) {
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const t = listes.filter(l => l.length > 1).map(l => [...l]);
+  if (!t.length) return [];
+  if (t[1] && Math.min(d(t[0][0], t[1][0]), d(t[0][0], t[1].at(-1))) < Math.min(d(t[0].at(-1), t[1][0]), d(t[0].at(-1), t[1].at(-1)))) t[0].reverse();
+  const r = t[0];
+  for (const l of t.slice(1)) {
+    if (d(r.at(-1), l.at(-1)) < d(r.at(-1), l[0])) l.reverse();
+    r.push(...(d(r.at(-1), l[0]) < 1 ? l.slice(1) : l));
+  }
+  return r;
+}
+// Altitudes IGN (monde) sur au plus 750 points, interpolées entre eux selon la distance. Laisse les points tels quels en cas d'échec.
+async function ajouterAltitudes(pts) {
+  const n = Math.min(pts.length, 750), idx = [...new Set(Array.from({ length: n }, (_, k) => Math.round(k * (pts.length - 1) / (n - 1))))];
+  const alt = [];
+  for (let k = 0; k < idx.length; k += 150) {
+    const lot = idx.slice(k, k + 150).map(i => pts[i]);
+    const r = await json('https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?' + new URLSearchParams({ lon: lot.map(p => p.lon.toFixed(5)).join('|'), lat: lot.map(p => p.lat.toFixed(5)).join('|'), resource: 'ign_rge_alti_wld', delimiter: '|', zonly: 'true' }));
+    alt.push(...r.elevations);
+  }
+  if (alt.length !== idx.length || alt.some(a => !(a > -1000))) return;
+  const km = [0];
+  for (let i = 1; i < pts.length; i++) km.push(km[i - 1] + distKm([pts[i - 1].lat, pts[i - 1].lon], [pts[i].lat, pts[i].lon]));
+  idx.forEach((b, k) => {
+    const a = k ? idx[k - 1] : b;
+    for (let i = a; i <= b; i++) pts[i].ele = Math.round(alt[k && k - 1] + (alt[k] - alt[k && k - 1]) * (km[b] > km[a] ? (km[i] - km[a]) / (km[b] - km[a]) : 1));
+  });
+}
+const c2cNom = d => { const l = d.locales.find(x => x.lang === 'fr') || d.locales[0]; return [l.title_prefix, l.title.trim()].filter(Boolean).join(' : '); };
+async function listerWmt(sport, bbox) {
+  const base = `https://${sport.wmt}.waymarkedtrails.org`;
+  const d = await json(`${base}/api/v1/list/by_area?bbox=${bbox}&limit=60`);
+  return d.results.map(r => ({ nom: r.name || r.local_name || r.ref || `Itinéraire ${r.id}`, info: [r.ref, r.itinerary?.join(' → '), 'Waymarked Trails'].filter(Boolean).join(' · '),
+    fiche: `${base}/#route?id=${r.id}&type=${r.type}`, source: '© contributeurs OpenStreetMap (ODbL), via Waymarked Trails',
+    async trace() { return troncons(await json(`${base}/api/v1/details/${r.type}/${r.id}`)); } }));
+}
+async function listerC2c(sport, bbox) {
+  const d = await json('https://api.camptocamp.org/routes?' + new URLSearchParams({ act: sport.c2c, bbox, limit: 100, pl: 'fr' }));
+  return d.documents.filter(r => r.geometry?.has_geom_detail).map(r => ({ nom: c2cNom(r),
+    info: [r.height_diff_up && `+${fr(r.height_diff_up)} m`, r.elevation_max && `max ${fr(r.elevation_max)} m`, r.hiking_rating, r.ski_rating && 'ski ' + r.ski_rating, r.global_rating, r.snowshoe_rating, r.via_ferrata_rating, 'Camptocamp'].filter(Boolean).join(' · '),
+    fiche: `https://www.camptocamp.org/routes/${r.document_id}`, source: 'Camptocamp.org (CC BY-SA)',
+    async trace() { return troncons(JSON.parse((await json(`https://api.camptocamp.org/routes/${r.document_id}`)).geometry.geom_detail)); } }));
+}
+let liste = [], choisi = null, apercu, demande = 0;
+function viderItineraires() {
+  demande++; liste = []; choisi = null;
+  $('itineraires').textContent = ''; $('etatIti').textContent = ''; $('fiche').hidden = true;
+  apercu?.clearLayers();
+}
+function sitesDuSport() {
+  $('sites').innerHTML = SPORTS[S.sport].sites.map(k => `<a href="${SITES[k][1]}" target="_blank" rel="noopener">${SITES[k][0]}</a>`).join(' · ');
+}
+async function chercherItineraires() {
+  const ou = $('ou').value.trim();
+  viderItineraires();
+  const n = demande, etat = t => { if (n === demande) $('etatIti').textContent = t; };
+  etat('Recherche…');
+  try {
+    if (ou) {
+      const [l] = await chercherLieux(ou, 1);
+      if (n !== demande) return;
+      if (!l) return etat('Lieu introuvable. Essaie avec la commune ou le massif.');
+      map.setView([+l.lat, +l.lon], 12, { animate: false });
+    } else if (map.getZoom() < 9) return etat('Zoome sur la carte ou saisis un lieu : la zone affichée est trop grande.');
+    const b = map.getBounds(), bbox = [...versMetres(b.getSouth(), b.getWest()), ...versMetres(b.getNorth(), b.getEast())].map(Math.round).join(',');
+    const sport = SPORTS[S.sport];
+    const [wmt, c2c] = await Promise.allSettled([sport.wmt ? listerWmt(sport, bbox) : [], sport.c2c ? listerC2c(sport, bbox) : []]);
+    if (n !== demande) return;
+    liste = [...wmt.value || [], ...c2c.value || []];
+    // Camptocamp refuse les sites qu’il n’a pas autorisés : le navigateur ne voit alors qu’un échec sans détail.
+    const panne = [wmt.status === 'rejected' && 'Waymarked Trails ne répond pas.', c2c.status === 'rejected' && 'Camptocamp ne répond pas à cette page (accès pas encore autorisé) : passe par son site, lien ci-dessous.'].filter(Boolean);
+    etat([liste.length ? `${liste.length} itinéraire${liste.length > 1 ? 's' : ''} avec tracé dans la zone. Touche-en un pour le voir.` : panne.length ? '' : 'Aucun itinéraire avec tracé dans la zone. Déplace ou élargis la carte.', ...panne].filter(Boolean).join(' '));
+    $('itineraires').innerHTML = liste.map((r, i) => `<li><button type="button" data-i="${i}" aria-pressed="false">${esc(r.nom)}<span>${esc(r.info)}</span></button></li>`).join('');
+  } catch (e) { etat('Recherche impossible. Vérifie la connexion.'); }
+}
+async function montrerItineraire(i) {
+  const r = liste[i], n = ++demande;
+  choisi = null;
+  apercu.clearLayers();
+  document.querySelectorAll('#itineraires button').forEach(b => b.setAttribute('aria-pressed', b.dataset.i == i));
+  $('fiche').hidden = false;
+  $('fiche').textContent = 'Chargement du tracé…';
+  try {
+    const pts = raccorder(await r.trace()).map(versPoint);
+    if (pts.length < 2) throw 0;
+    if (n !== demande) return;
+    if (pts.some(p => p.ele === null)) await ajouterAltitudes(pts).catch(() => {});
+    if (n !== demande) return;
+    const t = tracer(pts), [, , km, dp, dm] = t.p.at(-1);
+    choisi = { r, pts };
+    const ligne = L.polyline(pts.map(p => [p.lat, p.lon]), { color: '#e11d8f', weight: 5, interactive: false }).addTo(apercu);
+    L.circleMarker([pts[0].lat, pts[0].lon], { radius: 7, color: '#fff', fillColor: '#e11d8f', fillOpacity: 1 }).addTo(apercu);
+    map.fitBounds(ligne.getBounds(), { padding: [20, 20], animate: false });
+    $('fiche').innerHTML = `<h2>${esc(r.nom)}</h2><p>${t.alt ? effort({ km, dp, dm }) : `${fr(km, 1)} km · dénivelé non disponible`} · ${duree(minutesMarche(km, dp, dm, V().allure, S.sport))} estimées</p>
+      <div class="ligne"><button type="button" class="pri" data-f="nouveau">Ajouter en nouveau jour</button><button type="button" data-f="jour">Mettre dans J${ouvert + 1}</button><button type="button" data-f="gpx">Télécharger le GPX</button></div>
+      <p class="sites"><a href="${esc(r.fiche)}" target="_blank" rel="noopener">Voir la fiche</a> · ${esc(r.source)}</p>`;
+    $('map').scrollIntoView({ block: 'nearest' });
+  } catch (e) { if (n === demande) $('fiche').textContent = 'Tracé indisponible pour cet itinéraire.'; }
+}
+const nomFichier = n => n.normalize('NFD').replace(/[^\w]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'itineraire';
+const texteGpx = ({ r, pts }) => `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="planning-voyage" xmlns="http://www.topografix.com/GPX/1/1"><metadata><desc>${esc(r.source)}</desc></metadata><trk><name>${esc(r.nom)}</name><trkseg>` +
+  pts.map(p => `<trkpt lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${p.ele === null ? '' : `<ele>${Math.round(p.ele)}</ele>`}</trkpt>`).join('') + '</trkseg></trk></gpx>\n';
+function telecharger(contenu, type, nom) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([contenu], { type }));
+  a.download = nom;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+// Le GPX de l'itinéraire passe par le même lecteur qu'un fichier importé.
+function ajouterItineraire(nouveau) {
+  const v = V(), { traces } = lireGpx(texteGpx(choisi));
+  let jour = v.jours[ouvert];
+  if (nouveau && (jour.etapes.length || jour.titre)) { v.jours.splice(ouvert + 1, 0, lireJour()); jour = v.jours[++ouvert]; }
+  else if (jour.etapes.length && !confirm(`Remplacer les étapes de J${ouvert + 1} par cet itinéraire ?`)) return;
+  jour.sport = S.sport; jour.titre = choisi.r.nom;
+  poserTrace(jour, traces[0], []);
+  enEdition = -1;
+  const num = ouvert + 1;
+  viderItineraires();
+  msg(`Itinéraire ajouté à J${num}.`);
+  rendre();
+}
+$('sport').innerHTML = optionsSports(S.sport);
+sitesDuSport();
+$('sport').onchange = e => { S.sport = e.target.value; viderItineraires(); sitesDuSport(); enregistrer(); };
+$('zone').onsubmit = e => { e.preventDefault(); chercherItineraires(); };
+$('itineraires').onclick = e => { const b = e.target.closest('[data-i]'); if (b) montrerItineraire(+b.dataset.i); };
+$('fiche').onclick = e => {
+  const a = e.target.closest('[data-f]')?.dataset.f;
+  if (!a || !choisi) return;
+  if (a === 'gpx') telecharger(texteGpx(choisi), 'application/gpx+xml', nomFichier(choisi.r.nom) + '.gpx');
+  else ajouterItineraire(a === 'nouveau');
+};
+$('importer').onclick = () => { $('gpx').value = ''; $('gpx').click(); };
+if (map) { apercu = L.layerGroup().addTo(map); $('explo').hidden = false; }
+
 // ---------- Événements ----------
 $('jours').addEventListener('input', ev => {
   const c = ev.target, jour = V().jours[c.closest('[data-j]')?.dataset.j];
@@ -593,7 +792,7 @@ $('jours').addEventListener('click', ev => {
 $('ajoutJour').onclick = () => {
   const jours = V().jours, fin = jours.at(-1).etapes.at(-1);
   // Le nouveau jour part de l'arrivée de la veille.
-  jours.push(lireJour(fin && { etapes: [{ nom: fin.nom, lat: fin.lat, lon: fin.lon }] }));
+  jours.push(lireJour({ sport: jours.at(-1).sport, etapes: fin ? [{ nom: fin.nom, lat: fin.lat, lon: fin.lon }] : [] }));
   ouvert = jours.length - 1; enEdition = -1;
   rendre();
   document.querySelector(`[data-j="${ouvert}"]`).scrollIntoView({ block: 'nearest' });
@@ -639,9 +838,7 @@ $('cherche').onsubmit = async e => {
   $('lieux').textContent = '';
   msg('Recherche…');
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: 5, 'accept-language': 'fr' }), { signal: AbortSignal.timeout(20000) });
-    if (!r.ok) throw 0;
-    const lieux = await r.json();
+    const lieux = await chercherLieux(q);
     msg(lieux.length ? '' : 'Aucun lieu trouvé. Essaie avec la commune ou le massif.');
     for (const l of lieux) {
       const b = document.createElement('button'), nom = l.name || l.display_name.split(',')[0];

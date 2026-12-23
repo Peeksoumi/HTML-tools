@@ -142,3 +142,92 @@ with sync_playwright() as pw:
     assert not any("1" == d for d in dialogues), dialogues
     nav.close()
 print("OK")
+
+
+# ---------- Itinéraires par sport (Leaflet remplacé par un faux, services simulés) ----------
+FAUX_LEAFLET = """(() => {
+  const o = () => { const x = new Proxy(function () {}, { get: (_, k) => k === 'then' ? undefined : k === 'getZoom' ? () => 12
+    : k === 'getBounds' ? () => ({ getSouth: () => 45.8, getNorth: () => 45.9, getWest: () => 6.7, getEast: () => 6.8 }) : () => x }); return x; };
+  window.L = { map: o, tileLayer: o, layerGroup: o, polyline: o, marker: o, circleMarker: o, divIcon: o, popup: o, control: { layers: o },
+    GridLayer: { extend: () => function () { return o(); } } };
+})();"""
+X, Y = 750000.0, 5750000.0
+WMT_LISTE = {"results": [{"type": "relation", "id": 7, "name": "<b>Tour</b> test", "ref": "GR"}]}
+# Deux tronçons, le second décrit à l'envers : ils doivent être remis bout à bout (3 points).
+WMT_TRACE = {"route": {"main": [{"ways": [{"geometry": {"type": "LineString", "coordinates": [[X, Y], [X + 1000, Y]]}},
+                                          {"geometry": {"type": "LineString", "coordinates": [[X + 2000, Y], [X + 1000, Y]]}}]}]}}
+C2C_LISTE = {"documents": [{"document_id": 9, "geometry": {"has_geom_detail": True}, "height_diff_up": 500,
+                            "locales": [{"lang": "fr", "title": "voie normale", "title_prefix": "Dôme"}]},
+                           {"document_id": 10, "geometry": {"has_geom_detail": False}, "locales": [{"lang": "fr", "title": "sans trace"}]}]}
+C2C_TRACE = {"geometry": {"geom_detail": json.dumps({"type": "LineString", "coordinates": [[X, Y, 1000], [X, Y + 3000, 1600]]})}}
+
+with sync_playwright() as pw:
+    nav = pw.chromium.launch()
+    ctx = nav.new_context(viewport={"width": 380, "height": 800}, accept_downloads=True)
+    page = ctx.new_page()
+    erreurs, demandes = [], []
+    page.on("pageerror", lambda e: erreurs.append(str(e)))
+    page.on("dialog", lambda d: d.accept())
+
+    def servir(r):
+        u = r.request.url
+        cors = {"access-control-allow-origin": "*"}
+        if u.startswith(("file:", "blob:")):
+            return r.continue_()
+        demandes.append(u)
+        if u.endswith("leaflet.js"):
+            return r.fulfill(body=FAUX_LEAFLET, content_type="application/javascript")
+        if "waymarkedtrails" in u:
+            return r.fulfill(json=WMT_LISTE if "by_area" in u else WMT_TRACE, headers=cors)
+        if "camptocamp" in u:
+            return r.fulfill(json=C2C_LISTE if "/routes?" in u else C2C_TRACE, headers=cors)
+        if "altimetrie" in u:
+            n = u.split("lon=")[1].split("&")[0].count("%7C") + 1
+            return r.fulfill(json={"elevations": [500 + 100 * i for i in range(n)]}, headers=cors)
+        return r.abort()
+
+    ctx.route("**/*", servir)
+    page.goto(PAGE)
+
+    # Randonnée : les deux sources sont interrogées, la trace 2D reçoit des altitudes
+    page.click("#zone button")
+    page.wait_for_selector("#itineraires button")
+    assert page.locator("#itineraires button").count() == 2 and page.locator("#itineraires b").count() == 0
+    assert any("hiking.waymarkedtrails" in u for u in demandes) and any("act=hiking" in u for u in demandes)
+    page.click('#itineraires [data-i="0"]')
+    page.wait_for_selector('#fiche [data-f="nouveau"]')
+    assert "+200 m" in page.inner_text("#fiche"), page.inner_text("#fiche")
+    with page.expect_download() as dl:
+        page.click('[data-f="gpx"]')
+    g = pathlib.Path(dl.value.path()).read_text()
+    assert g.count("<trkpt") == 3 and g.count("<ele>") == 3 and "&lt;b&gt;" in g
+    page.click('[data-f="nouveau"]')
+    assert page.evaluate("V().jours.length") == 1 and page.evaluate("V().jours[0].trace.p.length") == 3
+    assert page.evaluate("V().jours[0].trace.p.at(-1)[2]") < 1.5  # pas d'aller-retour entre les tronçons
+
+    # Ski de randonnée : Camptocamp seul, topos sans trace écartés, nouveau jour avec sa propre activité
+    page.select_option("#sport", "skirando")
+    assert page.locator("#itineraires button").count() == 0 and "Skitour" in page.inner_text("#sites")
+    demandes.clear()
+    page.click("#zone button")
+    page.wait_for_selector("#itineraires button")
+    assert page.locator("#itineraires button").count() == 1 and not any("waymarked" in u for u in demandes)
+    page.click('#itineraires [data-i="0"]')
+    page.wait_for_selector('#fiche [data-f="nouveau"]')
+    page.click('[data-f="nouveau"]')
+    assert page.evaluate("V().jours.map(j => j.sport)") == ["rando", "skirando"]
+    assert "+600 m" in page.inner_text('[data-j="1"] .tete') and not any("altimetrie" in u for u in demandes)
+    assert page.evaluate("minutesMarche(12,0,0,1,'vtt')") == 60
+    # Camptocamp refuse le site : message explicite et lien
+    ctx.route("https://api.camptocamp.org/**", lambda r: r.abort())
+    page.click("#zone button")
+    page.wait_for_function("document.querySelector('#etatIti').textContent.includes('Camptocamp ne répond pas')")
+    assert "Camptocamp" in page.inner_text("#sites")
+    page.reload()
+    assert page.evaluate("[S.sport, V().jours[1].sport]") == ["skirando", "skirando"]
+    assert page.evaluate("document.documentElement.scrollWidth") <= 380
+    assert not erreurs, erreurs
+    if CAPTURES:
+        page.screenshot(path=f"{CAPTURES}/itineraires.png", full_page=True)
+    nav.close()
+print("OK itinéraires")
