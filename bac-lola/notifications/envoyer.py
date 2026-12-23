@@ -10,6 +10,8 @@ import hashlib, json, os, pathlib, time, urllib.parse, urllib.request
 URL_EV = ("https://api.loire-atlantique.fr/opendata/1.0/traficevents?filter="
           + urllib.parse.quote("Bac de Loire Basse-Indre - Indret"))
 ABO_URL = os.environ.get("ABO_URL", "https://peeksoumi.com/abonnements/bac-lola")
+VAPID_SUB = "https://peeksoumi.github.io"  # sans chemin : py_vapid le refuse (VapidException)
+SANS_LECTURE_MAX = 24 * 3600  # une panne plus courte de l'API ne fait pas échouer le workflow
 
 
 def lire_json(url, methode="GET", corps=None, jeton=None):
@@ -50,7 +52,7 @@ def envoi_webpush(abo, contenu):
     from pywebpush import WebPushException, webpush
     try:
         r = webpush(abo, json.dumps(contenu), vapid_private_key=os.environ["VAPID_PRIVATE_KEY"],
-                    vapid_claims={"sub": "https://github.com/Peeksoumi/HTML-tools"}, ttl=3600, timeout=20)
+                    vapid_claims={"sub": VAPID_SUB}, ttl=3600, timeout=20)
         return r.status_code
     except WebPushException as e:
         return e.response.status_code if e.response is not None else 0
@@ -75,12 +77,21 @@ def diffuser(contenu, jeton, envoi, http):
 
 
 def passer(etat, jeton, envoi=envoi_webpush, http=lire_json, pause=time.sleep):
-    """etat : fichier JSON des identifiants déjà signalés."""
-    evenements = lire_evenements(http, pause)
+    """etat : fichier JSON {"signales": identifiants déjà signalés, "lu": dernière lecture réussie}."""
+    etat = pathlib.Path(etat)
+    memo = json.loads(etat.read_text()) if etat.exists() else {}
+    if isinstance(memo, list):  # ancien format
+        memo = {"signales": memo}
+    try:
+        evenements = lire_evenements(http, pause)
+    except SystemExit as e:
+        if time.time() - memo.get("lu", 0) > SANS_LECTURE_MAX:
+            raise
+        print(f"::warning::{e}")
+        return
     if not isinstance(evenements, list):
         raise SystemExit("API du Département : format inattendu")
-    etat = pathlib.Path(etat)
-    deja = set(json.loads(etat.read_text())) if etat.exists() else set()
+    deja = set(memo.get("signales", []))
     actuels = dict(message(e) for e in evenements if isinstance(e, dict))
     print(f"{len(actuels)} perturbation(s) annoncée(s), {len(set(actuels) - deja)} nouvelle(s)")
     signales = deja & set(actuels)  # une perturbation disparue est oubliée
@@ -90,7 +101,7 @@ def passer(etat, jeton, envoi=envoi_webpush, http=lire_json, pause=time.sleep):
                 diffuser(contenu, jeton, envoi, http)
                 signales.add(ident)
     finally:
-        etat.write_text(json.dumps(sorted(signales)))
+        etat.write_text(json.dumps({"signales": sorted(signales), "lu": int(time.time())}))
 
 
 if __name__ == "__main__":

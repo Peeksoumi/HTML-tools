@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """python3 test_notifications.py : serveur d'abonnements réel (local) et logique d'envoi avec un faux service push."""
-import json, pathlib, tempfile, threading, urllib.error, urllib.request
+import json, os, pathlib, re, sys, tempfile, threading, types, urllib.error, urllib.request
 import envoyer, serveur_abonnements as srv
 
 JETON = "j" * 32
@@ -86,5 +86,24 @@ try:
     envoyer.lire_evenements(lente([TimeoutError()] * 3), pause=lambda s: None); raise AssertionError("échec attendu")
 except SystemExit:
     pass
+
+# API muette : simple avertissement si elle a répondu récemment, échec après 24 h sans lecture
+passe_muette = lambda: envoyer.passer(d / "etat.json", JETON, faux_envoi, lente([TimeoutError()] * 3), pause=lambda s: None)
+passe_muette()
+(d / "etat.json").write_text(json.dumps({"signales": [], "lu": 0}))
+try:
+    passe_muette(); raise AssertionError("échec attendu")
+except SystemExit:
+    pass
+
+# Identité VAPID : py_vapid refuse une adresse https avec un chemin, et rien ne part
+recu = {}
+faux = types.ModuleType("pywebpush")
+faux.WebPushException = type("WebPushException", (Exception,), {})
+faux.webpush = lambda *a, **k: recu.update(k) or types.SimpleNamespace(status_code=201)
+sys.modules["pywebpush"] = faux
+os.environ["VAPID_PRIVATE_KEY"] = "essai"
+assert envoyer.envoi_webpush({}, {}) == 201
+assert re.fullmatch(r"mailto:.+@.+|https://[\w-]+\.[\w.-]+", recu["vapid_claims"]["sub"]), recu["vapid_claims"]
 s.shutdown()
 print("Tous les tests passent")
