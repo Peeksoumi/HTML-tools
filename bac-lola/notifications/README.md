@@ -24,6 +24,6 @@
 - Un abonnement est par appareil, navigateur et site (GitHub Pages et peeksoumi.com sont distincts : s'abonner sur un seul).
 - GitHub peut retarder ou sauter une exécution planifiée, et la désactive après 60 jours sans activité du dépôt.
 - La liste des perturbations déjà signalées est dans le cache GitHub Actions ; s'il est perdu, une perturbation en cours est signalée à nouveau.
-- Le format réel d'une perturbation n'a pas encore été observé.
+- Si l'API du Département ne répond pas, le passage est ignoré avec un avertissement ; le workflow n'échoue qu'après 24 h sans lecture réussie.
 
 Test : `python3 test_notifications.py`.
