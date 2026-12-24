@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Test de la page dans Chromium, avec des réponses simulées pour tous les services externes."""
 import json, pathlib, sys
+from urllib.parse import parse_qs, urlparse
 from playwright.sync_api import sync_playwright
 
 PAGE = pathlib.Path(__file__).with_name("index.html").resolve().as_uri()
@@ -34,7 +35,13 @@ METEO = {"utc_offset_seconds": 3600, "hourly": {"time": HEURES, "temperature_2m"
 SUP = {"features": [{"properties": {"suptype": "ac2", "nomsuplitt": "Roc de Chère"}}, {"properties": {"suptype": "t5"}}]}
 
 
-def ouvrir(pw, panne=(), hash=""):
+CH_LAT, CH_LON = 46.511, 6.499                               # Morges
+IDENTIFIER = {"geometa-gemeinde": [{"layerBodId": "ch.swisstopo-vd.geometa-gemeinde", "attributes": {"gemeindename": "Morges", "kanton": "Vaud"}}],
+              "jagdbanngebiete": [{"layerBodId": "ch.bafu.bundesinventare-jagdbanngebiete", "attributes": {"gebietsname": "Derborence", "typ_de": "Gebiet mit integralen Schutzbestimmungen"}},
+                                  {"layerBodId": "ch.bafu.schutzgebiete-paerke_nationaler_bedeutung", "attributes": {"name": "Parc régional", "zone": "RN"}}]}
+
+
+def ouvrir(pw, panne=(), hash="", suisse=False):
     def route(r):
         u, corps = r.request.url, None
         if u.startswith("file:"):
@@ -45,12 +52,20 @@ def ouvrir(pw, panne=(), hash=""):
                        "elevation.json": {"elevations": [100, 100.18, 100.36] * 3}, "open-meteo": METEO}.items():
             if cle in u:
                 corps = v
+        if "identify" in u:
+            corps = {"results": next(v for c, v in IDENTIFIER.items() if c in u) if suisse else []}
+        if "profile.json" in u:                             # pente de 3 % vers l'est, points renvoyés dans l'ordre demandé
+            pts = json.loads(parse_qs(urlparse(u).query)["geom"][0])["coordinates"]
+            corps = [{"alts": {"DTM2": 400 + .03 * (e - pts[0][0])}} for e, n in pts]
+        if suisse and "geo.api" in u:
+            corps = []
+        page.urls.append(u)
         if corps is None or any(p in u for p in panne):
             return r.abort()
         r.fulfill(json=corps, headers={"access-control-allow-origin": "*"})
 
     page = pw.chromium.launch().new_page(viewport={"width": 390, "height": 844})
-    page.erreurs = []
+    page.erreurs, page.urls = [], []
     page.on("pageerror", lambda e: page.erreurs.append(str(e)))
     page.on("dialog", lambda d: (page.erreurs.append("alerte : " + d.message), d.dismiss()))
     page.route("**/*", route)
@@ -134,5 +149,31 @@ with sync_playwright() as pw:
     page.fill("#q", "Annecy"); page.click("button[type=submit]")
     page.wait_for_selector("#msg.err")
     assert "OpenStreetMap ne répond pas" in page.inner_text("#msg")
+    egal(page.erreurs, [])
+
+    # Suisse : sources, règles et liens suisses ; aucun service français interrogé pour la pente et les zones
+    egal(js("versLV95(46.044130555, 8.730497222)"), [2700000, 1100000])
+    page = ouvrir(pw, hash=f"#{CH_LAT},{CH_LON}", suisse=True)
+    page.wait_for_function("document.querySelector('.verdict') && !document.querySelector('.verdict').innerText.includes('en cours')")
+    a = page.inner_text("#analyse")
+    for attendu in ["Morges", "District franc fédéral (Derborence)", "Camper librement y est interdit", "Pente d’environ 3 %", "Règles de la commune", "carte officielle"]:
+        assert attendu in a, (attendu, a)
+    for absent in ["Parc régional", "Géorisques", "Arrêté municipal"]:
+        assert absent not in a, absent
+    assert page.is_visible("#regles-ch") and page.is_hidden("#regles-fr")
+    assert "Wohnmobilland" in page.inner_text("#sites") and "France Passion" not in page.inner_text("#sites")
+    osm = [u for u in page.urls if "interpreter" in u]
+    assert osm and all("overpass.osm.ch" in u for u in osm), osm
+    assert not any("apicarto" in u or "geopf" in u for u in page.urls)
+    egal(page.evaluate("critereZonesSuisse([], null)[0]"), "ok")
+    egal(page.evaluate("critereZonesSuisse([{layerBodId:'ch.bafu.bundesinventare-jagdbanngebiete', attributes:{gebietsname:'X'}}], {type:'camping'})[0]"), "warn")
+    page.screenshot(path="/tmp/parking-van-suisse.png", full_page=True)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "débordement horizontal"
+    egal(page.erreurs, [])
+
+    # Suisse, geo.admin.ch en panne : pays inconnu, jamais de ✅ sur les zones
+    page = ouvrir(pw, panne=("geo.admin",), hash=f"#{CH_LAT},{CH_LON}", suisse=True)
+    page.wait_for_function("document.querySelector('.verdict') && !document.querySelector('.verdict').innerText.includes('en cours')")
+    assert "✅\nZones" not in page.inner_text("#analyse") and "zones réglementées" in page.inner_text(".verdict")
     egal(page.erreurs, [])
 print("OK")
