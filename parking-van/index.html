@@ -66,7 +66,7 @@
 <main>
   <h1>🚐 Parkings pour vans</h1>
   <p class="liens"><a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bparking-van%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20parking-van%0A%0A**Ma%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A**%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
-    <a href="index.html" download="parking-van.html" title="Connexion requise (Leaflet, OpenStreetMap, IGN, Open-Meteo)">⬇️ Télécharger la page</a></p>
+    <a href="index.html" download="parking-van.html" title="Connexion requise (Leaflet, OpenStreetMap, IGN, geo.admin.ch, Open-Meteo)">⬇️ Télécharger la page</a></p>
   <form id="f" class="card">
     <input type="search" id="q" aria-label="Ville, adresse, position GPS ou lien de carte" placeholder="Ville, adresse, GPS ou lien Google Maps" autocomplete="off">
     <div class="rang">
@@ -84,7 +84,7 @@
 
   <div id="carte" class="hide">
     <div id="map"></div>
-    <p class="aide">Touche la carte pour analyser n’importe quel endroit. Vue aérienne : bouton en haut à droite (France).</p>
+    <p class="aide">Touche la carte pour analyser n’importe quel endroit. Vue aérienne : bouton en haut à droite (France et Suisse).</p>
   </div>
 
   <section id="analyse" class="card hide" aria-live="polite"></section>
@@ -101,18 +101,24 @@
   <h2>🔗 Sites utiles</h2>
   <div class="card"><ul class="sites" id="sites"></ul></div>
 
-  <h2>⚖️ Règles en bref (France)</h2>
+  <div id="regles-fr"><h2>⚖️ Règles en bref (France)</h2>
   <div class="card"><ul class="regles">
     <li><b>Stationner</b> : un van se gare comme une voiture, s’il n’est ni dangereux, ni gênant, ni abusif (7 jours au plus au même endroit). <a href="https://www.senat.fr/questions/base/2025/qSEQ250504932.html" target="_blank" rel="noopener">Réponse du ministère, 2025</a></li>
     <li><b>Arrêté municipal</b> : le maire peut restreindre, par un arrêté motivé. Les panneaux sur place priment sur cette page.</li>
     <li><b>Camper</b> (auvent, table, chaises dehors) est interdit hors terrain aménagé sur le rivage, dans les sites classés ou inscrits, aux abords des monuments et à moins de 200 m d’un captage d’eau. <a href="https://www.banquedesterritoires.fr/comment-reglementer-la-pratique-du-camping-sauvage" target="_blank" rel="noopener">Explications</a></li>
-  </ul></div>
+  </ul></div></div>
+  <div id="regles-ch" hidden><h2>⚖️ Règles en bref (Suisse)</h2>
+  <div class="card"><ul class="regles">
+    <li><b>Nuit dans le van</b> : pas de règle nationale, les cantons et les communes décident. L’Argovie admet une nuit sur un parking public sans panneau contraire, le Tessin non. <a href="https://www.tcs.ch/fr/camping-voyages/camping-insider/conseils/preparatifs/faire-du-camping-sauvage-en-suisse.php" target="_blank" rel="noopener">Règles par canton (TCS)</a></li>
+    <li><b>Interdit</b> dans le Parc national, les districts francs fédéraux, les réserves naturelles et les zones de tranquillité de la faune, hors places officielles. <a href="https://www.bafu.admin.ch/fr/districts-francs" target="_blank" rel="noopener">Districts francs (OFEV)</a></li>
+    <li><b>Là où c’est toléré</b> : une seule nuit, sans table, chaise ni auvent. En cas de doute, demande à la commune ou à la police locale.</li>
+  </ul></div></div>
 
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
-    <h3>Fonctionnement</h3><ul><li><b>Liste</b> : aires de camping-car, parkings signalés pour camping-cars et campings dans le rayon choisi ; parkings ordinaires dans 3 km au plus.</li><li><b>Tri</b> : un lieu trop bas, trop court, privé ou interdit aux camping-cars est masqué, d’après la hauteur et la longueur saisies.</li><li><b>Analyse</b> : accès, nuit, zones réglementées, bruit (distance aux routes, voies ferrées, bars), pente, météo de la nuit et services proches.</li><li><b>Pente</b> : plan ajusté sur 9 altitudes, dans un carré de 12 m autour du point.</li><li><b>Données envoyées</b> : texte cherché et position partent de votre navigateur vers les services ci-dessous, qui voient votre adresse IP. Les dimensions du van restent dans votre navigateur.</li></ul>
-    <h3>Sources de données</h3><ul><li><b>OpenStreetMap</b> (Overpass, Nominatim) : lieux, routes, services, adresses ; © contributeurs OSM, ODbL.</li><li><b>IGN Géoplateforme</b> : altitudes et photos aériennes (France).</li><li><b>API Carto</b> (IGN) : servitudes du Géoportail de l’urbanisme (monuments, sites, captages, risques) et cœurs de parcs nationaux.</li><li><b>Open-Meteo</b> : prévisions (CC BY 4.0). <b>geo.api.gouv.fr</b> : commune.</li></ul>
-    <h3>Limites</h3><ul><li>Un critère sans alerte n’est pas une autorisation : ni OpenStreetMap ni les servitudes publiées ne sont complets, et les arrêtés municipaux ne sont pas interrogés.</li><li>Les avis de park4night et des autres sites ne sont pas repris : la page ouvre seulement leurs liens.</li><li>Distances à vol d’oiseau ; bruit non mesuré ; limites de poids comparées à 3,5 t. Pente et zones réglementées : France seulement.</li></ul>
+    <h3>Fonctionnement</h3><ul><li><b>Liste</b> : aires de camping-car, parkings signalés pour camping-cars et campings dans le rayon choisi ; parkings ordinaires dans 3 km au plus.</li><li><b>Tri</b> : un lieu trop bas, trop court, privé ou interdit aux camping-cars est masqué, d’après la hauteur et la longueur saisies.</li><li><b>Analyse</b> : accès, nuit, zones réglementées, bruit (distance aux routes, voies ferrées, bars), pente, météo de la nuit et services proches.</li><li><b>Pente</b> : plan ajusté sur 9 altitudes, dans un carré de 12 m autour du point.</li><li><b>Pays</b> : reconnu d’après la position ; les sources, les règles et les liens de la France ou de la Suisse s’affichent.</li><li><b>Données envoyées</b> : texte cherché et position partent de votre navigateur vers les services ci-dessous, qui voient votre adresse IP. Les dimensions du van restent dans votre navigateur.</li></ul>
+    <h3>Sources de données</h3><ul><li><b>OpenStreetMap</b> (Overpass, Nominatim) : lieux, routes, services, adresses ; © contributeurs OSM, ODbL.</li><li><b>IGN Géoplateforme</b> : altitudes et photos aériennes (France).</li><li><b>API Carto</b> (IGN) : servitudes du Géoportail de l’urbanisme (monuments, sites, captages, risques) et cœurs de parcs nationaux.</li><li><b>Open-Meteo</b> : prévisions (CC BY 4.0). <b>geo.api.gouv.fr</b> : commune.</li><li><b>Suisse</b> : geo.admin.ch (swisstopo, OFEV, Pro Natura) pour la commune, les altitudes, les photos et les zones protégées ; overpass.osm.ch pour OpenStreetMap.</li></ul>
+    <h3>Limites</h3><ul><li>Un critère sans alerte n’est pas une autorisation : ni OpenStreetMap ni les servitudes publiées ne sont complets, et les arrêtés ou règlements des communes et des cantons ne sont pas interrogés.</li><li>Les avis de park4night et des autres sites ne sont pas repris : la page ouvre seulement leurs liens.</li><li>Distances à vol d’oiseau ; bruit non mesuré ; limites de poids comparées à 3,5 t. Pente et zones réglementées : France et Suisse seulement.</li><li>Altitudes suisses arrondies à 10 cm : pente à 1 % près environ. Près de la frontière suisse, des lieux du pays voisin peuvent manquer.</li></ul>
   </div>
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
 <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
@@ -121,6 +127,8 @@
 <script>
 // ------------------------------------------------------------------ Outils
 const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const OVERPASS_CH = 'https://overpass.osm.ch/api/interpreter';     // Suisse et abords seulement
+const GEO_CH = 'https://api3.geo.admin.ch/rest/services/';
 const RAYON_ORDINAIRES = 3000;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -135,9 +143,9 @@ async function httpJson(url, options = {}, delai = 20) {
   return r.json();
 }
 
-async function overpass(q) {
+async function overpass(q, enSuisse) {
   let derniere;
-  for (const url of OVERPASS_URLS) {
+  for (const url of enSuisse ? [OVERPASS_CH, ...OVERPASS_URLS] : OVERPASS_URLS) {
     try {
       const d = await httpJson(url, { method: 'POST', body: new URLSearchParams({ data: q }) }, 30);
       // Overpass répond 200 avec un « remark » quand la requête a échoué côté serveur.
@@ -244,7 +252,7 @@ function nuit(t) {
   if (type === 'camping') return ['ok', 'Camping : nuit autorisée, en général payante. Vérifie les dates d’ouverture.' + duree];
   if (OUI.includes(t.overnight) || OUI.includes(t['motorhome:overnight'])) return ['ok', 'Nuit autorisée d’après OpenStreetMap.' + duree];
   if (type === 'signale') return ['inconnu', 'Camping-cars acceptés d’après OpenStreetMap, mais rien n’est dit de la nuit.' + duree];
-  return ['inconnu', 'Rien d’indiqué pour la nuit : regarde les panneaux et cherche un arrêté municipal.' + duree];
+  return ['inconnu', 'Rien d’indiqué pour la nuit : regarde les panneaux et cherche les règles de la commune.' + duree];
 }
 
 const NOMS = { aire: 'Aire de camping-car', signale: 'Parking camping-cars', camping: 'Camping', parking: 'Parking' };
@@ -306,7 +314,7 @@ function critereAcces(lieu, elements, van, lat, lon) {
 const ZONES = { ac1: ['Abords d’un monument historique', true], ac2: ['Site classé ou inscrit', true], ac4: ['Site patrimonial remarquable', true],
   as1: ['Périmètre de protection d’un captage d’eau', true], pm1: ['Plan de prévention des risques naturels', false] };
 function critereZones(sup, parcs, elements, enFrance) {
-  if (enFrance === false) return ['inconnu', 'Hors de France : renseigne-toi sur les règles du pays et de la commune.'];
+  if (enFrance === false) return ['inconnu', 'Hors de France et de Suisse : renseigne-toi sur les règles du pays et de la commune.'];
   const vues = new Map();
   for (const f of sup?.features || []) {
     const z = ZONES[String(f.properties?.suptype).toLowerCase()];
@@ -320,6 +328,24 @@ function critereZones(sup, parcs, elements, enFrance) {
   const sansCamper = parc || [...vues.values()].some(Boolean);
   const risque = l.some(x => x.startsWith('Plan de prévention')) ? ' Risque naturel : consulte Géorisques, surtout près d’un cours d’eau.' : '';
   return ['warn', l.join(' ; ') + '.' + (sansCamper ? ' Rien à déballer dehors : camper y est interdit ou réglementé. Le stationnement dépend des panneaux.' : '') + risque];
+}
+
+// Suisse : couches fédérales. true = camper librement y est interdit.
+const ZONES_CH = { 'ch.bafu.schutzgebiete-paerke_nationaler_bedeutung': ['Parc national suisse', true], 'ch.bafu.bundesinventare-jagdbanngebiete': ['District franc fédéral', true],
+  'ch.bafu.wrz-wildruhezonen_portal': ['Zone de tranquillité de la faune', false], 'ch.bafu.bundesinventare-vogelreservate': ['Réserve d’oiseaux d’eau', false],
+  'ch.pronatura.naturschutzgebiete': ['Réserve Pro Natura', false], 'ch.bafu.bundesinventare-moorlandschaften': ['Site marécageux protégé', false],
+  'ch.bafu.bundesinventare-flachmoore': ['Bas-marais protégé', false], 'ch.bafu.bundesinventare-hochmoore': ['Haut-marais protégé', false], 'ch.bafu.bundesinventare-auen': ['Zone alluviale protégée', false] };
+function critereZonesSuisse(resultats, lieu) {
+  const vues = new Map();
+  for (const { layerBodId, attributes: t } of resultats) {
+    if (t.zone && t.zone !== 'SNP') continue;              // parcs régionaux : pas d'interdiction générale
+    if (t.typ_de === 'Wildschadenperimeter' || t.wegtyp_de) continue;     // périmètre de dégâts du gibier, chemins autorisés
+    const [nom, strict] = ZONES_CH[layerBodId], detail = [t.zone ? '' : t.gebietsname || t.wrz_name || t.name, t.schutzzeit?.trim().replace(/\.$/, '')].filter(Boolean).join(', ');
+    vues.set(nom + (detail ? ` (${detail})` : ''), strict);
+  }
+  if (!vues.size) return ['ok', 'Aucune zone protégée trouvée dans les données fédérales. La commune ou le canton peut quand même interdire la nuit.'];
+  const officiel = ['aire', 'camping'].includes(lieu?.type), strict = [...vues.values()].some(Boolean);
+  return [strict && !officiel ? 'ko' : 'warn', [...vues.keys()].join(' ; ') + '.' + (strict ? ' Camper librement y est interdit, sauf sur une place officielle.' : ' Milieu protégé, avec ses propres règles : pas de nuit hors d’une place officielle.')];
 }
 
 const BRUITS = { motorway: ['autoroute', 150], trunk: ['voie rapide', 80], primary: ['route principale', 0], secondary: ['route secondaire', 0], rail: ['voie ferrée', 60],
@@ -349,9 +375,22 @@ function pente(z) {
 }
 function criterePente(z) {
   const p = pente(z);
-  if (p === null) return ['inconnu', 'Altitudes précises indisponibles ici (France seulement).'];
+  if (p === null) return ['inconnu', 'Altitudes précises indisponibles ici (France et Suisse seulement).'];
   const t = `Pente d’environ ${fr(p, 1)} %, soit ${fr(p * 3)} cm sur 3 m. Altitude ${fr(z[4])} m.`;
   return p <= 2 ? ['ok', 'Plutôt plat. ' + t] : p <= 5 ? ['warn', 'Cales utiles. ' + t] : ['ko', 'Trop penché pour bien dormir. ' + t];
+}
+
+// Suisse : mêmes neuf points en coordonnées suisses LV95 (formule approchée de swisstopo, à 1 m près), lus en un seul profil en zigzag.
+function versLV95(lat, lon) {
+  const p = (lat * 3600 - 169028.66) / 10000, l = (lon * 3600 - 26782.5) / 10000;
+  return [2600072.37 + 211455.93 * l - 10938.51 * l * p - 0.36 * l * p * p - 44.54 * l ** 3,
+    1200147.07 + 308807.95 * p + 3745.25 * l * l + 76.63 * p * p - 194.56 * l * l * p + 119.79 * p ** 3].map(Math.round);
+}
+async function altitudesSuisses(lat, lon) {
+  const [e, n] = versLV95(lat, lon), zigzag = [0, 1, 2, 5, 4, 3, 6, 7, 8];
+  const coordinates = zigzag.map(i => [e + (i % 3 - 1) * PAS, n + (Math.floor(i / 3) - 1) * PAS]);
+  const d = await httpJson(GEO_CH + 'profile.json?' + new URLSearchParams({ geom: JSON.stringify({ type: 'LineString', coordinates }), sr: 2056, nb_points: 9, distinct_points: true }));
+  return d.length === 9 ? zigzag.map(k => d[k].alts.DTM2) : [];          // le même ordre remet les points en lignes
 }
 
 // Prochaine nuit (20 h - 8 h, heure locale du lieu) dans les prévisions horaires.
@@ -378,24 +417,28 @@ const servicesProches = (elements, lat, lon) => SERVICES.map(([nom, test]) => {
 });
 
 const itineraire = (lat, lon) => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`;
-const chercherArrete = c => 'https://duckduckgo.com/?q=' + encodeURIComponent(`arrêté municipal stationnement camping-car van ${c}`);
+const chercherRegles = (c, pays) => 'https://duckduckgo.com/?q=' + encodeURIComponent(pays === 'CH' ? `règlement communal nuit camping-car stationnement ${c} Suisse` : `arrêté municipal stationnement camping-car van ${c}`);
+const carteSuisse = (lat, lon) => { const c = versLV95(lat, lon).join(','); return `https://map.geo.admin.ch/#/map?lang=fr&center=${c}&z=9&topic=ech&bgLayer=ch.swisstopo.pixelkarte-farbe&layers=ch.bafu.bundesinventare-jagdbanngebiete;ch.bafu.wrz-wildruhezonen_portal&crosshair=marker,${c}`; };
 
 // ------------------------------------------------------------------ Affichage
-let map, couche, repere, lieux = [], centre = null, commune = null, tour = 0, tourAnalyse = 0;
+let map, couche, repere, lieux = [], centre = null, tour = 0, tourAnalyse = 0;
 const ICONES = { ok: '✅', warn: '⚠️', ko: '❌', inconnu: '❔', attente: '⏳' };
 const van = () => ({ hauteur: parseFloat($('hauteur').value) || 2, longueur: parseFloat($('longueur').value) || 5.4 });
 
-function afficherSites(lat, lon, ville) {
-  const pos = lat != null;
+function afficherSites(lat, lon, ville, pays) {
+  const pos = lat != null, suisse = pays === 'CH';
+  $('regles-ch').hidden = !suisse; $('regles-fr').hidden = suisse;
   $('sites').innerHTML = [
     [pos ? `https://park4night.com/fr/search?lat=${lat.toFixed(5)}&lng=${lon.toFixed(5)}&z=14` : 'https://park4night.com/fr/search', 'park4night', 'le plus de lieux et d’avis récents, nature comprise.', pos],
     [ville ? 'https://www.campercontact.com/fr/find?name=' + encodeURIComponent(ville) : 'https://www.campercontact.com/fr', 'Campercontact', 'aires et campings, avec prix, ouverture et avis.', !!ville],
+    suisse && ['https://womoland.ch/Fueer_Wohnmobilisten/Stellplaetze/', 'Wohnmobilland Schweiz', 'annuaire suisse des aires de camping-car (français au choix en haut de page).'],
+    suisse && ['https://nomady.camp/fr/discover', 'Nomady', 'emplacements chez des particuliers, à réserver.'],
     ['https://www.caramaps.com/carte', 'CaraMaps', 'aires, campings et accueil chez l’habitant.'],
     ['https://www.campingcar-infos.com/view.php', 'Campingcar-Infos', 'aires de services vérifiées par des bénévoles.'],
-    ['https://www.campingcarpark.com/fr_FR/recherche?view=map', 'Camping-Car Park', 'réseau d’aires payantes ouvertes 24 h/24.'],
-    ['https://www.france-passion.com/', 'France Passion', 'nuits chez des agriculteurs et artisans, sur adhésion ; van autonome exigé (WC à bord).'],
+    !suisse && ['https://www.campingcarpark.com/fr_FR/recherche?view=map', 'Camping-Car Park', 'réseau d’aires payantes ouvertes 24 h/24.'],
+    !suisse && ['https://www.france-passion.com/', 'France Passion', 'nuits chez des agriculteurs et artisans, sur adhésion ; van autonome exigé (WC à bord).'],
     ['https://ioverlander.com/explore', 'iOverlander', 'lieux et services hors de France.']
-  ].map(([u, n, d, p]) => `<li>${lien(u, n)} : ${esc(d)}${p ? ' <span class="ok">Ouvert au bon endroit.</span>' : ''}</li>`).join('');
+  ].filter(Boolean).map(([u, n, d, p]) => `<li>${lien(u, n)} : ${esc(d)}${p ? ' <span class="ok">Ouvert au bon endroit.</span>' : ''}</li>`).join('');
 }
 
 function carte(lat, lon, zoom) {
@@ -405,7 +448,8 @@ function carte(lat, lon, zoom) {
     map = L.map('map', { preferCanvas: true });
     const plan = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
     const photo = L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&FORMAT=image/jpeg&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { maxZoom: 19, attribution: '© IGN' });
-    L.control.layers({ Plan: plan, 'Vue aérienne': photo }).addTo(map);
+    const photoCh = L.tileLayer('https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/{z}/{x}/{y}.jpeg', { maxZoom: 19, attribution: '© swisstopo' });
+    L.control.layers({ Plan: plan, 'Vue aérienne (France)': photo, 'Vue aérienne (Suisse)': photoCh }).addTo(map);
     couche = L.layerGroup().addTo(map);
     map.on('click', e => {
       const b = document.createElement('button');
@@ -443,10 +487,25 @@ function afficherListe() {
 }
 
 // ------------------------------------------------------------------ Actions
-async function trouverCommune(lat, lon) {
+const identifierCh = (lat, lon, couches) => httpJson(GEO_CH + 'all/MapServer/identify?' + new URLSearchParams({ geometry: `${lon},${lat}`, geometryType: 'esriGeometryPoint', sr: 4326,
+  tolerance: 0, returnGeometry: false, lang: 'fr', layers: 'all:' + couches.join(',') })).then(d => d.results);
+const cadreSuisse = (lat, lon) => lat > 45.8 && lat < 47.9 && lon > 5.9 && lon < 10.6;
+
+// { pays: 'FR', 'CH' ou null (ailleurs), commune } ; échoue si le pays reste inconnu (service en panne).
+async function situer(lat, lon) {
+  let panneCh;
+  if (cadreSuisse(lat, lon)) {
+    try {
+      const c = (await identifierCh(lat, lon, ['ch.swisstopo-vd.geometa-gemeinde']))[0];
+      if (c) return { pays: 'CH', commune: c.attributes.gemeindename };
+    } catch (e) { panneCh = e; }
+  }
   const d = await httpJson(`https://geo.api.gouv.fr/communes?lat=${lat}&lon=${lon}&fields=nom,code`);
-  return d[0]?.nom || null;
+  if (!d[0] && panneCh) throw panneCh;
+  return { pays: d[0] ? 'FR' : null, commune: d[0]?.nom || null };
 }
+// Hors du cadre de la Suisse, la réponse est immédiate.
+const estEnSuisse = (lat, lon, ou) => cadreSuisse(lat, lon) ? ou.then(s => s.pays === 'CH', () => false) : Promise.resolve(false);
 
 async function rechercher(lat, lon) {
   const n = ++tour;
@@ -454,11 +513,11 @@ async function rechercher(lat, lon) {
   const r = Number($('rayon').value);
   msg('Recherche dans OpenStreetMap…');
   carte(lat, lon, r <= 2000 ? 14 : r <= 5000 ? 13 : r <= 10000 ? 12 : 11);
-  commune = null;
   afficherSites(lat, lon, null);
-  trouverCommune(lat, lon).then(c => { if (n === tour) { commune = c; afficherSites(lat, lon, c); } }).catch(() => {});
+  const ou = situer(lat, lon);
+  ou.then(s => { if (n === tour) afficherSites(lat, lon, s.commune, s.pays); }).catch(() => {});
   try {
-    const e = await overpass(requeteListe(lat.toFixed(5), lon.toFixed(5), r));
+    const e = await overpass(requeteListe(lat.toFixed(5), lon.toFixed(5), r), await estEnSuisse(lat, lon, ou));
     if (n !== tour) return;
     lieux = enLieux(e, lat, lon, van());
     afficherListe();
@@ -494,14 +553,16 @@ function afficherAnalyse(a) {
     ${puces([lien(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p}`, '👀 Street View'), lien(`https://www.google.com/maps/@?api=1&map_action=map&center=${p}&zoom=19&basemap=satellite`, '🛰️ Satellite'),
       lien(`https://park4night.com/fr/search?lat=${lat.toFixed(5)}&lng=${lon.toFixed(5)}&z=16`, '💬 park4night'), a.lieu?.tags.website && /^https?:\/\//i.test(a.lieu.tags.website) ? lien(a.lieu.tags.website, '🌐 Site du lieu') : ''])}
     <p class="titrepuces">Vérifier et partir</p>
-    ${puces([a.commune ? lien(chercherArrete(a.commune), '📜 Arrêté municipal') : '', lien('https://www.georisques.gouv.fr/mes-risques/connaitre-les-risques-pres-de-chez-moi', '🌊 Géorisques'), lien('https://vigilance.meteofrance.fr/', '⛈️ Vigilance météo'),
+    ${puces([a.commune ? lien(chercherRegles(a.commune, a.pays), a.pays === 'CH' ? '📜 Règles de la commune' : '📜 Arrêté municipal') : '',
+      ...(a.pays === 'CH' ? [lien(carteSuisse(lat, lon), '🗺️ Zones sur la carte officielle'), lien('https://www.dangers-naturels.ch/', '⛈️ Dangers naturels et météo')]
+        : a.pays === null ? [] : [lien('https://www.georisques.gouv.fr/mes-risques/connaitre-les-risques-pres-de-chez-moi', '🌊 Géorisques'), lien('https://vigilance.meteofrance.fr/', '⛈️ Vigilance météo')]),
       lien(itineraire(lat.toFixed(5), lon.toFixed(5)), '🧭 Itinéraire'), lien(`https://waze.com/ul?ll=${p}&navigate=yes`, '🚗 Waze')])}`;
 }
 
 async function analyser(lat, lon, lieu = null) {
   const n = ++tourAnalyse, v = van();
   const attente = ['attente', 'Recherche…'];
-  const a = { lat, lon, lieu, commune: null, services: null, r: Object.fromEntries(CRITERES.map(([c]) => [c, attente])) };
+  const a = { lat, lon, lieu, commune: null, pays: undefined, services: null, r: Object.fromEntries(CRITERES.map(([c]) => [c, attente])) };
   if (lieu) a.r.nuit = nuit(lieu.tags);
   const maj = () => { if (n === tourAnalyse) afficherAnalyse(a); };
   $('analyse').classList.remove('hide');
@@ -513,8 +574,9 @@ async function analyser(lat, lon, lieu = null) {
 
   const panne = e => ['inconnu', `Service indisponible (${e.message}).`];
   const geom = encodeURIComponent(JSON.stringify({ type: 'Point', coordinates: [+lon.toFixed(6), +lat.toFixed(6)] }));
-  const osm = overpass(requeteContexte(lat.toFixed(5), lon.toFixed(5)));
-  const enFrance = trouverCommune(lat, lon).then(c => { a.commune = c; maj(); return c !== null; }, () => undefined);
+  const ou = situer(lat, lon), enSuisse = estEnSuisse(lat, lon, ou);
+  const osm = enSuisse.then(ch => overpass(requeteContexte(lat.toFixed(5), lon.toFixed(5)), ch));
+  const pays = ou.then(s => { Object.assign(a, s); maj(); if (n === tourAnalyse) afficherSites(lat, lon, s.commune, s.pays); return s.pays; }, () => undefined);
   const g = grille(lat, lon);
 
   const taches = [
@@ -532,10 +594,14 @@ async function analyser(lat, lon, lieu = null) {
       a.r.calme = panne(e);
       if (!a.lieu) a.r.nuit = nuit({});
     }).then(maj),
-    Promise.all([httpJson(`https://apicarto.ign.fr/api/gpu/assiette-sup-s?geom=${geom}`, {}, 25), httpJson(`https://apicarto.ign.fr/api/nature/pn?geom=${geom}`, {}, 25), osm.catch(() => []), enFrance])
-      .then(([sup, pn, e, f]) => { a.r.zones = critereZones(sup, pn, e, f); }).catch(e => { a.r.zones = panne(e); }).then(maj),
-    httpJson('https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?' + new URLSearchParams({ lon: g.map(p => p.lon.toFixed(6)).join('|'), lat: g.map(p => p.lat.toFixed(6)).join('|'), resource: 'ign_rge_alti_wld', delimiter: '|', zonly: 'true' }))
-      .then(d => { a.r.pente = criterePente(d.elevations); }).catch(e => { a.r.pente = panne(e); }).then(maj),
+    pays.then(async c => {
+      if (c === null) return critereZones(null, null, [], false);
+      if (c === 'CH') { const [z] = await Promise.all([identifierCh(lat, lon, Object.keys(ZONES_CH)), osm.catch(() => {})]); return critereZonesSuisse(z, a.lieu); }
+      const z = critereZones(...await Promise.all([httpJson(`https://apicarto.ign.fr/api/gpu/assiette-sup-s?geom=${geom}`, {}, 25), httpJson(`https://apicarto.ign.fr/api/nature/pn?geom=${geom}`, {}, 25), osm.catch(() => [])]), true);
+      return c === undefined && z[0] === 'ok' ? ['inconnu', 'Commune non reconnue (service indisponible) : zones non vérifiées.'] : z;
+    }).then(z => { a.r.zones = z; }).catch(e => { a.r.zones = panne(e); }).then(maj),
+    enSuisse.then(ch => ch ? altitudesSuisses(lat, lon) : httpJson('https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json?' + new URLSearchParams({ lon: g.map(p => p.lon.toFixed(6)).join('|'), lat: g.map(p => p.lat.toFixed(6)).join('|'), resource: 'ign_rge_alti_wld', delimiter: '|', zonly: 'true' })).then(d => d.elevations))
+      .then(z => { a.r.pente = criterePente(z); }).catch(e => { a.r.pente = panne(e); }).then(maj),
     httpJson('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: lat.toFixed(4), longitude: lon.toFixed(4), hourly: 'temperature_2m,precipitation,snowfall,wind_gusts_10m', timezone: 'auto', forecast_days: 2 }))
       .then(d => { a.r.meteo = critereMeteo(d); }).catch(e => { a.r.meteo = panne(e); }).then(maj)];
   await Promise.all(taches);
