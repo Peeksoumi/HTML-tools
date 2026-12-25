@@ -82,7 +82,7 @@ un bouton pour télécharger le fichier HTML et l'utiliser hors du site, à côt
 
 ## Règle obligatoire : section « Fonctionnement et sources » en bas de CHAQUE page d'outil
 Toute page d'outil (un dossier = une page ; la page d'accueil en est exemptée) se termine (avant la seule mention GitHub) par une section visible, synthétique et structurée,
-qui explique comment l'outil produit son résultat et d'où viennent les données. Format fixe, trois sous-titres, quelques puces courtes (≤ 2 lignes chacune) :
+qui explique comment l'outil produit son résultat et d'où viennent les données. Format fixe, trois sous-titres, en puces :
 
 ```html
 <div class="fonct" id="fonctionnement">
