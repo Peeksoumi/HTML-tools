@@ -1,4 +1,4 @@
-// ===== Carte → GPX : algorithmes (aucune dépendance) =====
+// ===== Relevé de carte : algorithmes (aucune dépendance) =====
 const Core = (() => {
 
   // ---------- PDF : extraction de la plus grande image JPEG embarquée ----------
@@ -519,7 +519,7 @@ function buildGpx({ name, desc, stages, waypoints }) {
   const pt = (tag, p, inner = '') => `<${tag} lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${p.ele != null ? `<ele>${p.ele.toFixed(1)}</ele>` : ''}${inner}</${tag}>`;
   const w = waypoints.map(p => '  ' + pt('wpt', p, `<name>${esc(p.name)}</name>`)).join('\n');
   const t = stages.map(s => `  <trk>\n    <name>${esc(s.name)}</name>\n    <type>hiking</type>\n    <trkseg>\n${s.points.map(p => '      ' + pt('trkpt', p)).join('\n')}\n    </trkseg>\n  </trk>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Carte vers GPX" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata>\n    <name>${esc(name)}</name>\n    <desc>${esc(desc)}</desc>\n  </metadata>\n${w}\n${t}\n</gpx>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Releve de carte" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata>\n    <name>${esc(name)}</name>\n    <desc>${esc(desc)}</desc>\n  </metadata>\n${w}\n${t}\n</gpx>\n`;
 }
 
 if (typeof module !== 'undefined') module.exports = { Core, Geo, Fit, buildGpx };

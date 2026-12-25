@@ -18,7 +18,7 @@ Toujours avec `target="_blank" rel="noopener"`. Exemple minimal :
 
 À vérifier avant chaque commit, pour chaque page créée ou modifiée : `grep -c "HTML-tools/issues" <dossier>/index.html` doit donner au moins 1.
 Pages antérieures à cette règle (ex. `fusion-pdf`) : ajouter le lien dès qu'on les modifie.
-Références : `carte-vers-gpx/src/template.html`.
+Références : `releve-carte/src/template.html`.
 
 ## Règle obligatoire : icône (favicon) sur CHAQUE page
 Toute page HTML (accueil comprise) déclare une icône dans son `<head>`, juste après `<title>`, en SVG inliné (data URI : pas de fichier externe, la page téléchargée garde son icône) :
@@ -122,6 +122,12 @@ qui explique comment l'outil produit son résultat et d'où viennent les donnée
 - Textes affichés : ne jamais nommer le domaine du serveur (`peeksoumi.com`), même s'il garde la liste des destinataires : écrire « le serveur d’alertes ». L'adresse ne figure que dans le code (`notifs.js`, appel `fetch`).
 - Un service worker propre à chaque alerte (portée `<dossier>/alertes/`) : ne jamais toucher à l'abonnement du service worker du site. Référence : `bac-lola/notifications/README.md`.
 - Les tâches planifiées de GitHub peuvent être retardées ou sautées : ne pas les utiliser pour une alerte à la minute près.
+
+## Règle obligatoire : le dossier porte le nom de l'application
+- Nom du dossier = nom affiché de l'application (`<title>` / `<h1>`), réduit à ses mots principaux, en minuscules, sans accents, mots séparés par des tirets (ex. « Relevé de carte » → `releve-carte`).
+- Renommer une application, c'est renommer aussi son dossier et toutes ses références (accueil, `download=`, lien des issues, workflows, services du serveur), puis relancer `build.py` et `tools/gen_manifests.py`.
+- Un renommage change l'adresse : le signaler (favoris et appli installée à refaire).
+- Exception : `parking_gratuit` garde son `_` (le service du serveur pointe sur ce chemin).
 
 ## Conventions
 - Un dossier par outil, avec `index.html` autonome (CSS/JS inlinés), un `README.md`, et un test si possible.

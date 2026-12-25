@@ -108,6 +108,7 @@
         .delete-btn:hover { background: #DC2626; }
 
         .export-options {
+            box-sizing: border-box;
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 12px;
@@ -214,7 +215,7 @@
     <div class="fonct" id="fonctionnement">
       <h2>Fonctionnement et sources</h2>
       <h3>Fonctionnement</h3><ul><li><b>Lecture</b> : chaque PDF ou image est ouvert dans ton navigateur et ses pages sont affichées en miniatures ; tu les réordonnes ou les supprimes.</li><li><b>Export</b> : chaque page conservée est rendue en image PNG (échelle 4, ≈ 288 dpi) puis réinsérée dans un nouveau PDF. Une image (JPEG, PNG, WebP…) donne une page à ses proportions, grand côté au format A4.</li><li>Les fichiers sont traités dans ton navigateur ; une règle de sécurité (CSP) interdit aux scripts de les envoyer par le réseau.</li></ul>
-      <h3>Sources de données et bibliothèques</h3><ul><li>Aucune donnée externe.</li><li>Bibliothèques intégrées à la page : pdf-lib 1.17.1 (MIT) et pdf.js 6.2.108 (Apache 2.0) avec les décodeurs OpenJPEG et JBIG2.</li><li>La page téléchargée fonctionne sans connexion.</li></ul>
+      <h3>Sources de données</h3><ul><li>Aucune donnée externe.</li><li>Bibliothèques intégrées à la page : pdf-lib 1.17.1 (MIT) et pdf.js 6.2.108 (Apache 2.0) avec les décodeurs OpenJPEG et JBIG2.</li><li>La page téléchargée fonctionne sans connexion.</li></ul>
       <h3>Limites</h3><ul><li>Le texte du PDF exporté n'est plus sélectionnable et le fichier est plus lourd, car les pages sont des images.</li><li>Les images de plus de 4000 pixels sont réduites ; le format HEIC n'est lu que par certains navigateurs (Safari).</li><li>Navigateur récent requis ; une police non intégrée au PDF peut être remplacée par une autre.</li></ul>
     </div>
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>

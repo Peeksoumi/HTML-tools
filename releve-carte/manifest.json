@@ -1,6 +1,6 @@
 {
-  "name": "Carte → GPX",
-  "short_name": "Carte → GPX",
+  "name": "Relevé de carte",
+  "short_name": "Relevé carte",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
