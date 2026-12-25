@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Carte → GPX</title>
+<title>Relevé de carte</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230b6e4f'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🗺️%3C/text%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.json">
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
@@ -67,14 +67,16 @@
   .fonct h3 { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--mute); margin:12px 0 4px; }
   .fonct ul { margin:0; padding-left:18px; } .fonct li { margin:2px 0; }
   aside .fonct { margin:0 0 10px; font-size:12.5px; }
+  #pickMap { display:none; height:320px; margin-top:8px; border:1px solid var(--line); border-radius:8px; }
+  .cp .full { flex:1; min-width:0; overflow-wrap:anywhere; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Carte → GPX</h1>
-  <span class="tag">Redessine un tracé de rando depuis un PDF ou une image de carte</span>
+  <h1>Relevé de carte</h1>
+  <span class="tag">Tracés GPX et adresses depuis une image de carte</span>
   <a class="ideas" href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bcarte-vers-gpx%5D%20&amp;body=%2A%2AOutil%20concern%C3%A9%20%3A%20carte-vers-gpx%2A%2A%0A%0A%2A%2AMa%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A%2A%2A%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
-  <a class="ideas dl" href="index.html" download="carte-vers-gpx.html" title="Enregistrer la page pour l'utiliser hors du site (connexion requise pour la recherche de lieu et les altitudes)">⬇️ Télécharger la page</a>
+  <a class="ideas dl" href="index.html" download="carte-vers-gpx.html" title="Enregistrer la page pour l'utiliser hors du site (connexion requise pour la recherche de lieu, les adresses et les altitudes)">⬇️ Télécharger la page</a>
 </header>
 <main>
   <div id="viewerWrap">
@@ -88,6 +90,7 @@
       <button data-m="cp">📍 Point de calage</button>
       <button data-m="scale">📏 Échelle</button>
       <button data-m="split">✂️ Fin d'étape</button>
+      <button data-m="addr">📮 Adresse</button>
     </div>
     <div id="zoomBar"><button id="zin">+</button><button id="zout">−</button><button id="zfit" title="Ajuster">⤢</button></div>
     <div id="hint"></div>
@@ -138,6 +141,8 @@
         <label>…ou chercher un lieu</label>
         <div class="row"><input type="text" id="q" placeholder="Spitzmeilen" style="flex:1"><button class="b" id="qBtn">Chercher</button></div>
         <div id="searchRes"></div>
+        <button class="b" id="pickBtn" style="margin-top:8px">🗺️ …ou toucher le même endroit sur OpenStreetMap</button>
+        <div id="pickMap"></div>
         <div class="row" style="margin-top:8px"><button class="b g" id="cpOk">Ajouter le point</button><button class="b" id="cpCancel">Annuler</button></div>
         <div id="cpErr" class="small err"></div>
       </div>
@@ -163,13 +168,19 @@
     </section>
 
     <section>
-      <h2><span class="n">4</span> Étapes et export</h2>
+      <h2><span class="n">4</span> Trouver une adresse</h2>
+      <div class="small">Choisis <b>📮 Adresse</b> puis touche un endroit de l'image. La carte doit être calée (étape 3) : sur une capture, 2 points éloignés (rond-point, pont, carrefour) suffisent.</div>
+      <div id="addrList" style="margin-top:8px"></div>
+    </section>
+
+    <section>
+      <h2><span class="n">5</span> Étapes et export</h2>
       <label>Nom du parcours</label>
-      <input type="text" id="tname" value="Randonnée">
+      <input type="text" id="tname" value="Parcours">
       <div class="small" style="margin-top:6px">✂️ Fin d'étape : touche le tracé à l'endroit de la nuit (cabane…) pour couper en plusieurs jours.</div>
       <div id="splitList" class="small" style="margin-top:6px"></div>
       <div class="row" style="margin-top:10px">
-        <button class="b" id="ele" disabled>Ajouter les altitudes (swisstopo)</button>
+        <button class="b" id="ele" disabled>Ajouter les altitudes</button>
       </div>
       <div id="eleInfo" class="small" style="margin-top:4px"></div>
       <div class="row" style="margin-top:10px">
@@ -180,18 +191,18 @@
     </section>
     <div class="fonct" id="fonctionnement">
   <h2>Fonctionnement et sources</h2>
-  <h3>Fonctionnement</h3><ul><li><b>Tracé</b> : masque de la couleur choisie (détection auto ou pipette), squelette, puis chaînage des pixels en une ligne (la couleur vue sous un voile sombre, ex. bouton lecture, est reprise si elle allonge nettement le tracé) ; une boucle dont les bouts se touchent est fermée.</li><li><b>Calage</b> : pixels → coordonnées à partir de 1 point (grille km LV95 ou barre d'échelle, carte supposée orientée au nord) ou de 2 points ou plus.</li><li><b>Export</b> : GPX, éventuellement coupé en étapes. Tout le calcul se fait dans ton navigateur ; la carte n'est jamais envoyée.</li></ul>
-  <h3>Sources de données</h3><ul><li><b>Recherche de lieu</b> : OpenStreetMap (Nominatim), Open-Meteo (géocodage) et swisstopo, interrogés en parallèle.</li><li><b>Altitudes</b> : service de profil d'altitude de swisstopo (modèle de terrain), Suisse uniquement.</li></ul>
-  <h3>Limites</h3><ul><li>Précision typique : 10 à 50 m selon l'échelle de la carte.</li><li>Sous un picto ou un bouton opaque, le tracé est remplacé par une ligne droite.</li><li>Altitudes disponibles seulement pour les points situés en Suisse.</li></ul>
+  <h3>Fonctionnement</h3><ul><li><b>Tracé</b> : masque de la couleur choisie (détection auto ou pipette), squelette, puis chaînage des pixels en une ligne (la couleur vue sous un voile sombre, ex. bouton lecture, est reprise si elle allonge nettement le tracé) ; une boucle dont les bouts se touchent est fermée.</li><li><b>Calage</b> : pixels → coordonnées à partir de 1 point (grille km LV95 ou barre d'échelle, carte supposée orientée au nord) ou de 2 points ou plus.</li><li><b>Adresse</b> : le point touché est converti en coordonnées grâce au calage, puis l'adresse connue la plus proche est demandée (seules les coordonnées sont envoyées).</li><li><b>Export</b> : GPX (tracé en étapes, adresses en points). Tout le calcul se fait dans ton navigateur ; la carte n'est jamais envoyée.</li></ul>
+  <h3>Sources de données</h3><ul><li><b>Recherche de lieu</b> : OpenStreetMap (Nominatim), Open-Meteo (géocodage) et swisstopo, interrogés en parallèle.</li><li><b>Adresses</b> : Géoplateforme de l'IGN (Base Adresse Nationale, France), sinon Nominatim (OpenStreetMap).</li><li><b>Carte de calage</b> : fond OpenStreetMap affiché avec Leaflet (unpkg).</li><li><b>Altitudes</b> : swisstopo en Suisse, Open-Meteo (Copernicus, maille 90 m) ailleurs.</li></ul>
+  <h3>Limites</h3><ul><li>Précision typique : 10 à 50 m selon l'échelle de la carte.</li><li>Sous un picto ou un bouton opaque, le tracé est remplacé par une ligne droite.</li><li>Adresse : c'est la plus proche du point estimé ; avec un calage imprécis ce peut être celle du voisin (l'écart en mètres est affiché).</li></ul>
 </div>
-    <div class="small" style="padding:0 4px 20px">Tout se fait dans ton navigateur : la carte n'est envoyée nulle part. Seules la recherche de lieu (OpenStreetMap, Open-Meteo, swisstopo) et les altitudes (swisstopo) interrogent un service externe. Précision typique : 10–50 m selon l'échelle de la carte.</div>
+    <div class="small" style="padding:0 4px 20px">Tout se fait dans ton navigateur : la carte n'est envoyée nulle part. Seuls la recherche de lieu, la carte de calage, les adresses et les altitudes interrogent un service externe. Précision typique : 10–50 m selon l'échelle de la carte.</div>
 
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
 <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>  </aside>
 </main>
 
 <script>
-// ===== Carte → GPX : algorithmes (aucune dépendance) =====
+// ===== Relevé de carte : algorithmes (aucune dépendance) =====
 const Core = (() => {
 
   // ---------- PDF : extraction de la plus grande image JPEG embarquée ----------
@@ -712,7 +723,7 @@ function buildGpx({ name, desc, stages, waypoints }) {
   const pt = (tag, p, inner = '') => `<${tag} lat="${p.lat.toFixed(6)}" lon="${p.lon.toFixed(6)}">${p.ele != null ? `<ele>${p.ele.toFixed(1)}</ele>` : ''}${inner}</${tag}>`;
   const w = waypoints.map(p => '  ' + pt('wpt', p, `<name>${esc(p.name)}</name>`)).join('\n');
   const t = stages.map(s => `  <trk>\n    <name>${esc(s.name)}</name>\n    <type>hiking</type>\n    <trkseg>\n${s.points.map(p => '      ' + pt('trkpt', p)).join('\n')}\n    </trkseg>\n  </trk>`).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Carte vers GPX" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata>\n    <name>${esc(name)}</name>\n    <desc>${esc(desc)}</desc>\n  </metadata>\n${w}\n${t}\n</gpx>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Releve de carte" xmlns="http://www.topografix.com/GPX/1/1">\n  <metadata>\n    <name>${esc(name)}</name>\n    <desc>${esc(desc)}</desc>\n  </metadata>\n${w}\n${t}\n</gpx>\n`;
 }
 
 if (typeof module !== 'undefined') module.exports = { Core, Geo, Fit, buildGpx };
@@ -725,12 +736,12 @@ const cv = $('cv'), ctx = cv.getContext('2d');
 const S = {
   img: null, W: 0, H: 0, work: null, view: { s: 1, tx: 0, ty: 0 },
   mode: 'pan', exclude: [], startPt: null, reverse: false, prep: null, prepKey: '',
-  route: [], ele: null, grid: null, cps: [], pending: null, splits: [], tf: null, maskCv: null, dragRect: null, scaleBar: null, scaleTmp: null,
+  route: [], ele: null, grid: null, cps: [], addrs: [], pending: null, splits: [], tf: null, maskCv: null, dragRect: null, scaleBar: null, scaleTmp: null,
 };
 const HINTS = {
   pan: '', pick: 'Touche le trait du tracé pour prendre sa couleur.',
   start: 'Touche le point de départ du tracé.', scale: 'Touche les deux extrémités de la barre d\'échelle de la carte.', exclude: 'Glisse pour dessiner une zone à ignorer (2 doigts = déplacer).',
-  cp: 'Touche un point reconnaissable (sommet, cabane, croisement…).', split: 'Touche le tracé à la fin d\'une étape.',
+  cp: 'Touche un point reconnaissable (sommet, cabane, croisement…).', split: 'Touche le tracé à la fin d\'une étape.', addr: 'Touche un endroit pour obtenir son adresse.',
 };
 
 // ---------- Chargement ----------
@@ -738,6 +749,11 @@ $('file').onchange = e => e.target.files[0] && loadFile(e.target.files[0]);
 const wrap = $('viewerWrap');
 wrap.addEventListener('dragover', e => e.preventDefault());
 wrap.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+document.addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(x => /^image\/|pdf$/.test(x.type));
+  if (f) loadFile(f);
+});
 
 async function loadFile(f) {
   busy(true); $('loadInfo').textContent = 'Lecture…';
@@ -764,10 +780,10 @@ async function loadFile(f) {
     const cx = c.getContext('2d', { willReadFrequently: true }); cx.imageSmoothingQuality = 'high';
     cx.drawImage(S.img, 0, 0, w, h);
     S.work = { rgba: cx.getImageData(0, 0, w, h).data, w, h, sc };
-    Object.assign(S, { exclude: [], startPt: null, reverse: false, prep: null, prepKey: '', route: [], ele: null, cps: [], pending: null, splits: [], maskCv: null, scaleBar: null, scaleTmp: null });
+    Object.assign(S, { exclude: [], startPt: null, reverse: false, prep: null, prepKey: '', route: [], ele: null, cps: [], addrs: [], pending: null, splits: [], maskCv: null, scaleBar: null, scaleTmp: null });
     $('drop').style.display = 'none';
     $('loadInfo').innerHTML = `${esc(f.name)} — ${how}, ${S.W}×${S.H} px`;
-    if (!$('tname').value || $('tname').value === 'Randonnée') $('tname').value = f.name.replace(/\.[^.]+$/, '').replace(/[_|]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!$('tname').value || $('tname').value === 'Parcours') $('tname').value = f.name.replace(/\.[^.]+$/, '').replace(/[_|]+/g, ' ').replace(/\s+/g, ' ').trim();
     const g = Core.detectGrid(S.work.rgba, w, h);
     const conv = a => a && { lines: a.lines.map(v => v / sc), period: a.period / sc };
     S.grid = (g.x && g.y) ? { x: conv(g.x), y: conv(g.y) } : null;
@@ -939,6 +955,40 @@ $('cpOk').onclick = () => {
   S.pending = null; S.pendingLabel = ''; $('cpEdit').style.display = 'none'; refresh();
 };
 $('cpCoord').onkeydown = e => { if (e.key === 'Enter') $('cpOk').click(); };
+let leaflet = null, pickMap = null, pickMark = null;
+function loadLeaflet() {
+  return leaflet ||= new Promise((ok, ko) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    const js = document.createElement('script'); js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    js.onload = () => ok(window.L); js.onerror = () => { leaflet = null; ko(new Error('Leaflet indisponible')); };
+    document.head.append(css, js);
+  });
+}
+function showPick(lat, lon, zoom) {
+  if (!pickMap) return;
+  pickMap.setView([lat, lon], zoom);
+  if (pickMark) pickMark.remove();
+  pickMark = L.circleMarker([lat, lon], { radius: 7, color: '#c8102e' }).addTo(pickMap);
+}
+$('pickBtn').onclick = async () => {
+  $('cpErr').textContent = '';
+  try { await loadLeaflet(); } catch (_) { $('cpErr').textContent = 'Carte indisponible (pas d\'accès réseau ?).'; return; }
+  $('pickMap').style.display = 'block';
+  if (!pickMap) {
+    pickMap = L.map('pickMap').setView([46.6, 2.5], 5);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(pickMap);
+    pickMap.on('click', e => {
+      const { lat, lng } = e.latlng.wrap();
+      $('cpCoord').value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`; showPick(lat, lng, pickMap.getZoom());
+    });
+  }
+  pickMap.invalidateSize();
+  const c = Geo.parseCoord($('cpCoord').value);
+  if (c) showPick(c.lat, c.lon, 17);
+  else if (S.tf && S.pending) { const [lat, lon] = S.tf.toWGS(...S.pending); pickMap.setView([lat, lon], 17); }
+  else if (S.cps.length) pickMap.setView([S.cps.at(-1).lat, S.cps.at(-1).lon], 15);
+  $('pickMap').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
 $('q').onkeydown = e => { if (e.key === 'Enter') $('qBtn').click(); };
 $('qBtn').onclick = async () => {
   const q = $('q').value.trim(); if (!q) return;
@@ -967,7 +1017,7 @@ $('qBtn').onclick = async () => {
     : '<span class="small err">Aucun résultat : essaie avec la commune et le pays (ex. « Chamonix, France »), ou saisis les coordonnées.</span>');
   res.slice(0, 12).forEach(x => {
     const d = document.createElement('div'); d.textContent = `${x.label} (${x.src})`;
-    d.onclick = () => { $('cpCoord').value = `${x.lat.toFixed(6)}, ${x.lon.toFixed(6)}`; S.pendingLabel = x.label.split(',')[0]; box.innerHTML = ''; };
+    d.onclick = () => { $('cpCoord').value = `${x.lat.toFixed(6)}, ${x.lon.toFixed(6)}`; S.pendingLabel = x.label.split(',')[0]; box.innerHTML = ''; showPick(x.lat, x.lon, 15); };
     box.appendChild(d);
   });
 };
@@ -979,6 +1029,51 @@ function renderCps() {
     const res = c.res != null && S.cps.length > (S.grid && $('useGrid').checked ? 1 : 2) ? ` · écart ${c.res.toFixed(0)} m` : '';
     d.innerHTML = `<span class="num">${i + 1}</span><span class="t">${esc(c.label || '')} ${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}<span class="small">${res}</span></span><button class="x" title="Supprimer">✕</button>`;
     d.querySelector('button').onclick = () => { S.cps.splice(i, 1); refresh(); };
+    box.appendChild(d);
+  });
+}
+
+// ---------- Adresses ----------
+async function reverseGeocode(lat, lon) {
+  const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
+  try { // France : Base Adresse Nationale
+    const j = await get(`https://data.geopf.fr/geocodage/reverse?lon=${lon.toFixed(6)}&lat=${lat.toFixed(6)}&limit=1`);
+    const p = j.features?.[0]?.properties;
+    if (p && p.distance <= 200) return { label: p.label.includes(p.city) ? p.label : `${p.label}, ${p.postcode} ${p.city}`, dist: p.distance, src: 'Base Adresse Nationale' };
+  } catch (_) {}
+  const j = await get(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=fr&zoom=18&lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`);
+  if (!j.display_name) throw new Error('aucune adresse ici');
+  return { label: j.display_name, dist: Geo.hav([lat, lon], [+j.lat, +j.lon]), src: 'OpenStreetMap' };
+}
+let addrTimer = 0;
+function updateAddrs() {
+  let todo = false;
+  S.addrs.forEach(a => {
+    if (!S.tf) { Object.assign(a, { lat: null, lon: null, info: null, err: '', key: '' }); return; }
+    const [lat, lon] = S.tf.toWGS(a.px, a.py), key = lat.toFixed(5) + ',' + lon.toFixed(5);
+    if (key !== a.key) Object.assign(a, { lat, lon, key, info: null, err: '', asked: false });
+    todo ||= !a.asked;
+  });
+  renderAddrs();
+  clearTimeout(addrTimer); // attend la fin de la saisie de l'échelle avant d'interroger
+  if (todo) addrTimer = setTimeout(() => S.addrs.filter(a => a.key && !a.asked).forEach(async a => {
+    const key = a.key; a.asked = true;
+    try { const info = await reverseGeocode(a.lat, a.lon); if (a.key === key) a.info = info; }
+    catch (err) { if (a.key === key) a.err = err.message; }
+    renderAddrs(); renderOut();
+  }), 400);
+}
+function renderAddrs() {
+  const box = $('addrList'); box.innerHTML = '';
+  S.addrs.forEach((a, i) => {
+    const d = document.createElement('div'); d.className = 'cp';
+    const body = !a.key ? '<span class="warn">Cale la carte (étape 3) : l\'adresse s\'affichera ensuite.</span>'
+      : a.info ? `<b>${esc(a.info.label)}</b><br><span class="small">à ${a.info.dist.toFixed(0)} m du point · ${a.info.src} · <a href="https://www.openstreetmap.org/?mlat=${a.lat.toFixed(6)}&mlon=${a.lon.toFixed(6)}#map=18/${a.lat.toFixed(6)}/${a.lon.toFixed(6)}" target="_blank" rel="noopener">voir</a></span>`
+      : a.err ? `<span class="err">Adresse introuvable (${esc(a.err)})</span><br><span class="small">${a.lat.toFixed(5)}, ${a.lon.toFixed(5)}</span>`
+      : '<span class="small">Recherche de l\'adresse…</span>';
+    d.innerHTML = `<span class="num">${i + 1}</span><span class="full">${body}</span>${a.info ? '<button class="x cpy" title="Copier">📋</button>' : ''}<button class="x del" title="Supprimer">✕</button>`;
+    if (a.info) d.querySelector('.cpy').onclick = e => navigator.clipboard.writeText(a.info.label).then(() => e.target.textContent = '✔', () => e.target.textContent = '✖');
+    d.querySelector('.del').onclick = () => { S.addrs.splice(i, 1); refresh(); };
     box.appendChild(d);
   });
 }
@@ -996,13 +1091,17 @@ const lenKm = a => { let s = 0; for (let i = 1; i < a.length; i++) s += Geo.hav(
 const gain = a => { if (a[0].ele == null) return null; let u = 0, d = 0; for (let i = 1; i < a.length; i++) { const v = a[i].ele - a[i - 1].ele; v > 0 ? u += v : d -= v; } return [u, d]; };
 
 function gpxText() {
-  const r = stagesWGS(); if (!r) return null;
-  const name = $('tname').value || 'Randonnée', multi = r.stages.length > 1;
-  const stages = r.stages.map((p, k) => ({ name: multi ? `${name} – Jour ${k + 1}` : name, points: p }));
-  const wps = [{ ...r.pts[0], name: 'Départ' }];
+  const r = stagesWGS(), places = S.addrs.filter(a => a.key);
+  if (!r && !places.length) return null;
+  const name = $('tname').value || 'Parcours', multi = r && r.stages.length > 1;
+  const stages = !r ? [] : r.stages.map((p, k) => ({ name: multi ? `${name} – Jour ${k + 1}` : name, points: p }));
+  const wps = places.map((a, i) => ({ lat: a.lat, lon: a.lon, name: a.info ? a.info.label : `Point ${i + 1}` }));
+  if (r) {
+  wps.push({ ...r.pts[0], name: 'Départ' });
   r.cuts.slice(1, -1).forEach((c, k) => wps.push({ ...r.pts[c], name: `Fin de l'étape ${k + 1}` }));
   wps.push({ ...r.pts[r.pts.length - 1], name: 'Arrivée' });
-  return buildGpx({ name, desc: 'Tracé redessiné depuis une carte (outil Carte → GPX). Précision indicative.', stages, waypoints: wps });
+  }
+  return buildGpx({ name, desc: 'Relevé depuis une image de carte (outil Relevé de carte). Précision indicative.', stages, waypoints: wps });
 }
 
 $('dl').onclick = () => {
@@ -1021,7 +1120,7 @@ $('tname').oninput = () => renderOut();
 
 $('ele').onclick = async () => {
   const r = stagesWGS(); if (!r) return;
-  if (!r.pts.every(p => Geo.inCH(p.lat, p.lon))) { $('eleInfo').innerHTML = '<span class="err">Altitudes swisstopo disponibles seulement en Suisse.</span>'; return; }
+  if (!r.pts.every(p => Geo.inCH(p.lat, p.lon))) return worldElevation(r.pts);
   $('eleInfo').textContent = 'Interrogation de swisstopo…';
   try {
     const lv = r.pts.map(p => Geo.wgs2lv95(p.lat, p.lon));
@@ -1042,6 +1141,29 @@ $('ele').onclick = async () => {
   } catch (err) { $('eleInfo').innerHTML = `<span class="err">Échec (${esc(err.message)}). Pas grave : les applis GPS recalculent les altitudes à l'import.</span>`; }
 };
 
+// hors de Suisse : Open-Meteo, 100 points par appel, au plus 1000 points interrogés puis interpolation
+async function worldElevation(pts) {
+  $('eleInfo').textContent = 'Interrogation d\'Open-Meteo…';
+  try {
+    const step = Math.max(1, Math.ceil(pts.length / 1000)), idx = [];
+    for (let i = 0; i < pts.length; i += step) idx.push(i);
+    if (idx.at(-1) !== pts.length - 1) idx.push(pts.length - 1);
+    const val = [];
+    for (let a = 0; a < idx.length; a += 100) {
+      const c = idx.slice(a, a + 100).map(i => pts[i]);
+      const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${c.map(p => p.lat.toFixed(5))}&longitude=${c.map(p => p.lon.toFixed(5))}`);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      val.push(...(await res.json()).elevation);
+    }
+    const out = new Array(pts.length);
+    idx.forEach((i, k) => {
+      out[i] = val[k];
+      if (k) for (let j = idx[k - 1] + 1; j < i; j++) out[j] = val[k - 1] + (val[k] - val[k - 1]) * (j - idx[k - 1]) / (i - idx[k - 1]);
+    });
+    S.ele = out; $('eleInfo').innerHTML = '<span class="ok">✔ Altitudes ajoutées (Open-Meteo).</span>'; renderOut();
+  } catch (err) { $('eleInfo').innerHTML = `<span class="err">Échec (${esc(err.message)}). Pas grave : les applis GPS recalculent les altitudes à l'import.</span>`; }
+}
+
 function renderSplits() {
   const box = $('splitList'); box.innerHTML = '';
   S.splits.slice().sort((a, b) => a - b).forEach((s, k) => {
@@ -1054,7 +1176,8 @@ function renderSplits() {
 
 function renderOut() {
   const r = stagesWGS(), ok = !!r;
-  ['dl', 'copy'].forEach(id => $(id).disabled = !ok);
+  const places = S.addrs.some(a => a.key);
+  ['dl', 'copy'].forEach(id => $(id).disabled = !ok && !places);
   $('ele').disabled = !ok;
   if (!ok) { $('outInfo').innerHTML = S.route.length ? '<span class="small">Cale la carte (étape 3) pour exporter.</span>' : ''; return; }
   const lines = r.stages.map((p, k) => {
@@ -1072,7 +1195,7 @@ function refresh() {
   $('scaleInfo').innerHTML = !sb ? '<span class="small">Pas de barre trouvée : 📏 puis touche ses deux extrémités.</span>'
     : mpp ? `<span class="ok">✔ échelle ≈ ${mpp.toFixed(1)} m/px</span>`
     : `${sb.auto ? 'Barre détectée automatiquement (orange sur la carte). ' : ''}Tape sa longueur lue sur la carte (ex. 5 km).`;
-  renderCps(); renderSplits(); renderOut(); draw();
+  renderCps(); renderSplits(); updateAddrs(); renderOut(); draw();
 }
 ['proj', 'useGrid', 'spacing'].forEach(id => $(id).onchange = refresh);
 
@@ -1143,6 +1266,7 @@ function setMode(m) {
   document.querySelectorAll('#modeBar button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
   $('hint').textContent = HINTS[m]; $('hint').style.display = HINTS[m] ? 'block' : 'none';
   cv.style.cursor = m === 'pan' ? 'grab' : 'crosshair';
+  draw();
 }
 
 function tap(x, y) {
@@ -1163,6 +1287,9 @@ function tap(x, y) {
     S.pending = [x, y]; S.pendingLabel = '';
     $('cpEdit').style.display = 'block'; $('cpCoord').value = ''; $('cpErr').textContent = ''; $('searchRes').innerHTML = '';
     $('cpEdit').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); draw();
+  } else if (S.mode === 'addr') {
+    S.addrs.push({ px: x, py: y }); refresh();
+    $('addrList').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   } else if (S.mode === 'split') {
     if (S.route.length < 3) return;
     let bi = -1, bd = Infinity;
@@ -1194,7 +1321,7 @@ function draw() {
     const x0 = X(Math.min(r[0], r[2])), y0 = Y(Math.min(r[1], r[3])), w = Math.abs(r[2] - r[0]) * s, h = Math.abs(r[3] - r[1]) * s;
     ctx.fillRect(x0, y0, w, h); ctx.strokeRect(x0, y0, w, h);
   });
-  if (S.route.length > 1) {
+  if (S.route.length > 1 && S.mode !== 'addr') {
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     ctx.beginPath(); S.route.forEach(([x, y], i) => i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y)));
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 6; ctx.stroke();
@@ -1219,6 +1346,7 @@ function draw() {
   }
   if (S.scaleTmp) cross(X(S.scaleTmp[0]), Y(S.scaleTmp[1]), '#f08c00', '📏');
   S.cps.forEach((c, i) => cross(X(c.px), Y(c.py), '#1a56db', String(i + 1)));
+  S.addrs.forEach((a, i) => dot(X(a.px), Y(a.py), '#7c3aed', String(i + 1)));
   if (S.pending) cross(X(S.pending[0]), Y(S.pending[1]), '#f08c00', '?');
 }
 function dot(x, y, col, t) {
