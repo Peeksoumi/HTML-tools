@@ -1,4 +1,4 @@
-# Relevé de carte (dossier carte-vers-gpx, ex « Carte → GPX »)
+# Relevé de carte (ex « Carte → GPX »)
 
 Outil 100 % navigateur (un seul fichier `index.html`, aucune dépendance) qui redessine un itinéraire tracé sur une carte
 (PDF ou image, ex. export SuisseMobile) et le convertit en GPX.

@@ -18,7 +18,7 @@ Toujours avec `target="_blank" rel="noopener"`. Exemple minimal :
 
 À vérifier avant chaque commit, pour chaque page créée ou modifiée : `grep -c "HTML-tools/issues" <dossier>/index.html` doit donner au moins 1.
 Pages antérieures à cette règle (ex. `fusion-pdf`) : ajouter le lien dès qu'on les modifie.
-Références : `carte-vers-gpx/src/template.html`.
+Références : `releve-carte/src/template.html`.
 
 ## Règle obligatoire : icône (favicon) sur CHAQUE page
 Toute page HTML (accueil comprise) déclare une icône dans son `<head>`, juste après `<title>`, en SVG inliné (data URI : pas de fichier externe, la page téléchargée garde son icône) :
