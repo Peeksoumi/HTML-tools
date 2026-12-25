@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composants électroniques : trouver une référence</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23047857'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🔌%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --txt:#1c2330; --mut:#5d6779; --pri:#047857; --bd:#e4e7ec; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10141b; --card:#1a202b; --txt:#e8ecf3; --mut:#98a2b3; --pri:#34d399; --bd:#2b3442; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,sans-serif; background:var(--bg); color:var(--txt); }
+  main { max-width:900px; margin:0 auto; padding:12px; }
+  h1 { font-size:1.35rem; margin:.3rem 0 .6rem; }
+  h2 { font-size:1.05rem; margin:1.4rem 0 .4rem; }
+  a { color:var(--pri); }
+  .liens { display:flex; flex-wrap:wrap; gap:6px 16px; margin:0 0 .6rem; font-size:.9rem; }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:12px; padding:12px; }
+  input, button, .bouton { font:inherit; padding:9px 11px; border-radius:9px; border:1px solid var(--bd); background:var(--card); color:var(--txt); }
+  input[type=search], input[type=text] { width:100%; min-width:0; }
+  button, .bouton { cursor:pointer; }
+  .bouton { display:inline-block; background:#047857; color:#fff; border:0; }
+  .rang { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .aide { color:var(--mut); font-size:.85rem; margin:.4rem 0 0; }
+  .puces { display:flex; flex-wrap:wrap; gap:6px; }
+  .puces a { text-decoration:none; font-size:.9rem; border:1px solid var(--bd); border-radius:99px; padding:7px 12px; background:var(--bg); color:var(--txt); }
+  .puces a.direct { border-color:var(--pri); }
+  h3.cat { font-size:.85rem; color:var(--mut); margin:12px 0 6px; } h3.cat:first-child { margin-top:0; }
+  #photos { list-style:none; padding:0; margin:10px 0 0; display:grid; gap:10px; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); }
+  #photos img { width:100%; height:190px; object-fit:contain; background:#000; border-radius:8px; cursor:zoom-in; display:block; margin-bottom:8px; }
+  dialog { border:0; padding:0; max-width:100vw; max-height:100vh; width:100vw; height:100vh; background:#000; overflow:auto; }
+  dialog img { display:block; width:250%; max-width:none; cursor:zoom-out; }
+  .fonct { margin-top:24px; padding:14px 16px; border:1px solid var(--bd); border-radius:12px; background:var(--card); font-size:.88rem; }
+  .fonct h2 { font-size:1rem; margin:0 0 4px; }
+  .fonct h3 { font-size:.75rem; text-transform:uppercase; letter-spacing:.05em; color:var(--mut); margin:12px 0 4px; }
+  .fonct ul { margin:0; padding-left:18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🔌 Composants électroniques</h1>
+  <p class="liens"><a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bcomposants%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20composants%0A%0A**Ma%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A**%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+    <a href="index.html" download="composants.html" title="Connexion requise pour ouvrir les sites">⬇️ Télécharger la page</a></p>
+
+  <div class="card">
+    <input type="search" id="q" aria-label="Référence ou marquage du composant" placeholder="Référence ou marquage (ex. NE555, 1AM)" autocomplete="off" autocapitalize="characters">
+    <p class="aide">Les sites entourés en vert s’ouvrent directement sur la recherche. Pour les autres, la référence est copiée : il reste à la coller.</p>
+  </div>
+
+  <h2>📷 Photos des composants</h2>
+  <div class="card">
+    <div class="rang" style="margin-top:0">
+      <label class="bouton">📷 Prendre une photo<input type="file" id="cam" accept="image/*" capture="environment" hidden></label>
+      <label class="bouton">🖼️ Choisir une image<input type="file" id="gal" accept="image/*" multiple hidden></label>
+    </div>
+    <p class="aide" id="msg" role="status">Touche une photo pour l’agrandir. « Partager » permet de l’envoyer vers Google Lens ou un forum de dépannage.</p>
+    <ul id="photos"></ul>
+  </div>
+
+  <h2>🔎 Sites</h2>
+  <div class="card" id="sites"></div>
+
+  <div class="fonct" id="fonctionnement">
+    <h2>Fonctionnement et sources</h2>
+    <h3>Fonctionnement</h3><ul><li><b>Recherche</b> : la page construit un lien vers le site choisi ; la référence n’est envoyée qu’à ce site.</li><li><b>Photos</b> : réduites à 2000 px au plus et gardées dans ce navigateur ; elles n’en sortent que si tu les partages.</li></ul>
+    <h3>Sources de données</h3><ul><li><b>Aucune donnée externe</b> chargée par la page, aucune bibliothèque : ce sont des liens.</li></ul>
+    <h3>Limites</h3><ul><li>Pas de reconnaissance automatique du composant sur la photo.</li><li>Un même code CMS peut désigner plusieurs composants : vérifier le boîtier et la fiche technique.</li><li>Les sites peuvent changer d’adresse ou limiter l’accès. Effacer les données du navigateur efface les photos.</li></ul>
+  </div>
+<p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+</main>
+<dialog id="zoom"><img alt="Photo agrandie"></dialog>
+<script>
+const $ = id => document.getElementById(id);
+// [nom, adresse ; {q} = référence recherchée]
+const SITES = {
+  'Références, stocks et prix (toutes marques)': [
+    ['Octopart','https://octopart.com/search?q={q}'], ['Findchips','https://www.findchips.com/search/{q}'],
+    ['Mouser','https://www.mouser.fr/c/?q={q}'], ['DigiKey','https://www.digikey.fr/fr/products/result?keywords={q}'],
+    ['Farnell','https://fr.farnell.com/search?st={q}'], ['RS','https://fr.rs-online.com/web/c/?searchTerm={q}'],
+    ['TME','https://www.tme.eu/fr/katalog/?search={q}'], ['LCSC','https://www.lcsc.com/search?q={q}'],
+    ['Conrad','https://www.conrad.fr/fr/search.html?search={q}'], ['Reichelt','https://www.reichelt.com/fr/fr/']],
+  'Fiches techniques': [
+    ['Alldatasheet','https://www.alldatasheet.com/view.jsp?Searchword={q}'], ['Datasheet Archive','https://www.datasheetarchive.com/?q={q}'],
+    ['Datasheet (Google)','https://www.google.com/search?q={q}+datasheet']],
+  'Codes CMS (petits marquages)': [
+    ['s-manuals','https://www.s-manuals.com/smd'], ['Göttingen / ECA','https://www.uni-goettingen.de/en/smd+stamp+codes/582708.html'],
+    ['SMD Codebook (PDF)','https://www.sos.sk/pdf/SMD_Catalog.pdf']],
+  'Équivalences': [
+    ['Z2Data','https://www.z2data.com/fr/landing/lpb/cross-reference/'], ['Équivalent (Google)','https://www.google.com/search?q={q}+equivalent+cross+reference']],
+  'Schémas et notices': [
+    ['Elektrotanya','https://elektrotanya.com/'], ['ManualsLib','https://www.manualslib.com/'],
+    ['iFixit','https://www.ifixit.com/Search?query={q}'], ['FCC ID','https://fccid.io/']],
+  'Pièces détachées': [
+    ['Spareka','https://www.spareka.fr/'], ['eBay','https://www.ebay.fr/sch/i.html?_nkw={q}'],
+    ['AliExpress','https://www.aliexpress.com/wholesale?SearchText={q}']],
+  'Entraide': [
+    ['Futura Électronique','https://forums.futura-sciences.com/electronique/'], ['Futura Dépannage','https://forums.futura-sciences.com/depannage/'],
+    ['Repair Café','https://www.repaircafe.org/fr/']]
+};
+
+function afficher() {
+  const q = $('q').value.trim();
+  $('sites').textContent = '';
+  for (const [titre, liste] of Object.entries(SITES)) {
+    const h = document.createElement('h3'); h.className = 'cat'; h.textContent = titre;
+    const div = document.createElement('div'); div.className = 'puces';
+    for (const [nom, url] of liste) {
+      const a = document.createElement('a'), direct = url.includes('{q}');
+      a.textContent = nom; a.target = '_blank'; a.rel = 'noopener';
+      // sans référence : accueil du site
+      a.href = !direct ? url : q ? url.replace('{q}', encodeURIComponent(q)) : new URL(url).origin + '/';
+      if (direct) a.className = 'direct';
+      else a.onclick = () => { if (q && navigator.clipboard) navigator.clipboard.writeText(q).catch(() => {}); };
+      div.append(a);
+    }
+    $('sites').append(h, div);
+  }
+}
+$('q').oninput = afficher;
+afficher();
+
+// ---------------------------------------------------------------- Photos (IndexedDB, sinon mémoire)
+let base = null, memoire = [], urls = [];
+const demande = r => new Promise((ok, ko) => { r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+const magasin = mode => base.transaction('photos', mode).objectStore('photos');
+async function ouvrir() {
+  try {
+    const r = indexedDB.open('composants', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' });
+    base = await demande(r);
+  } catch (e) { base = null; $('msg').textContent = 'Stockage indisponible : les photos seront perdues à la fermeture.'; }
+}
+const lire = async () => base ? demande(magasin('readonly').getAll()) : memoire;
+async function ecrire(p) {
+  if (base) await demande(magasin('readwrite').put(p));
+  else if (!memoire.includes(p)) memoire.push(p);
+}
+async function effacer(id) {
+  if (base) await demande(magasin('readwrite').delete(id));
+  else memoire = memoire.filter(p => p.id !== id);
+}
+async function reduire(fichier) {
+  const img = await createImageBitmap(fichier, { imageOrientation: 'from-image' });
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return new Promise((ok, ko) => c.toBlob(b => b ? ok(b) : ko(new Error('image')), 'image/jpeg', .9));
+}
+async function montrer() {
+  const liste = (await lire()).slice().sort((a, b) => b.id - a.id);
+  urls.forEach(URL.revokeObjectURL); urls = [];
+  $('photos').textContent = '';
+  for (const p of liste) {
+    const li = document.createElement('li'); li.className = 'card';
+    const img = document.createElement('img'), url = URL.createObjectURL(p.image); urls.push(url);
+    img.src = url; img.alt = p.ref || 'Composant';
+    img.onclick = () => { $('zoom').querySelector('img').src = url; $('zoom').showModal(); };
+    const ref = document.createElement('input'); ref.type = 'text'; ref.value = p.ref; ref.placeholder = 'Référence lue, appareil…'; ref.setAttribute('aria-label', 'Note de la photo');
+    ref.oninput = () => { p.ref = ref.value; img.alt = p.ref || 'Composant'; ecrire(p).catch(() => {}); };
+    const rang = document.createElement('div'); rang.className = 'rang';
+    const bouton = (texte, f) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = texte; b.onclick = f; rang.append(b); };
+    const nom = `composant-${p.id}.jpg`;
+    bouton('🔎 Chercher', () => { $('q').value = p.ref; afficher(); $('sites').scrollIntoView({ behavior: 'smooth' }); });
+    const fichier = new File([p.image], nom, { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [fichier] })) bouton('📤 Partager', () => navigator.share({ files: [fichier] }).catch(() => {}));
+    bouton('💾', () => { const a = document.createElement('a'); a.href = url; a.download = nom; a.click(); });
+    rang.lastChild.setAttribute('aria-label', 'Enregistrer la photo');
+    bouton('🗑️', async () => { if (confirm('Supprimer cette photo ?')) { await effacer(p.id); montrer(); } });
+    rang.lastChild.setAttribute('aria-label', 'Supprimer la photo');
+    li.append(img, ref, rang); $('photos').append(li);
+  }
+}
+async function ajouter(e) {
+  let n = 0;
+  for (const f of e.target.files) {
+    try { await ecrire({ id: Date.now() + n++, ref: '', image: await reduire(f) }); }
+    catch (err) { $('msg').textContent = 'Photo non enregistrée (format illisible ou stockage plein).'; }
+  }
+  e.target.value = ''; montrer();
+}
+$('cam').onchange = ajouter; $('gal').onchange = ajouter;
+$('zoom').onclick = () => $('zoom').close();
+ouvrir().then(montrer);
+</script>
+</body>
+</html>
