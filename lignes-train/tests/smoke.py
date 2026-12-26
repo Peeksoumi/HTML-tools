@@ -35,6 +35,13 @@ with sync_playwright() as p:
     assert g.locator("#fond image").count() > 0
     g.click("#carte")
     assert g.locator("#fond image").count() == 0
+    g.fill("#de", "Nantes")
+    g.fill("#vers", "Nantes")
+    assert "identiques" in g.inner_text("#count") and g.locator("#list .li").count() == 0
+    g.click("#chips button:has-text('TER')")
+    g.click("#raz")
+    assert g.input_value("#de") == g.input_value("#vers") == ""
+    assert g.inner_text("#count") == total
     assert not erreurs, erreurs
     b.close()
 print("OK", total)
