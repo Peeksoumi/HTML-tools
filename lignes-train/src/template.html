@@ -31,7 +31,7 @@ svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);
 <div class="f">
 <label>Trier<select id="sort"><option value="m">Durée croissante</option><option value="-m">Durée décroissante</option><option value="n">Nom</option></select></label>
 <label>Durée max : <b id="mx"></b><input type="range" id="max" min="30" max="900" step="15" value="900"></label>
-</div></div>
+</div><div class="zoom"><button id="raz">↺ Réinitialiser les filtres</button></div></div>
 <div class="box"><div class="zoom"><button id="zp" aria-label="Zoomer">+</button><button id="zm" aria-label="Dézoomer">−</button><button id="zr">Vue entière</button><button id="carte" aria-pressed="false">🗺️ Carte</button></div><svg id="map" viewBox="0 0 620 685" role="img" aria-label="Schéma des lignes"><g id="fond"></g><g id="traits"></g></svg><div class="m" id="credit" hidden>Fond : Plan IGN © IGN – Géoplateforme (connexion requise).</div><div id="pick" aria-live="polite"></div><div class="m">Les traits relient les gares en ligne droite. Touchez une ligne, ou une gare (1ʳᵉ = départ, 2ᵉ = arrivée). Zoom : boutons, pincement ou molette ; glisser pour déplacer.</div></div>
 <div class="box"><b id="count" aria-live="polite"></b><div id="list"></div><div class="zoom"><button id="plus">Afficher plus</button></div></div>
 <div class="box fonct" id="fonctionnement">
@@ -75,7 +75,7 @@ for(const[k,[n,c]]of Object.entries(T)){const b=document.createElement("button")
 // Trajets directs de A vers B, regroupés par type.
 function directs(A,B){const r=new Map();
  for(const x of S){if(!on.has(x.t))continue;const i=x.s.findIndex(g=>A.has(g));if(i<0)continue;
-  let k=-1;for(let p=i+1;p<x.s.length;p++)if(B.has(x.s[p])){k=p;break}if(k<0)continue;
+  let k=-1;for(let p=i+1;p<x.s.length;p++)if(B.has(x.s[p])&&x.s[p]!=x.s[i]){k=p;break}if(k<0)continue;
   const m=x.a[k]-x.d[i],cle=[x.t,x.s[i],x.s[k]].join(),o=r.get(cle);
   if(!o)r.set(cle,{t:x.t,s:x.s.slice(i,k+1),m,max:m});else{if(m<o.m){o.m=m;o.s=x.s.slice(i,k+1)}o.max=Math.max(o.max,m)}}
  return[...r.values()]}
@@ -88,14 +88,15 @@ let shown=[],sel=null,limite=60,trajet=false,vb={x:0,y:0,w:620,h:685};
 const badge=l=>`<span class="tag" style="--k:${T[l.t][1]}">${T[l.t][0]}</span>`;
 function draw(){
  const A=gares($("de").value),B=gares($("vers").value),mx=+$("max").value,s=$("sort").value;
+ const meme=!!(A&&B&&A.size&&A.size==B.size&&[...A].every(g=>B.has(g)));
  trajet=!!(A&&B);
  $("mx").textContent=mx>=900?"illimitée":dur(mx);
- let R=trajet?directs(A,B):L.filter(l=>on.has(l.t)&&(!(A||B)||[...(A||B)].some(g=>l.g.has(g))));
+ let R=meme?[]:trajet?directs(A,B):L.filter(l=>on.has(l.t)&&(!(A||B)||[...(A||B)].some(g=>l.g.has(g))));
  R=R.filter(l=>mx>=900||l.m<=mx).sort((a,b)=>s=="n"?titre(a).localeCompare(titre(b),"fr"):s=="m"?a.m-b.m:b.m-a.m);
  if(sel&&!R.some(l=>l==sel))sel=null;
  shown=R;
  const n=R.length,p=n>1?"s":"";
- $("count").textContent=trajet?(n?n+" trajet"+p+" direct"+p:"Aucun train direct dans les données"):n+" ligne"+p;
+ $("count").textContent=meme?"Départ et arrivée identiques : choisissez deux gares différentes":trajet?(n?n+" trajet"+p+" direct"+p:"Aucun train direct dans les données"):n+" ligne"+p;
  $("list").replaceChildren(...R.slice(0,limite).map(l=>{const d=document.createElement("div");d.className="li"+(l==sel?" on":"");
   const fin=trajet?nom(l.s[0])+" → "+nom(l.s.at(-1)):titre(l);
   d.innerHTML=`<div><b>${fin}</b></div><div class="d">${dur(l.m)}${trajet&&l.max>l.m?" à "+dur(l.max):""}</div><div style="grid-column:1/-1">${badge(l)}<span class="m">${l.s.length>2?(l.s.length-2)+" arrêt(s)"+(l==sel?" : "+l.s.slice(1,-1).map(nom).join(", "):""):"sans arrêt"}</span></div>`;
@@ -143,7 +144,8 @@ function tap(e){
  const p=toSvg(e),px=1/$("map").getScreenCTM().a;
  $("pick").replaceChildren();
  const c=[...$("map").querySelectorAll("circle")].map(c=>[c,Math.hypot(p.x-c.getAttribute("cx"),p.y-c.getAttribute("cy"))]).sort((a,b)=>a[1]-b[1])[0];
- if(c&&c[1]<9*px){const champ=$("de").value&&!$("vers").value?$("vers"):$("de");if(champ==$("de"))$("vers").value="";champ.value=c[0].textContent;refaire();return}
+ if(c&&c[1]<9*px){const champ=$("de").value&&!$("vers").value?$("vers"):$("de");
+  if(champ==$("vers")&&c[0].textContent==$("de").value)return;if(champ==$("de"))$("vers").value="";champ.value=c[0].textContent;refaire();return}
  const near=shown.filter(l=>pts(l).some((q,i,a)=>i&&dist(p,a[i-1],q)<8*px)).sort((a,b)=>a.m-b.m).slice(0,12);
  sel=near[0]||null;draw();
  $("pick").replaceChildren(...near.map(l=>{const b=document.createElement("button");b.textContent=`${titre(l)} · ${T[l.t][0]} · ${dur(l.m)}`;b.setAttribute("aria-pressed",l==sel);
@@ -167,5 +169,8 @@ $("zp").onclick=()=>{if(sel){const p=pts(sel);zoom(.6,(p[0][0]+p.at(-1)[0])/2,(p
 $("zm").onclick=()=>zoom(1/.6);
 $("zr").onclick=()=>{vb={x:0,y:0,w:620,h:685};refaire()};
 $("plus").onclick=()=>{limite+=200;draw()};
+$("raz").onclick=()=>{$("de").value=$("vers").value="";$("sort").value="m";$("max").value=900;
+ for(const k of Object.keys(T))on.add(k);for(const b of $("chips").children)b.setAttribute("aria-pressed",true);
+ vb={x:0,y:0,w:620,h:685};refaire()};
 ["de","vers","sort","max"].forEach(i=>$(i).addEventListener("input",refaire));draw();
 </script></body></html>
