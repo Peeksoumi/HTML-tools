@@ -13,11 +13,13 @@ main{max-width:900px;margin:auto;padding:14px}h1{font-size:1.4rem;margin:4px 0}.
 .chips button[aria-pressed=false]{background:transparent;color:var(--t)}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}label{font-size:.78rem;color:var(--m)}
 select,input,.r{width:100%;padding:7px;border-radius:8px;border:1px solid var(--l);background:var(--c);color:var(--t);font:inherit}input[type=range]{padding:0}
-svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);font-size:18px;paint-order:stroke;stroke:var(--c);stroke-width:3px}svg circle{fill:var(--c);stroke:var(--m);cursor:pointer}
+svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);paint-order:stroke;stroke:var(--c)}svg circle{fill:var(--c);stroke:var(--m);cursor:pointer}
 .li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--l);cursor:pointer}.li.on{background:#2b7bd622}
 .tag{display:inline-block;background:var(--k);color:#fff;border-radius:5px;padding:0 6px;font-size:.72rem;margin-right:4px}.d{font-weight:700;text-align:right;white-space:nowrap}
 .top{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.top a{font-size:.85rem;color:var(--t);text-decoration:none;border:1px solid var(--l);background:var(--c);border-radius:8px;padding:5px 10px}
 .fonct h2{font-size:1.05rem;margin-top:0}.fonct h3{font-size:.95rem;margin-bottom:4px}
+.zoom{display:flex;gap:6px;justify-content:flex-end}.zoom button,#pick button{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:8px;padding:4px 12px;cursor:pointer}
+#map{touch-action:pan-y;cursor:grab;user-select:none}#map.z{touch-action:none}#map polyline{stroke-linecap:round;stroke-linejoin:round;cursor:pointer}#pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 </style></head><body><main>
 <div class="top"><a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Blignes-train%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20lignes-train%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a><a href="index.html" download="lignes-train.html">⬇️ Télécharger la page</a></div>
 <h1>🚆 Lignes de train en France</h1>
@@ -31,14 +33,15 @@ svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);
 <label>Recherche<input id="q" placeholder="ex. Nantes Lyon"></label>
 <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="only" style="width:auto">Durées avec source seulement</label>
 </div></div>
-<div class="box"><svg id="map" viewBox="0 0 620 685" role="img" aria-label="Schéma des lignes"></svg><div class="m">Schéma : les traits relient les villes en ligne droite, pas le tracé réel des voies. Touchez une ville ou une ligne de la liste.</div></div>
+<div class="box"><div class="zoom"><button id="zp" aria-label="Zoomer">+</button><button id="zm" aria-label="Dézoomer">−</button><button id="zr">Vue entière</button></div><svg id="map" viewBox="0 0 620 685" role="img" aria-label="Schéma des lignes"></svg><div id="pick" aria-live="polite"></div><div class="m">Schéma : les traits relient les villes en ligne droite, pas le tracé réel des voies. Touchez une ligne ou une ville. Zoom : boutons, pincement à deux doigts ou molette ; glisser pour déplacer.</div></div>
 <div class="box"><b id="count"></b><div id="list"></div></div>
 <div class="box fonct" id="fonctionnement">
 <h2>Fonctionnement et sources</h2>
 <h3>Fonctionnement</h3><ul>
 <li><b>Liste</b> : liaisons et durées saisies dans la page ; filtres et tri faits dans le navigateur, rien n'est envoyé.</li>
 <li><b>Durées</b> : « ✔ source » = reprise de la page liée ; « ≈ » = ordre de grandeur estimé par une IA (Claude), non vérifié.</li>
-<li><b>Schéma</b> : villes placées selon leurs coordonnées, reliées en ligne droite.</li>
+<li><b>Schéma</b> : villes placées selon leurs coordonnées, reliées en ligne droite ; un toucher liste les liaisons qui passent à cet endroit.</li>
+<li><b>Arrêts intermédiaires</b> : depuis Les Aubrais, durée calculée entre l'heure de départ et l'heure d'arrivée publiées (un horaire type, variable selon les jours).</li>
 <li><b>Lien « horaires »</b> : ouvre une recherche Google avec les deux villes.</li></ul>
 <h3>Sources de données</h3><ul>
 <li><b><a href="https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/" target="_blank" rel="noopener">SNCF Open Data</a></b> : meilleurs temps de parcours (valeurs de 2019).</li>
@@ -46,6 +49,9 @@ svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);
 <li><b><a href="https://en.wikipedia.org/wiki/Intercit%C3%A9s" target="_blank" rel="noopener">Wikipédia, Intercités</a></b> : dessertes seulement, pas les durées.</li>
 <li><b><a href="https://milesopedia.com/guides/se-deplacer-en-france/" target="_blank" rel="noopener">Milesopedia</a></b> : Paris-Marseille.</li>
 <li><b><a href="https://www.sncf-connect.com/train/horaires/nantes/clisson" target="_blank" rel="noopener">SNCF Connect</a></b> et <b><a href="https://fr.wikipedia.org/wiki/Tram-train_de_Nantes_%C3%A0_Clisson" target="_blank" rel="noopener">Wikipédia</a></b> : Nantes-Clisson.</li>
+<li><b><a href="https://orleans-actualite.fr/trains-nuit-aubrais-sud-ouest/" target="_blank" rel="noopener">Orléans Actualité</a></b> : trains de nuit depuis Les Aubrais.</li>
+<li><b><a href="https://www.sncf-connect.com/train/horaires/paris/toulouse" target="_blank" rel="noopener">SNCF Connect</a></b> : Intercités de jour Paris-Toulouse.</li>
+<li><b><a href="https://en.wikipedia.org/wiki/Intercit%C3%A9s_de_nuit" target="_blank" rel="noopener">Wikipédia, Intercités de nuit</a></b> : arrêts.</li>
 <li><b>Pour vérifier</b> : <a href="https://www.data.gouv.fr/datasets/horaires-sncf" target="_blank" rel="noopener">horaires SNCF (GTFS)</a> et <a href="https://www.sncf-voyageurs.com/fr/voyagez-avec-nous/en-france/intercites/adaptation-du-plan-de-transport-des-lignes-intercites/" target="_blank" rel="noopener">adaptations Intercités</a>.</li></ul>
 <h3>Limites</h3><ul>
 <li>La plupart des durées sont des estimations ; ce n'est pas un horaire.</li>
@@ -55,7 +61,7 @@ svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
 <script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
 </main><script>
-const G={"Paris":[48.86,2.35],"Lyon":[45.76,4.86],"Marseille":[43.3,5.38],"Lille":[50.64,3.07],"Bordeaux":[44.83,-0.56],"Nantes":[47.22,-1.54],"Rennes":[48.1,-1.67],"Strasbourg":[48.58,7.74],"Toulouse":[43.61,1.45],"Montpellier":[43.6,3.88],"Nice":[43.7,7.26],"Toulon":[43.13,5.93],"Avignon":[43.92,4.79],"Nîmes":[43.83,4.37],"Perpignan":[42.7,2.88],"Barcelone":[41.38,2.14],"Grenoble":[45.19,5.71],"Chambéry":[45.57,5.92],"Annecy":[45.9,6.12],"Turin":[45.07,7.68],"Milan":[45.49,9.2],"Genève":[46.21,6.14],"Lausanne":[46.52,6.63],"Zurich":[47.38,8.54],"Dijon":[47.32,5.03],"Besançon":[47.25,6.02],"Mulhouse":[47.74,7.34],"Metz":[49.11,6.18],"Nancy":[48.69,6.17],"Reims":[49.26,4.02],"Luxembourg":[49.6,6.13],"Francfort":[50.11,8.66],"Bruxelles":[50.84,4.34],"Londres":[51.53,-0.12],"Amsterdam":[52.38,4.9],"Le Mans":[48.0,0.19],"Angers":[47.46,-0.56],"Tours":[47.39,0.69],"Poitiers":[46.58,0.33],"La Rochelle":[46.15,-1.15],"Brest":[48.39,-4.48],"Quimper":[47.99,-4.09],"Saint-Malo":[48.65,-2.0],"Saint-Nazaire":[47.29,-2.21],"Vannes":[47.66,-2.76],"Hendaye":[43.35,-1.78],"Bayonne":[43.5,-1.47],"Pau":[43.29,-0.37],"Tarbes":[43.24,0.07],"Limoges":[45.84,1.27],"Brive":[45.16,1.53],"Clermont-Ferrand":[45.78,3.1],"Nevers":[46.99,3.16],"Béziers":[43.34,3.22],"Briançon":[44.9,6.64],"Latour-de-Carol":[42.46,1.89],"Cerbère":[42.44,3.17],"Rodez":[44.35,2.58],"Aurillac":[44.93,2.44],"Clisson":[47.09,-1.28],"Cholet":[47.06,-0.88],"Saint-Gilles-Croix-de-Vie":[46.7,-1.94],"Amiens":[49.89,2.31],"Rouen":[49.45,1.09],"Le Havre":[49.49,0.12],"Caen":[49.18,-0.35],"Cherbourg":[49.63,-1.62],"Orléans":[47.91,1.9],"Saint-Étienne":[45.44,4.4],"Valence":[44.99,4.98],"Modane":[45.19,6.66]},L=[
+const G={"Paris":[48.86,2.35],"Lyon":[45.76,4.86],"Marseille":[43.3,5.38],"Lille":[50.64,3.07],"Bordeaux":[44.83,-0.56],"Nantes":[47.22,-1.54],"Rennes":[48.1,-1.67],"Strasbourg":[48.58,7.74],"Toulouse":[43.61,1.45],"Montpellier":[43.6,3.88],"Nice":[43.7,7.26],"Toulon":[43.13,5.93],"Avignon":[43.92,4.79],"Nîmes":[43.83,4.37],"Perpignan":[42.7,2.88],"Barcelone":[41.38,2.14],"Grenoble":[45.19,5.71],"Chambéry":[45.57,5.92],"Annecy":[45.9,6.12],"Turin":[45.07,7.68],"Milan":[45.49,9.2],"Genève":[46.21,6.14],"Lausanne":[46.52,6.63],"Zurich":[47.38,8.54],"Dijon":[47.32,5.03],"Besançon":[47.25,6.02],"Mulhouse":[47.74,7.34],"Metz":[49.11,6.18],"Nancy":[48.69,6.17],"Reims":[49.26,4.02],"Luxembourg":[49.6,6.13],"Francfort":[50.11,8.66],"Bruxelles":[50.84,4.34],"Londres":[51.53,-0.12],"Amsterdam":[52.38,4.9],"Le Mans":[48.0,0.19],"Angers":[47.46,-0.56],"Tours":[47.39,0.69],"Poitiers":[46.58,0.33],"La Rochelle":[46.15,-1.15],"Brest":[48.39,-4.48],"Quimper":[47.99,-4.09],"Saint-Malo":[48.65,-2.0],"Saint-Nazaire":[47.29,-2.21],"Vannes":[47.66,-2.76],"Hendaye":[43.35,-1.78],"Bayonne":[43.5,-1.47],"Pau":[43.29,-0.37],"Tarbes":[43.24,0.07],"Limoges":[45.84,1.27],"Brive":[45.16,1.53],"Clermont-Ferrand":[45.78,3.1],"Nevers":[46.99,3.16],"Béziers":[43.34,3.22],"Briançon":[44.9,6.64],"Latour-de-Carol":[42.46,1.89],"Cerbère":[42.44,3.17],"Rodez":[44.35,2.58],"Aurillac":[44.93,2.44],"Clisson":[47.09,-1.28],"Cholet":[47.06,-0.88],"Saint-Gilles-Croix-de-Vie":[46.7,-1.94],"Amiens":[49.89,2.31],"Rouen":[49.45,1.09],"Le Havre":[49.49,0.12],"Caen":[49.18,-0.35],"Cherbourg":[49.63,-1.62],"Orléans":[47.91,1.9],"Saint-Étienne":[45.44,4.4],"Valence":[44.99,4.98],"Modane":[45.19,6.66],"Les Aubrais":[47.93,1.91],"Souillac":[44.89,1.48],"Gourdon":[44.74,1.38],"Cahors":[44.45,1.44],"Caussade":[44.16,1.54],"Montauban":[44.01,1.34],"Pamiers":[43.11,1.61],"Foix":[42.97,1.61],"Ax-les-Thermes":[42.72,1.84]},L=[
 {"t":["inoui","ouigo"],"a":"Paris","b":"Lyon","m":113,"v":[],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
 {"t":["inoui","ouigo"],"a":"Paris","b":"Marseille","m":183,"v":["Lyon","Avignon"],"r":"","s":"https://milesopedia.com/guides/se-deplacer-en-france/"},
 {"t":["inoui","ouigo"],"a":"Paris","b":"Lille","m":57,"v":[],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
@@ -112,7 +118,7 @@ const G={"Paris":[48.86,2.35],"Lyon":[45.76,4.86],"Marseille":[43.3,5.38],"Lille
 {"t":["inter"],"a":"Paris","b":"Milan","m":420,"v":["Lyon","Chambéry","Modane","Turin"],"r":"TGV INOUI","s":null},
 {"t":["ic"],"a":"Paris","b":"Clermont-Ferrand","m":210,"v":["Nevers"],"r":"","s":null},
 {"t":["ic"],"a":"Paris","b":"Limoges","m":200,"v":["Orléans"],"r":"","s":null},
-{"t":["ic"],"a":"Paris","b":"Toulouse","m":400,"v":["Orléans","Limoges","Brive"],"r":"","s":null},
+{"t":["ic"],"a":"Paris","b":"Toulouse","m":429,"v":["Les Aubrais","Limoges","Brive","Cahors","Montauban"],"r":"","s":"https://www.sncf-connect.com/train/horaires/paris/toulouse"},
 {"t":["ic"],"a":"Bordeaux","b":"Marseille","m":360,"v":["Toulouse","Béziers","Montpellier","Nîmes"],"r":"","s":null},
 {"t":["ic"],"a":"Nantes","b":"Bordeaux","m":255,"v":["La Rochelle"],"r":"","s":null},
 {"t":["ic"],"a":"Nantes","b":"Lyon","m":405,"v":["Angers","Tours","Nevers"],"r":"","s":null},
@@ -122,9 +128,9 @@ const G={"Paris":[48.86,2.35],"Lyon":[45.76,4.86],"Marseille":[43.3,5.38],"Lille
 {"t":["ic"],"a":"Nancy","b":"Lyon","m":290,"v":["Dijon"],"r":"","s":null},
 {"t":["nuit"],"a":"Paris","b":"Nice","m":726,"v":["Marseille","Toulon"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
 {"t":["nuit"],"a":"Paris","b":"Briançon","m":687,"v":["Valence"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
-{"t":["nuit"],"a":"Paris","b":"Tarbes","m":710,"v":["Bordeaux","Bayonne","Pau"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
-{"t":["nuit"],"a":"Paris","b":"Toulouse","m":569,"v":[],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
-{"t":["nuit"],"a":"Paris","b":"Latour-de-Carol","m":716,"v":["Toulouse"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Tarbes","m":710,"v":["Les Aubrais","Bordeaux","Bayonne","Pau"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Toulouse","m":569,"v":["Les Aubrais","Souillac","Gourdon","Cahors","Caussade","Montauban"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Latour-de-Carol","m":716,"v":["Les Aubrais","Pamiers","Foix","Ax-les-Thermes"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
 {"t":["nuit"],"a":"Paris","b":"Cerbère","m":788,"v":["Toulouse","Perpignan"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
 {"t":["nuit"],"a":"Paris","b":"Rodez","m":701,"v":[],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
 {"t":["nuit"],"a":"Paris","b":"Aurillac","m":722,"v":["Brive"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
@@ -166,7 +172,12 @@ const G={"Paris":[48.86,2.35],"Lyon":[45.76,4.86],"Marseille":[43.3,5.38],"Lille
 {"t":["ter"],"a":"Bordeaux","b":"Limoges","m":160,"v":[],"r":"Nouvelle-Aquitaine","s":null},
 {"t":["ter"],"a":"Poitiers","b":"La Rochelle","m":85,"v":[],"r":"Nouvelle-Aquitaine","s":null},
 {"t":["ter"],"a":"Orléans","b":"Tours","m":75,"v":[],"r":"Centre-Val de Loire","s":null},
-{"t":["ter"],"a":"Paris","b":"Orléans","m":65,"v":[],"r":"Centre-Val de Loire","s":null}
+{"t":["ter"],"a":"Paris","b":"Orléans","m":65,"v":[],"r":"Centre-Val de Loire","s":null},
+{"t":["nuit"],"a":"Les Aubrais","b":"Toulouse","m":437,"v":["Souillac","Gourdon","Cahors","Caussade","Montauban"],"r":"","s":"https://orleans-actualite.fr/trains-nuit-aubrais-sud-ouest/"},
+{"t":["nuit"],"a":"Les Aubrais","b":"Tarbes","m":648,"v":["Bayonne","Pau"],"r":"","s":"https://orleans-actualite.fr/trains-nuit-aubrais-sud-ouest/"},
+{"t":["nuit"],"a":"Les Aubrais","b":"Bayonne","m":518,"v":[],"r":"","s":"https://orleans-actualite.fr/trains-nuit-aubrais-sud-ouest/"},
+{"t":["nuit"],"a":"Les Aubrais","b":"Latour-de-Carol","m":643,"v":["Pamiers","Foix","Ax-les-Thermes"],"r":"","s":null},
+{"t":["ic"],"a":"Les Aubrais","b":"Toulouse","m":370,"v":["Limoges","Brive","Cahors","Montauban"],"r":"","s":"https://www.sncf-connect.com/train/horaires/paris/toulouse"}
 ];
 const T={inoui:["TGV INOUI","#9b1f5a"],ouigo:["OUIGO","#d6007a"],ic:["Intercités","#b07d00"],nuit:["Nuit","#4b3fa8"],ter:["TER","#14837a"],inter:["International","#2766c4"]};
 const $=id=>document.getElementById(id),on=new Set(Object.keys(T));let sel=null;
@@ -188,14 +199,54 @@ function draw(){
  $("list").replaceChildren(...R.map(l=>{const d=document.createElement("div");d.className="li"+(l==sel?" on":"");
   const g="https://www.google.com/search?q="+encodeURIComponent("horaires train "+l.a+" "+l.b);
   d.innerHTML=`<div><b>${l.a} ↔ ${l.b}</b></div><div class="d">${l.s?"":"≈ "}${dur(l.m)}</div><div>${l.t.filter(t=>t!="inter").map(t=>`<span class="tag" style="--k:${T[t][1]}">${T[t][0]}</span>`).join("")}${l.t[0]=="inter"?`<span class="tag" style="--k:${T.inter[1]}">${l.r}</span>`:""}<span class="m">${l.t[0]=="ter"?l.r:""}${l.v.length?" · via "+l.v.join(", "):""}</span></div><div class="d m">${l.s?`<a href="${l.s}" target="_blank" rel="noopener">✔ source</a> · `:""}<a href="${g}" target="_blank" rel="noopener">horaires</a></div>`;
-  d.onclick=e=>{if(e.target.tagName=="A")return;sel=sel==l?null:l;draw();if(sel)$("map").scrollIntoView({behavior:"smooth",block:"nearest"})};return d}));
+  d.onclick=e=>{if(e.target.tagName=="A")return;sel=sel==l?null:l;$("pick").replaceChildren();draw();if(sel)$("map").scrollIntoView({behavior:"smooth",block:"nearest"})};return d}));
+ shown=R;drawMap();
+}
+let shown=[],vb={x:0,y:0,w:620,h:685};
+const pts=l=>[l.a,...l.v,l.b].map(xy);
+function drawMap(){
+ const R=shown,c=$("city").value,k=vb.w/620;
  const col=l=>T[l.t.find(t=>on.has(t))][1];
- const line=(l,w,o)=>`<polyline points="${[l.a,...l.v,l.b].map(x=>xy(x).join(",")).join(" ")}" fill="none" stroke="${col(l)}" stroke-width="${w}" opacity="${o}"/>`;
+ const line=(l,w,o)=>`<polyline points="${pts(l).join(" ")}" fill="none" stroke="${col(l)}" stroke-width="${w*k}" opacity="${o}"/>`;
  const act=sel?[sel]:R,ends=new Set(act.flatMap(l=>sel?[l.a,l.b,...l.v]:[l.a,l.b]));
  const big=["Paris","Lyon","Marseille","Lille","Bordeaux","Nantes","Toulouse","Strasbourg","Rennes","Nice"];
- const few=ends.size<=14;
- $("map").innerHTML=R.map(l=>line(l,sel?1:2,sel?.15:.6)).join("")+(sel?line(sel,5,1):"")+[...ends].map(n=>{const[x,y]=xy(n);return`<circle cx="${x}" cy="${y}" r="4" data-c="${n}"><title>${n}</title></circle>`+(few||big.includes(n)||n==c?`<text x="${x+6}" y="${y+4}">${n}</text>`:"")}).join("");
+ const few=ends.size<=14||k<.55;
+ $("map").setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);$("map").classList.toggle("z",k<.99);
+ $("map").innerHTML=R.map(l=>line(l,sel?1.5:2,sel?.15:.6)).join("")+(sel?line(sel,5,1):"")+[...ends].map(n=>{const[x,y]=xy(n);return`<circle cx="${x}" cy="${y}" r="${4*k}" stroke-width="${k}"><title>${n}</title></circle>`+(few||big.includes(n)||n==c?`<text x="${x+6*k}" y="${y+4*k}" font-size="${18*k}" stroke-width="${3*k}">${n}</text>`:"")}).join("");
 }
-$("map").onclick=e=>{const n=e.target.dataset.c;if(n){$("city").value=$("city").value==n?"":n;sel=null;draw()}};
-["city","reg","sort","max","q","only"].forEach(i=>$(i).addEventListener("input",draw));draw();
+// Zoom autour d'un point du schéma (f < 1 : on se rapproche).
+function zoom(f,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2){
+ const w=Math.min(620,Math.max(62,vb.w*f));f=w/vb.w;
+ vb={x:cx-(cx-vb.x)*f,y:cy-(cy-vb.y)*f,w,h:w*685/620};clamp();drawMap();
+}
+function clamp(){vb.x=Math.min(620-vb.w,Math.max(0,vb.x));vb.y=Math.min(685-vb.h,Math.max(0,vb.y))}
+const toSvg=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform($("map").getScreenCTM().inverse());
+function dist(p,[ax,ay],[bx,by]){const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.y-ay)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p.x-ax-t*dx,p.y-ay-t*dy)}
+function select(l){sel=l;draw()}
+function tap(e){
+ const p=toSvg(e),px=1/$("map").getScreenCTM().a; // unités du schéma par pixel d'écran
+ $("pick").replaceChildren();
+ const city=[...new Set(shown.flatMap(l=>[l.a,l.b,...l.v]))].map(n=>[n,Math.hypot(p.x-xy(n)[0],p.y-xy(n)[1])]).sort((a,b)=>a[1]-b[1])[0];
+ if(city&&city[1]<12*px){$("city").value=$("city").value==city[0]?"":city[0];sel=null;draw();return}
+ const near=shown.filter(l=>pts(l).some((q,i,a)=>i&&dist(p,a[i-1],q)<9*px)).sort((a,b)=>a.m-b.m);
+ select(near[0]||null);
+ if(near.length)$("pick").replaceChildren(...near.map(l=>{const b=document.createElement("button");b.textContent=`${l.a} ↔ ${l.b} · ${T[l.t.find(t=>on.has(t))][0]} · ${l.s?"":"≈ "}${dur(l.m)}`;b.setAttribute("aria-pressed",l==sel);
+  b.onclick=()=>{select(l);[...$("pick").children].forEach(x=>x.setAttribute("aria-pressed",x==b))};return b}));
+}
+const doigts=new Map();let bouge=0;
+const map=$("map");
+map.onpointerdown=e=>{if(!doigts.size)bouge=0;doigts.set(e.pointerId,e);map.setPointerCapture(e.pointerId)};
+map.onpointermove=e=>{const avant=doigts.get(e.pointerId);if(!avant)return;
+ const m=map.getScreenCTM().a;bouge+=Math.hypot(e.clientX-avant.clientX,e.clientY-avant.clientY);
+ const autre=[...doigts.values()].find(d=>d.pointerId!=e.pointerId);doigts.set(e.pointerId,e);
+ if(autre){bouge=99;const d0=Math.hypot(avant.clientX-autre.clientX,avant.clientY-autre.clientY),d1=Math.hypot(e.clientX-autre.clientX,e.clientY-autre.clientY);
+  const c=toSvg({clientX:(e.clientX+autre.clientX)/2,clientY:(e.clientY+autre.clientY)/2});if(d1>0)zoom(d0/d1,c.x,c.y)}
+ else if(vb.w<619){vb.x-=(e.clientX-avant.clientX)/m;vb.y-=(e.clientY-avant.clientY)/m;clamp();drawMap()}};
+map.onpointerup=e=>{if(doigts.delete(e.pointerId)&&!doigts.size&&bouge<8)tap(e)};
+map.onpointercancel=e=>doigts.delete(e.pointerId);
+map.addEventListener("wheel",e=>{e.preventDefault();const c=toSvg(e);zoom(e.deltaY<0?.8:1.25,c.x,c.y)},{passive:false});
+$("zp").onclick=()=>{const l=sel&&pts(sel);l?zoom(.6,(l[0][0]+l.at(-1)[0])/2,(l[0][1]+l.at(-1)[1])/2):zoom(.6)};
+$("zm").onclick=()=>zoom(1/.6);
+$("zr").onclick=()=>{vb={x:0,y:0,w:620,h:685};sel=null;$("pick").replaceChildren();draw()};
+["city","reg","sort","max","q","only"].forEach(i=>$(i).addEventListener("input",()=>{$("pick").replaceChildren();draw()}));draw();
 </script></body></html>
