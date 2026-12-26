@@ -10,6 +10,8 @@ with sync_playwright() as p:
     g = b.new_page(viewport={"width": 390, "height": 844})
     erreurs = []
     g.on("pageerror", lambda e: erreurs.append(str(e)))
+    tuiles = []
+    g.route("https://data.geopf.fr/**", lambda r: (tuiles.append(r.request.url), r.fulfill(status=204)))
     g.goto(PAGE)
     total = g.inner_text("#count")
     g.fill("#de", "Les Aubrais")
@@ -28,6 +30,11 @@ with sync_playwright() as p:
     g.mouse.click(x, y)
     assert g.input_value("#de") or g.locator("#pick button").count()
     assert g.evaluate("document.documentElement.scrollWidth") <= 390
+    assert not tuiles, "aucune tuile tant que le fond est désactivé"
+    g.click("#carte")
+    assert g.locator("#fond image").count() > 0
+    g.click("#carte")
+    assert g.locator("#fond image").count() == 0
     assert not erreurs, erreurs
     b.close()
 print("OK", total)
