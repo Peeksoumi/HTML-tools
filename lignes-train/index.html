@@ -20,6 +20,7 @@ svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);
 .fonct h2{font-size:1.05rem;margin-top:0}.fonct h3{font-size:.95rem;margin-bottom:4px}
 .zoom{display:flex;gap:6px;justify-content:flex-end}.zoom button,#pick button{font:inherit;color:var(--t);background:var(--c);border:1px solid var(--l);border-radius:8px;padding:4px 12px;cursor:pointer}
 #map{touch-action:pan-y;cursor:grab;user-select:none}#map.z{touch-action:none}#map polyline{stroke-linecap:round;stroke-linejoin:round;cursor:pointer}#pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#carte[aria-pressed=true]{background:#2b7bd6;color:#fff;border-color:#2b7bd6}
 </style></head><body><main>
 <div class="top"><a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Blignes-train%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20lignes-train%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a><a href="index.html" download="lignes-train.html">⬇️ Télécharger la page</a></div>
 <h1>🚆 Lignes de train en France</h1>
@@ -31,7 +32,7 @@ svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);
 <label>Trier<select id="sort"><option value="m">Durée croissante</option><option value="-m">Durée décroissante</option><option value="n">Nom</option></select></label>
 <label>Durée max : <b id="mx"></b><input type="range" id="max" min="30" max="900" step="15" value="900"></label>
 </div></div>
-<div class="box"><div class="zoom"><button id="zp" aria-label="Zoomer">+</button><button id="zm" aria-label="Dézoomer">−</button><button id="zr">Vue entière</button></div><svg id="map" viewBox="0 0 620 685" role="img" aria-label="Schéma des lignes"></svg><div id="pick" aria-live="polite"></div><div class="m">Les traits relient les gares en ligne droite. Touchez une ligne, ou une gare (1ʳᵉ = départ, 2ᵉ = arrivée). Zoom : boutons, pincement ou molette ; glisser pour déplacer.</div></div>
+<div class="box"><div class="zoom"><button id="zp" aria-label="Zoomer">+</button><button id="zm" aria-label="Dézoomer">−</button><button id="zr">Vue entière</button><button id="carte" aria-pressed="false">🗺️ Carte</button></div><svg id="map" viewBox="0 0 620 685" role="img" aria-label="Schéma des lignes"><g id="fond"></g><g id="traits"></g></svg><div class="m" id="credit" hidden>Fond : Plan IGN © IGN – Géoplateforme (connexion requise).</div><div id="pick" aria-live="polite"></div><div class="m">Les traits relient les gares en ligne droite. Touchez une ligne, ou une gare (1ʳᵉ = départ, 2ᵉ = arrivée). Zoom : boutons, pincement ou molette ; glisser pour déplacer.</div></div>
 <div class="box"><b id="count" aria-live="polite"></b><div id="list"></div><div class="zoom"><button id="plus">Afficher plus</button></div></div>
 <div class="box fonct" id="fonctionnement">
 <h2>Fonctionnement et sources</h2>
@@ -39,9 +40,11 @@ svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);
 <li><b>Lignes</b> : les dessertes de même type entre les deux mêmes terminus sont regroupées ; la durée affichée est la plus courte, le tracé est celui de la desserte la plus fréquente.</li>
 <li><b>Trajet direct</b> : minutes entre le départ de la première gare et l'arrivée à la seconde, pour chaque desserte qui les relie dans cet ordre, sans correspondance.</li>
 <li><b>Horaires types</b> : médiane des circulations ayant les mêmes arrêts ; les dessertes de moins de 3 jours sont écartées.</li>
-<li>Tout se passe dans le navigateur, rien n'est envoyé.</li></ul>
+<li><b>Fond de carte</b> (désactivé par défaut) : tuiles en projection Web Mercator, comme les gares ; le choix est mémorisé sur l'appareil.</li>
+<li>Recherche et filtres se font dans le navigateur ; rien n'est envoyé tant que le fond de carte est désactivé.</li></ul>
 <h3>Sources de données</h3><ul>
-<li><b><a href="https://transport.data.gouv.fr/datasets/horaires-sncf" target="_blank" rel="noopener">Horaires SNCF TGV, Intercités et TER (GTFS)</a></b> : gares, arrêts et heures ; licence ODbL. Données dérivées : <a href="https://github.com/Peeksoumi/HTML-tools/blob/main/lignes-train/src/dessertes.json" target="_blank" rel="noopener">dessertes.json</a>.</li></ul>
+<li><b><a href="https://transport.data.gouv.fr/datasets/horaires-sncf" target="_blank" rel="noopener">Horaires SNCF TGV, Intercités et TER (GTFS)</a></b> : gares, arrêts et heures ; licence ODbL. Données dérivées : <a href="https://github.com/Peeksoumi/HTML-tools/blob/main/lignes-train/src/dessertes.json" target="_blank" rel="noopener">dessertes.json</a>.</li>
+<li><b><a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">Plan IGN (Géoplateforme)</a></b> : fond de carte facultatif ; IGN reçoit la zone affichée.</li></ul>
 <h3>Limites</h3><ul>
 <li>Figé sur la période 25/12/2026 – 31/05/2027 ; les travaux et les jours de circulation ne sont pas détaillés.</li>
 <li>Absents : Eurostar, Transilien et RER, autocars, autres compagnies.</li>
@@ -76,8 +79,11 @@ function directs(A,B){const r=new Map();
   const m=x.a[k]-x.d[i],cle=[x.t,x.s[i],x.s[k]].join(),o=r.get(cle);
   if(!o)r.set(cle,{t:x.t,s:x.s.slice(i,k+1),m,max:m});else{if(m<o.m){o.m=m;o.s=x.s.slice(i,k+1)}o.max=Math.max(o.max,m)}}
  return[...r.values()]}
-const lat=G.map(g=>g[1]),lon=G.map(g=>g[2]),x0=Math.min(...lon),y1=Math.max(...lat),ky=Math.min(605/(Math.max(...lon)-x0)/.68,665/(y1-Math.min(...lat)));
-const xy=i=>[(G[i][2]-x0)*.68*ky+6,(y1-G[i][1])*ky+10];
+// Projection Web Mercator (celle des tuiles), cadrée sur l'ensemble des gares : mx, my entre 0 et 1.
+const merc=(lat,lon)=>[(lon+180)/360,(1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2];
+const M=G.map(g=>merc(g[1],g[2])),x0=Math.min(...M.map(p=>p[0])),y0=Math.min(...M.map(p=>p[1]));
+const K=Math.min(605/(Math.max(...M.map(p=>p[0]))-x0),665/(Math.max(...M.map(p=>p[1]))-y0));
+const xy=i=>[(M[i][0]-x0)*K+6,(M[i][1]-y0)*K+10];
 let shown=[],sel=null,limite=60,trajet=false,vb={x:0,y:0,w:620,h:685};
 const badge=l=>`<span class="tag" style="--k:${T[l.t][1]}">${T[l.t][0]}</span>`;
 function draw(){
@@ -99,6 +105,21 @@ function draw(){
 }
 function refaire(){limite=60;sel=null;$("pick").replaceChildren();draw()}
 const pts=l=>l.s.map(xy);
+// Fond de carte : seulement les tuiles visibles, rien n'est demandé tant qu'il est désactivé.
+let carte=false,tuiles="";
+try{carte=localStorage.getItem("lignes-train-carte")=="1"}catch{}
+function drawFond(){
+ $("carte").setAttribute("aria-pressed",carte);$("credit").hidden=!carte;
+ let h="";const echelle=$("map").getScreenCTM()?.a;
+ if(carte&&echelle){
+  const z=Math.max(3,Math.min(16,Math.round(Math.log2(K*echelle/256)))),n=2**z,t=K/n;
+  const col=x=>Math.floor(((x-6)/K+x0)*n),lig=y=>Math.floor(((y-10)/K+y0)*n);
+  for(let i=col(vb.x);i<=col(vb.x+vb.w);i++)for(let j=lig(vb.y);j<=lig(vb.y+vb.h);j++)
+   h+=`<image href="https://data.geopf.fr/wmts?SERVICE=WMTS&amp;REQUEST=GetTile&amp;VERSION=1.0.0&amp;LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&amp;STYLE=normal&amp;TILEMATRIXSET=PM&amp;TILEMATRIX=${z}&amp;TILECOL=${i}&amp;TILEROW=${j}&amp;FORMAT=image/png" x="${(i/n-x0)*K+6}" y="${(j/n-y0)*K+10}" width="${t*1.003}" height="${t*1.003}"/>`;
+ }
+ if(h!=tuiles){tuiles=h;$("fond").innerHTML=h}
+}
+$("carte").onclick=()=>{carte=!carte;try{localStorage.setItem("lignes-train-carte",carte?"1":"0")}catch{}drawFond()};
 function drawMap(){
  const k=vb.w/620,vus=sel?[sel]:shown;
  const line=(l,w,o)=>`<polyline points="${pts(l).join(" ")}" fill="none" stroke="${T[l.t][1]}" stroke-width="${w*k}" opacity="${o}"/>`;
@@ -108,7 +129,8 @@ function drawMap(){
  const dedans=[...ends].filter(i=>{const[x,y]=xy(i);return x>=vb.x&&x<=vb.x+vb.w&&y>=vb.y&&y<=vb.y+vb.h});
  const tous=dedans.length<=25;
  $("map").setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);$("map").classList.toggle("z",k<.99);
- $("map").innerHTML=shown.map(l=>line(l,sel?1:1.5,sel?.12:.5)).join("")+(sel?line(sel,4,1):"")+dedans.map(i=>{const[x,y]=xy(i);return`<circle cx="${x}" cy="${y}" r="${(k>.6?2:4)*k}" stroke-width="${k*.8}"><title>${nom(i)}</title></circle>`+(tous||big.includes(nom(i))?`<text x="${x+6*k}" y="${y+4*k}" font-size="${16*k}" stroke-width="${3*k}">${big.includes(nom(i))&&k>.6?nom(i).split(/ (Gare|Part|Saint-C|Europe|Saint-J|Mata)/)[0]:nom(i)}</text>`:"")}).join("");
+ drawFond();
+ $("traits").innerHTML=shown.map(l=>line(l,sel?1:1.5,sel?.12:.5)).join("")+(sel?line(sel,4,1):"")+dedans.map(i=>{const[x,y]=xy(i);return`<circle cx="${x}" cy="${y}" r="${(k>.6?2:4)*k}" stroke-width="${k*.8}"><title>${nom(i)}</title></circle>`+(tous||big.includes(nom(i))?`<text x="${x+6*k}" y="${y+4*k}" font-size="${16*k}" stroke-width="${3*k}">${big.includes(nom(i))&&k>.6?nom(i).split(/ (Gare|Part|Saint-C|Europe|Saint-J|Mata)/)[0]:nom(i)}</text>`:"")}).join("");
 }
 function zoom(f,cx=vb.x+vb.w/2,cy=vb.y+vb.h/2){
  const w=Math.min(620,Math.max(15,vb.w*f));f=w/vb.w;
@@ -137,7 +159,7 @@ map.onpointermove=e=>{const avant=doigts.get(e.pointerId);if(!avant)return;
  if(autre){bouge=99;const d0=Math.hypot(avant.clientX-autre.clientX,avant.clientY-autre.clientY),d1=Math.hypot(e.clientX-autre.clientX,e.clientY-autre.clientY);
   const c=toSvg({clientX:(e.clientX+autre.clientX)/2,clientY:(e.clientY+autre.clientY)/2});if(d1>0)zoom(d0/d1,c.x,c.y)}
  // en glissant, seul le cadrage change ; le dessin est refait au relâchement
- else if(vb.w<619){vb.x-=(e.clientX-avant.clientX)/m;vb.y-=(e.clientY-avant.clientY)/m;clamp();map.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)}};
+ else if(vb.w<619){vb.x-=(e.clientX-avant.clientX)/m;vb.y-=(e.clientY-avant.clientY)/m;clamp();map.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);drawFond()}};
 map.onpointerup=e=>{if(doigts.delete(e.pointerId)&&!doigts.size){bouge<8?tap(e):redessiner()}};
 map.onpointercancel=e=>doigts.delete(e.pointerId);
 map.addEventListener("wheel",e=>{e.preventDefault();const c=toSvg(e);zoom(e.deltaY<0?.8:1.25,c.x,c.y)},{passive:false});
