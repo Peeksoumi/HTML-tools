@@ -86,6 +86,7 @@ const K=Math.min(605/(Math.max(...M.map(p=>p[0]))-x0),665/(Math.max(...M.map(p=>
 const xy=i=>[(M[i][0]-x0)*K+6,(M[i][1]-y0)*K+10];
 let shown=[],sel=null,limite=60,trajet=false,vb={x:0,y:0,w:620,h:685};
 const badge=l=>`<span class="tag" style="--k:${T[l.t][1]}">${T[l.t][0]}</span>`;
+const cle=l=>[l.t,l.s[0],l.s.at(-1)].join();
 function draw(){
  const A=gares($("de").value),B=gares($("vers").value),mx=+$("max").value,s=$("sort").value;
  const meme=!!(A&&B&&A.size&&A.size==B.size&&[...A].every(g=>B.has(g)));
@@ -93,7 +94,7 @@ function draw(){
  $("mx").textContent=mx>=900?"illimitée":dur(mx);
  let R=meme?[]:trajet?directs(A,B):L.filter(l=>on.has(l.t)&&(!(A||B)||[...(A||B)].some(g=>l.g.has(g))));
  R=R.filter(l=>mx>=900||l.m<=mx).sort((a,b)=>s=="n"?titre(a).localeCompare(titre(b),"fr"):s=="m"?a.m-b.m:b.m-a.m);
- if(sel&&!R.some(l=>l==sel))sel=null;
+ sel=sel&&R.find(l=>cle(l)==cle(sel))||null;
  shown=R;
  const n=R.length,p=n>1?"s":"";
  $("count").textContent=meme?"Départ et arrivée identiques : choisissez deux gares différentes":trajet?(n?n+" trajet"+p+" direct"+p:"Aucun train direct dans les données"):n+" ligne"+p;
@@ -144,12 +145,13 @@ function tap(e){
  const p=toSvg(e),px=1/$("map").getScreenCTM().a;
  $("pick").replaceChildren();
  const c=[...$("map").querySelectorAll("circle")].map(c=>[c,Math.hypot(p.x-c.getAttribute("cx"),p.y-c.getAttribute("cy"))]).sort((a,b)=>a[1]-b[1])[0];
- if(c&&c[1]<9*px){const champ=$("de").value&&!$("vers").value?$("vers"):$("de");
-  if(champ==$("vers")&&c[0].textContent==$("de").value)return;if(champ==$("de"))$("vers").value="";champ.value=c[0].textContent;refaire();return}
+ if(c&&c[1]<9*px){const n=c[0].textContent,de=$("de"),vers=$("vers");
+  if(de.value==n)de.value="";else if(vers.value==n)vers.value="";else if(!de.value)de.value=n;else if(!vers.value)vers.value=n;else{de.value=n;vers.value=""}
+  refaire();return}
  const near=shown.filter(l=>pts(l).some((q,i,a)=>i&&dist(p,a[i-1],q)<8*px)).sort((a,b)=>a.m-b.m).slice(0,12);
- sel=near[0]||null;draw();
- $("pick").replaceChildren(...near.map(l=>{const b=document.createElement("button");b.textContent=`${titre(l)} · ${T[l.t][0]} · ${dur(l.m)}`;b.setAttribute("aria-pressed",l==sel);
-  b.onclick=()=>{sel=l;draw();[...$("pick").children].forEach(x=>x.setAttribute("aria-pressed",x==b))};return b}));
+ sel=near[0]&&!(sel&&cle(sel)==cle(near[0]))?near[0]:null;draw();
+ $("pick").replaceChildren(...near.map(l=>{const b=document.createElement("button");b.textContent=`${titre(l)} · ${T[l.t][0]} · ${dur(l.m)}`;b.setAttribute("aria-pressed",!!sel&&cle(l)==cle(sel));
+  b.onclick=()=>{const actif=!(sel&&cle(sel)==cle(l));sel=actif?l:null;draw();[...$("pick").children].forEach(x=>x.setAttribute("aria-pressed",actif&&x==b))};return b}));
 }
 const doigts=new Map();let bouge=0,attente=false;
 const map=$("map");
