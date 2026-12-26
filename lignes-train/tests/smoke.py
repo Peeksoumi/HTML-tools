@@ -42,6 +42,25 @@ with sync_playwright() as p:
     g.click("#raz")
     assert g.input_value("#de") == g.input_value("#vers") == ""
     assert g.inner_text("#count") == total
+    # toucher deux fois une gare la décoche
+    g.locator("#map").scroll_into_view_if_needed()
+    x, y = g.evaluate("""(()=>{const i=G.findIndex(g=>g[0]=="Nantes"),p=new DOMPoint(...xy(i))
+      .matrixTransform($("map").getScreenCTM());return[p.x,p.y]})()""")
+    g.mouse.click(x, y)
+    nom = g.input_value("#de")
+    assert nom
+    g.locator("#map").scroll_into_view_if_needed()
+    x, y = g.evaluate("""(n=>{const i=G.findIndex(g=>g[0]==n),p=new DOMPoint(...xy(i))
+      .matrixTransform($("map").getScreenCTM());return[p.x,p.y]})""", nom)
+    g.mouse.click(x, y)
+    assert g.input_value("#de") == g.input_value("#vers") == ""
+    # un trajet direct se coche puis se décoche
+    g.fill("#de", "Les Aubrais")
+    g.fill("#vers", "Toulouse")
+    g.locator("#list .li").first.click()
+    assert g.locator("#list .li.on").count() == 1
+    g.locator("#list .li.on").click()
+    assert g.locator("#list .li.on").count() == 0
     assert not erreurs, erreurs
     b.close()
 print("OK", total)
