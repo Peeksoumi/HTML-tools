@@ -1,8 +1,9 @@
 # Lignes de train en France
 
-Page autonome (`index.html`) : liaisons TGV, OUIGO, Intercités, nuit, TER et internationales, avec filtres, schéma cliquable et zoomable, et liens vers les sources.
+Page autonome : dessertes directes SNCF (TGV, OUIGO, Intercités, nuit, TER, Lyria, ICE), recherche de gare à gare, schéma cliquable et zoomable.
 
-Les données sont dans `index.html` : `G` (villes, latitude/longitude) et `L` (une liaison par ligne : types `t`, villes `a`/`b`, durée `m` en minutes, passage `v`, région ou opérateur `r`, source `s`).
-Sans source (`s` = null), la durée est affichée « ≈ » : c'est une estimation non vérifiée.
+- Modifier `src/template.html`, puis `python3 lignes-train/build.py`.
+- `src/dessertes.json` : extrait du GTFS SNCF (licence ODbL), produit par le serveur.
+  Format : `{du, au, gares:[[nom,lat,lon]], dessertes:[[type, jours, [gares], [arrivées min], [départs min]]]}`.
 
 Test : `python3 lignes-train/tests/smoke.py`
