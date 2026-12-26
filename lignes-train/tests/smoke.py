@@ -17,6 +17,20 @@ with sync_playwright() as p:
     g.check("#only")
     assert g.locator("#list .li").count() == g.locator("#list .li a:has-text('source')").count() > 0
     assert g.evaluate("document.documentElement.scrollWidth") <= 390
+    g.uncheck("#only")
+    g.select_option("#city", "Les Aubrais")
+    assert g.locator("#list .li:has-text('Les Aubrais ↔ Toulouse')").count() == 2
+    g.select_option("#city", "")
+    g.locator("#map").scroll_into_view_if_needed()
+    # clic au milieu d'un trait : la ou les liaisons sont proposées
+    x, y = g.evaluate("""(()=>{const m=$("map").getScreenCTM(),a=xy("Lille"),b=xy("Londres"),
+      p=new DOMPoint((a[0]+b[0])/2,(a[1]+b[1])/2).matrixTransform(m);return[p.x,p.y]})()""")
+    g.mouse.click(x, y)
+    assert g.locator("#pick button:has-text('Paris ↔ Londres')").count() > 0
+    g.click("#zp")
+    assert g.evaluate("vb.w") < 620
+    g.click("#zr")
+    assert g.evaluate("vb.w") == 620
     assert not erreurs, erreurs
     b.close()
 print("OK", total, "liaisons")
