@@ -1,0 +1,201 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lignes de train en France</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231f4e79'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E🚆%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<style>
+:root{--bg:#f6f7f9;--c:#fff;--t:#17202a;--m:#5d6875;--l:#dde2e8}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--c:#1b2128;--t:#e8ecf1;--m:#9aa6b4;--l:#2e3742}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:15px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:14px}h1{font-size:1.4rem;margin:4px 0}.m{color:var(--m);font-size:.85rem}a{color:#2b7bd6}
+.box{background:var(--c);border:1px solid var(--l);border-radius:12px;padding:12px;margin:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:2px solid var(--k);background:var(--k);color:#fff;border-radius:99px;padding:5px 11px;font:600 .82rem system-ui;cursor:pointer}
+.chips button[aria-pressed=false]{background:transparent;color:var(--t)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}label{font-size:.78rem;color:var(--m)}
+select,input,.r{width:100%;padding:7px;border-radius:8px;border:1px solid var(--l);background:var(--c);color:var(--t);font:inherit}input[type=range]{padding:0}
+svg{width:100%;height:auto;max-height:75vh;display:block}svg text{fill:var(--t);font-size:18px;paint-order:stroke;stroke:var(--c);stroke-width:3px}svg circle{fill:var(--c);stroke:var(--m);cursor:pointer}
+.li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--l);cursor:pointer}.li.on{background:#2b7bd622}
+.tag{display:inline-block;background:var(--k);color:#fff;border-radius:5px;padding:0 6px;font-size:.72rem;margin-right:4px}.d{font-weight:700;text-align:right;white-space:nowrap}
+.top{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}.top a{font-size:.85rem;color:var(--t);text-decoration:none;border:1px solid var(--l);background:var(--c);border-radius:8px;padding:5px 10px}
+.fonct h2{font-size:1.05rem;margin-top:0}.fonct h3{font-size:.95rem;margin-bottom:4px}
+</style></head><body><main>
+<div class="top"><a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Blignes-train%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20lignes-train%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a><a href="index.html" download="lignes-train.html">⬇️ Télécharger la page</a></div>
+<h1>🚆 Lignes de train en France</h1>
+<div class="m">TGV, OUIGO, Intercités, trains de nuit, TER et liaisons internationales. Durées indicatives (meilleur temps direct ou habituel). Ce n'est pas un horaire.</div>
+<div class="box"><div class="chips" id="chips"></div>
+<div class="f">
+<label>Ville (départ, arrivée ou passage)<select id="city"></select></label>
+<label>Région TER<select id="reg"></select></label>
+<label>Trier<select id="sort"><option value="m">Durée croissante</option><option value="-m">Durée décroissante</option><option value="n">Nom</option></select></label>
+<label>Durée max : <b id="mx"></b><input type="range" id="max" min="30" max="810" step="15" value="810"></label>
+<label>Recherche<input id="q" placeholder="ex. Nantes Lyon"></label>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="only" style="width:auto">Durées avec source seulement</label>
+</div></div>
+<div class="box"><svg id="map" viewBox="0 0 620 685" role="img" aria-label="Schéma des lignes"></svg><div class="m">Schéma : les traits relient les villes en ligne droite, pas le tracé réel des voies. Touchez une ville ou une ligne de la liste.</div></div>
+<div class="box"><b id="count"></b><div id="list"></div></div>
+<div class="box fonct" id="fonctionnement">
+<h2>Fonctionnement et sources</h2>
+<h3>Fonctionnement</h3><ul>
+<li><b>Liste</b> : liaisons et durées saisies dans la page ; filtres et tri faits dans le navigateur, rien n'est envoyé.</li>
+<li><b>Durées</b> : « ✔ source » = reprise de la page liée ; « ≈ » = ordre de grandeur estimé par une IA (Claude), non vérifié.</li>
+<li><b>Schéma</b> : villes placées selon leurs coordonnées, reliées en ligne droite.</li>
+<li><b>Lien « horaires »</b> : ouvre une recherche Google avec les deux villes.</li></ul>
+<h3>Sources de données</h3><ul>
+<li><b><a href="https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/" target="_blank" rel="noopener">SNCF Open Data</a></b> : meilleurs temps de parcours (valeurs de 2019).</li>
+<li><b><a href="https://nomadesurrails.fr/intercites-de-nuit/" target="_blank" rel="noopener">Nomades sur rails</a></b> : trains de nuit, service 2027.</li>
+<li><b><a href="https://en.wikipedia.org/wiki/Intercit%C3%A9s" target="_blank" rel="noopener">Wikipédia, Intercités</a></b> : dessertes seulement, pas les durées.</li>
+<li><b><a href="https://milesopedia.com/guides/se-deplacer-en-france/" target="_blank" rel="noopener">Milesopedia</a></b> : Paris-Marseille.</li>
+<li><b><a href="https://www.sncf-connect.com/train/horaires/nantes/clisson" target="_blank" rel="noopener">SNCF Connect</a></b> et <b><a href="https://fr.wikipedia.org/wiki/Tram-train_de_Nantes_%C3%A0_Clisson" target="_blank" rel="noopener">Wikipédia</a></b> : Nantes-Clisson.</li>
+<li><b>Pour vérifier</b> : <a href="https://www.data.gouv.fr/datasets/horaires-sncf" target="_blank" rel="noopener">horaires SNCF (GTFS)</a> et <a href="https://www.sncf-voyageurs.com/fr/voyagez-avec-nous/en-france/intercites/adaptation-du-plan-de-transport-des-lignes-intercites/" target="_blank" rel="noopener">adaptations Intercités</a>.</li></ul>
+<h3>Limites</h3><ul>
+<li>La plupart des durées sont des estimations ; ce n'est pas un horaire.</li>
+<li>Sélection non exhaustive, surtout pour les TER ; présence d'un OUIGO indicative.</li>
+<li>Données figées au 26/12/2026.</li></ul>
+</div>
+<p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+</main><script>
+const G={"Paris":[48.86,2.35],"Lyon":[45.76,4.86],"Marseille":[43.3,5.38],"Lille":[50.64,3.07],"Bordeaux":[44.83,-0.56],"Nantes":[47.22,-1.54],"Rennes":[48.1,-1.67],"Strasbourg":[48.58,7.74],"Toulouse":[43.61,1.45],"Montpellier":[43.6,3.88],"Nice":[43.7,7.26],"Toulon":[43.13,5.93],"Avignon":[43.92,4.79],"Nîmes":[43.83,4.37],"Perpignan":[42.7,2.88],"Barcelone":[41.38,2.14],"Grenoble":[45.19,5.71],"Chambéry":[45.57,5.92],"Annecy":[45.9,6.12],"Turin":[45.07,7.68],"Milan":[45.49,9.2],"Genève":[46.21,6.14],"Lausanne":[46.52,6.63],"Zurich":[47.38,8.54],"Dijon":[47.32,5.03],"Besançon":[47.25,6.02],"Mulhouse":[47.74,7.34],"Metz":[49.11,6.18],"Nancy":[48.69,6.17],"Reims":[49.26,4.02],"Luxembourg":[49.6,6.13],"Francfort":[50.11,8.66],"Bruxelles":[50.84,4.34],"Londres":[51.53,-0.12],"Amsterdam":[52.38,4.9],"Le Mans":[48.0,0.19],"Angers":[47.46,-0.56],"Tours":[47.39,0.69],"Poitiers":[46.58,0.33],"La Rochelle":[46.15,-1.15],"Brest":[48.39,-4.48],"Quimper":[47.99,-4.09],"Saint-Malo":[48.65,-2.0],"Saint-Nazaire":[47.29,-2.21],"Vannes":[47.66,-2.76],"Hendaye":[43.35,-1.78],"Bayonne":[43.5,-1.47],"Pau":[43.29,-0.37],"Tarbes":[43.24,0.07],"Limoges":[45.84,1.27],"Brive":[45.16,1.53],"Clermont-Ferrand":[45.78,3.1],"Nevers":[46.99,3.16],"Béziers":[43.34,3.22],"Briançon":[44.9,6.64],"Latour-de-Carol":[42.46,1.89],"Cerbère":[42.44,3.17],"Rodez":[44.35,2.58],"Aurillac":[44.93,2.44],"Clisson":[47.09,-1.28],"Cholet":[47.06,-0.88],"Saint-Gilles-Croix-de-Vie":[46.7,-1.94],"Amiens":[49.89,2.31],"Rouen":[49.45,1.09],"Le Havre":[49.49,0.12],"Caen":[49.18,-0.35],"Cherbourg":[49.63,-1.62],"Orléans":[47.91,1.9],"Saint-Étienne":[45.44,4.4],"Valence":[44.99,4.98],"Modane":[45.19,6.66]},L=[
+{"t":["inoui","ouigo"],"a":"Paris","b":"Lyon","m":113,"v":[],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Marseille","m":183,"v":["Lyon","Avignon"],"r":"","s":"https://milesopedia.com/guides/se-deplacer-en-france/"},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Lille","m":57,"v":[],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Bordeaux","m":120,"v":["Tours","Poitiers"],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Nantes","m":116,"v":["Le Mans","Angers"],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Rennes","m":85,"v":["Le Mans"],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Strasbourg","m":103,"v":[],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Montpellier","m":200,"v":["Lyon","Nîmes"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Toulon","m":235,"v":["Marseille"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Nice","m":340,"v":["Marseille","Toulon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Avignon","m":160,"v":["Lyon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Perpignan","m":305,"v":["Nîmes","Montpellier","Béziers"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Toulouse","m":260,"v":["Bordeaux"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Grenoble","m":180,"v":["Lyon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Chambéry","m":175,"v":["Lyon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Annecy","m":220,"v":["Chambéry"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Dijon","m":95,"v":[],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Besançon","m":125,"v":["Dijon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Mulhouse","m":160,"v":["Dijon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Metz","m":85,"v":[],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Nancy","m":90,"v":[],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Reims","m":46,"v":[],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Le Mans","m":55,"v":[],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Angers","m":95,"v":["Le Mans"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Tours","m":70,"v":[],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"Poitiers","m":80,"v":["Tours"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Paris","b":"La Rochelle","m":155,"v":["Poitiers"],"r":"","s":null},
+{"t":["inoui"],"a":"Paris","b":"Brest","m":215,"v":["Le Mans","Rennes"],"r":"","s":null},
+{"t":["inoui"],"a":"Paris","b":"Quimper","m":215,"v":["Le Mans","Rennes","Vannes"],"r":"","s":null},
+{"t":["inoui"],"a":"Paris","b":"Saint-Malo","m":135,"v":["Rennes"],"r":"","s":null},
+{"t":["inoui"],"a":"Paris","b":"Hendaye","m":265,"v":["Bordeaux","Bayonne"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Lyon","b":"Marseille","m":100,"v":["Valence","Avignon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Lyon","b":"Montpellier","m":105,"v":["Valence","Nîmes"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Lyon","b":"Lille","m":176,"v":["Paris"],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Lyon","b":"Strasbourg","m":209,"v":["Dijon","Besançon","Mulhouse"],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Lyon","b":"Nantes","m":264,"v":["Paris","Le Mans","Angers"],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Lyon","b":"Rennes","m":250,"v":["Paris","Le Mans"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Bordeaux","b":"Lille","m":272,"v":["Tours","Paris"],"r":"","s":"https://ressources.data.sncf.com/explore/dataset/meilleurs-temps-des-parcours-des-trains/table/"},
+{"t":["inoui","ouigo"],"a":"Lille","b":"Marseille","m":280,"v":["Paris","Lyon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Lille","b":"Nantes","m":225,"v":["Paris","Le Mans"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Lille","b":"Rennes","m":225,"v":["Paris","Le Mans"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Strasbourg","b":"Marseille","m":360,"v":["Mulhouse","Dijon","Lyon","Avignon"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Strasbourg","b":"Rennes","m":320,"v":["Paris","Le Mans"],"r":"","s":null},
+{"t":["inoui","ouigo"],"a":"Bordeaux","b":"Toulouse","m":125,"v":[],"r":"","s":null},
+{"t":["inter"],"a":"Paris","b":"Londres","m":136,"v":["Lille"],"r":"Eurostar","s":null},
+{"t":["inter"],"a":"Paris","b":"Bruxelles","m":82,"v":[],"r":"Eurostar","s":null},
+{"t":["inter"],"a":"Paris","b":"Amsterdam","m":200,"v":["Bruxelles"],"r":"Eurostar","s":null},
+{"t":["inter"],"a":"Paris","b":"Genève","m":190,"v":[],"r":"TGV Lyria","s":null},
+{"t":["inter"],"a":"Paris","b":"Lausanne","m":220,"v":["Dijon"],"r":"TGV Lyria","s":null},
+{"t":["inter"],"a":"Paris","b":"Zurich","m":245,"v":["Dijon","Mulhouse"],"r":"TGV Lyria","s":null},
+{"t":["inter"],"a":"Paris","b":"Francfort","m":230,"v":["Metz"],"r":"TGV / ICE","s":null},
+{"t":["inter"],"a":"Paris","b":"Luxembourg","m":135,"v":["Metz"],"r":"TGV INOUI","s":null},
+{"t":["inter"],"a":"Paris","b":"Barcelone","m":410,"v":["Lyon","Nîmes","Montpellier","Perpignan"],"r":"TGV INOUI","s":null},
+{"t":["inter"],"a":"Paris","b":"Milan","m":420,"v":["Lyon","Chambéry","Modane","Turin"],"r":"TGV INOUI","s":null},
+{"t":["ic"],"a":"Paris","b":"Clermont-Ferrand","m":210,"v":["Nevers"],"r":"","s":null},
+{"t":["ic"],"a":"Paris","b":"Limoges","m":200,"v":["Orléans"],"r":"","s":null},
+{"t":["ic"],"a":"Paris","b":"Toulouse","m":400,"v":["Orléans","Limoges","Brive"],"r":"","s":null},
+{"t":["ic"],"a":"Bordeaux","b":"Marseille","m":360,"v":["Toulouse","Béziers","Montpellier","Nîmes"],"r":"","s":null},
+{"t":["ic"],"a":"Nantes","b":"Bordeaux","m":255,"v":["La Rochelle"],"r":"","s":null},
+{"t":["ic"],"a":"Nantes","b":"Lyon","m":405,"v":["Angers","Tours","Nevers"],"r":"","s":null},
+{"t":["ic"],"a":"Toulouse","b":"Hendaye","m":260,"v":["Tarbes","Pau","Bayonne"],"r":"","s":null},
+{"t":["ic"],"a":"Paris","b":"Nevers","m":130,"v":[],"r":"","s":null},
+{"t":["ic"],"a":"Clermont-Ferrand","b":"Béziers","m":390,"v":[],"r":"","s":null},
+{"t":["ic"],"a":"Nancy","b":"Lyon","m":290,"v":["Dijon"],"r":"","s":null},
+{"t":["nuit"],"a":"Paris","b":"Nice","m":726,"v":["Marseille","Toulon"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Briançon","m":687,"v":["Valence"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Tarbes","m":710,"v":["Bordeaux","Bayonne","Pau"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Toulouse","m":569,"v":[],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Latour-de-Carol","m":716,"v":["Toulouse"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Cerbère","m":788,"v":["Toulouse","Perpignan"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Rodez","m":701,"v":[],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["nuit"],"a":"Paris","b":"Aurillac","m":722,"v":["Brive"],"r":"","s":"https://nomadesurrails.fr/intercites-de-nuit/"},
+{"t":["ter"],"a":"Nantes","b":"Clisson","m":16,"v":[],"r":"Pays de la Loire","s":"https://www.sncf-connect.com/train/horaires/nantes/clisson"},
+{"t":["ter"],"a":"Nantes","b":"Clisson","m":29,"v":[],"r":"Pays de la Loire (tram-train omnibus)","s":"https://fr.wikipedia.org/wiki/Tram-train_de_Nantes_%C3%A0_Clisson"},
+{"t":["ter"],"a":"Nantes","b":"Cholet","m":65,"v":["Clisson"],"r":"Pays de la Loire","s":null},
+{"t":["ter"],"a":"Nantes","b":"Saint-Nazaire","m":40,"v":[],"r":"Pays de la Loire","s":null},
+{"t":["ter"],"a":"Nantes","b":"Angers","m":40,"v":[],"r":"Pays de la Loire","s":null},
+{"t":["ter"],"a":"Nantes","b":"Saint-Gilles-Croix-de-Vie","m":75,"v":[],"r":"Pays de la Loire","s":null},
+{"t":["ter"],"a":"Nantes","b":"Rennes","m":80,"v":[],"r":"Pays de la Loire","s":null},
+{"t":["ter"],"a":"Angers","b":"Le Mans","m":45,"v":[],"r":"Pays de la Loire","s":null},
+{"t":["ter"],"a":"Rennes","b":"Saint-Malo","m":55,"v":[],"r":"Bretagne","s":null},
+{"t":["ter"],"a":"Rennes","b":"Brest","m":135,"v":[],"r":"Bretagne","s":null},
+{"t":["ter"],"a":"Rennes","b":"Vannes","m":65,"v":[],"r":"Bretagne","s":null},
+{"t":["ter"],"a":"Paris","b":"Rouen","m":80,"v":[],"r":"Normandie","s":null},
+{"t":["ter"],"a":"Paris","b":"Le Havre","m":135,"v":["Rouen"],"r":"Normandie","s":null},
+{"t":["ter"],"a":"Paris","b":"Caen","m":125,"v":[],"r":"Normandie","s":null},
+{"t":["ter"],"a":"Paris","b":"Cherbourg","m":195,"v":["Caen"],"r":"Normandie","s":null},
+{"t":["ter"],"a":"Lille","b":"Amiens","m":80,"v":[],"r":"Hauts-de-France","s":null},
+{"t":["ter"],"a":"Paris","b":"Amiens","m":70,"v":[],"r":"Hauts-de-France","s":null},
+{"t":["ter"],"a":"Strasbourg","b":"Mulhouse","m":50,"v":[],"r":"Grand Est","s":null},
+{"t":["ter"],"a":"Strasbourg","b":"Nancy","m":85,"v":[],"r":"Grand Est","s":null},
+{"t":["ter"],"a":"Metz","b":"Luxembourg","m":55,"v":[],"r":"Grand Est","s":null},
+{"t":["ter"],"a":"Dijon","b":"Besançon","m":60,"v":[],"r":"Bourgogne-Franche-Comté","s":null},
+{"t":["ter"],"a":"Paris","b":"Dijon","m":170,"v":[],"r":"Bourgogne-Franche-Comté","s":null},
+{"t":["ter"],"a":"Lyon","b":"Grenoble","m":85,"v":[],"r":"Auvergne-Rhône-Alpes","s":null},
+{"t":["ter"],"a":"Lyon","b":"Saint-Étienne","m":47,"v":[],"r":"Auvergne-Rhône-Alpes","s":null},
+{"t":["ter"],"a":"Lyon","b":"Annecy","m":120,"v":["Chambéry"],"r":"Auvergne-Rhône-Alpes","s":null},
+{"t":["ter"],"a":"Lyon","b":"Genève","m":115,"v":[],"r":"Auvergne-Rhône-Alpes","s":null},
+{"t":["ter"],"a":"Lyon","b":"Clermont-Ferrand","m":140,"v":["Saint-Étienne"],"r":"Auvergne-Rhône-Alpes","s":null},
+{"t":["ter"],"a":"Marseille","b":"Nice","m":160,"v":["Toulon"],"r":"Sud","s":null},
+{"t":["ter"],"a":"Marseille","b":"Toulon","m":45,"v":[],"r":"Sud","s":null},
+{"t":["ter"],"a":"Marseille","b":"Avignon","m":65,"v":[],"r":"Sud","s":null},
+{"t":["ter"],"a":"Toulouse","b":"Béziers","m":100,"v":[],"r":"Occitanie","s":null},
+{"t":["ter"],"a":"Toulouse","b":"Rodez","m":135,"v":[],"r":"Occitanie","s":null},
+{"t":["ter"],"a":"Montpellier","b":"Perpignan","m":105,"v":["Béziers"],"r":"Occitanie","s":null},
+{"t":["ter"],"a":"Bordeaux","b":"Hendaye","m":150,"v":["Bayonne"],"r":"Nouvelle-Aquitaine","s":null},
+{"t":["ter"],"a":"Bordeaux","b":"La Rochelle","m":140,"v":[],"r":"Nouvelle-Aquitaine","s":null},
+{"t":["ter"],"a":"Bordeaux","b":"Limoges","m":160,"v":[],"r":"Nouvelle-Aquitaine","s":null},
+{"t":["ter"],"a":"Poitiers","b":"La Rochelle","m":85,"v":[],"r":"Nouvelle-Aquitaine","s":null},
+{"t":["ter"],"a":"Orléans","b":"Tours","m":75,"v":[],"r":"Centre-Val de Loire","s":null},
+{"t":["ter"],"a":"Paris","b":"Orléans","m":65,"v":[],"r":"Centre-Val de Loire","s":null}
+];
+const T={inoui:["TGV INOUI","#9b1f5a"],ouigo:["OUIGO","#d6007a"],ic:["Intercités","#b07d00"],nuit:["Nuit","#4b3fa8"],ter:["TER","#14837a"],inter:["International","#2766c4"]};
+const $=id=>document.getElementById(id),on=new Set(Object.keys(T));let sel=null;
+L.forEach(l=>l.s2=!l.s);
+const dur=m=>m<60?m+" min":Math.floor(m/60)+" h "+String(m%60).padStart(2,"0");
+const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const xy=c=>[(G[c][1]+5.2)*39+8,(52.7-G[c][0])*58+12];
+for(const[k,[n,c]]of Object.entries(T)){const b=document.createElement("button");b.textContent=n;b.style.setProperty("--k",c);b.setAttribute("aria-pressed",true);
+ b.onclick=()=>{on.has(k)?on.delete(k):on.add(k);b.setAttribute("aria-pressed",on.has(k));draw()};$("chips").append(b)}
+$("city").add(new Option("Toutes",""));[...new Set(L.flatMap(l=>[l.a,l.b,...l.v]))].sort((a,b)=>a.localeCompare(b,"fr")).forEach(c=>$("city").add(new Option(c)));
+$("reg").add(new Option("Toutes",""));[...new Set(L.filter(l=>l.t[0]=="ter").map(l=>l.r.split(" (")[0]))].sort().forEach(c=>$("reg").add(new Option(c)));
+function draw(){
+ const c=$("city").value,r=$("reg").value,mx=+$("max").value,q=norm($("q").value).split(/[\s\-]+/).filter(Boolean),s=$("sort").value;
+ $("mx").textContent=mx>=810?"illimitée":dur(mx);
+ const R=L.filter(l=>l.t.some(t=>on.has(t))&&(!c||[l.a,l.b,...l.v].includes(c))&&(!r||l.t[0]=="ter"&&l.r.startsWith(r))&&(mx>=810||l.m<=mx)&&(!$("only").checked||l.s)&&q.every(w=>norm([l.a,l.b,...l.v,l.r].join(" ")).includes(w)));
+ R.sort((x,y)=>s=="n"?(x.a+x.b).localeCompare(y.a+y.b,"fr"):(s=="m"?x.m-y.m:y.m-x.m));
+ if(!R.includes(sel))sel=null;
+ $("count").textContent=R.length+" ligne"+(R.length>1?"s":"");
+ $("list").replaceChildren(...R.map(l=>{const d=document.createElement("div");d.className="li"+(l==sel?" on":"");
+  const g="https://www.google.com/search?q="+encodeURIComponent("horaires train "+l.a+" "+l.b);
+  d.innerHTML=`<div><b>${l.a} ↔ ${l.b}</b></div><div class="d">${l.s?"":"≈ "}${dur(l.m)}</div><div>${l.t.filter(t=>t!="inter").map(t=>`<span class="tag" style="--k:${T[t][1]}">${T[t][0]}</span>`).join("")}${l.t[0]=="inter"?`<span class="tag" style="--k:${T.inter[1]}">${l.r}</span>`:""}<span class="m">${l.t[0]=="ter"?l.r:""}${l.v.length?" · via "+l.v.join(", "):""}</span></div><div class="d m">${l.s?`<a href="${l.s}" target="_blank" rel="noopener">✔ source</a> · `:""}<a href="${g}" target="_blank" rel="noopener">horaires</a></div>`;
+  d.onclick=e=>{if(e.target.tagName=="A")return;sel=sel==l?null:l;draw();if(sel)$("map").scrollIntoView({behavior:"smooth",block:"nearest"})};return d}));
+ const col=l=>T[l.t.find(t=>on.has(t))][1];
+ const line=(l,w,o)=>`<polyline points="${[l.a,...l.v,l.b].map(x=>xy(x).join(",")).join(" ")}" fill="none" stroke="${col(l)}" stroke-width="${w}" opacity="${o}"/>`;
+ const act=sel?[sel]:R,ends=new Set(act.flatMap(l=>sel?[l.a,l.b,...l.v]:[l.a,l.b]));
+ const big=["Paris","Lyon","Marseille","Lille","Bordeaux","Nantes","Toulouse","Strasbourg","Rennes","Nice"];
+ const few=ends.size<=14;
+ $("map").innerHTML=R.map(l=>line(l,sel?1:2,sel?.15:.6)).join("")+(sel?line(sel,5,1):"")+[...ends].map(n=>{const[x,y]=xy(n);return`<circle cx="${x}" cy="${y}" r="4" data-c="${n}"><title>${n}</title></circle>`+(few||big.includes(n)||n==c?`<text x="${x+6}" y="${y+4}">${n}</text>`:"")}).join("");
+}
+$("map").onclick=e=>{const n=e.target.dataset.c;if(n){$("city").value=$("city").value==n?"":n;sel=null;draw()}};
+["city","reg","sort","max","q","only"].forEach(i=>$(i).addEventListener("input",draw));draw();
+</script></body></html>
