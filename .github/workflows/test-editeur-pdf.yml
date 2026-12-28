@@ -1,0 +1,16 @@
+name: test-editeur-pdf
+on:
+  push:
+    paths: ["editeur-pdf/**", "fusion-pdf/vendor/**", ".github/workflows/test-editeur-pdf.yml"]
+  pull_request:
+    paths: ["editeur-pdf/**", "fusion-pdf/vendor/**"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: node editeur-pdf/tests/test_core.js
+      - run: pip install playwright reportlab pypdf pillow && playwright install --with-deps chromium
+      - run: python3 editeur-pdf/build.py && git diff --exit-code editeur-pdf/index.html && python3 editeur-pdf/tests/smoke.py
