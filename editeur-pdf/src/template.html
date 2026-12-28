@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<!-- Aucune connexion réseau possible depuis les scripts : tout est intégré à la page -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src data: blob:; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data: blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Éditeur PDF</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23b3123a'/%3E%3Ctext x='50' y='70' font-size='60' text-anchor='middle'%3E📝%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('../sw.js').catch(function(){});</script>
+<script src="../install.js" defer></script>
+<style>
+:root{color-scheme:light;--encre:#141414;--bureau:#dcdcda;--fond:#fff;--rouge:#b3123a;--trait:#c9c9c6;--doux:#5a5a57}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bureau);color:var(--encre);font:16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--trait);border-radius:4px;background:#fff;font-weight:600;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
+input[type=text],input[type=password],textarea{width:100%;font-size:16px;padding:10px 12px;border:1px solid #8b8b87;border-radius:4px;background:#fff}
+.plein{background:var(--rouge);border-color:var(--rouge);color:#fff}
+header{background:var(--encre);color:#fff;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+h1{font-size:24px;line-height:1.1;margin:0;flex:1 1 auto}
+header a{color:#fff;font-size:14px;padding:6px 0}
+#barre{position:sticky;top:0;z-index:5;background:#fff;border-bottom:2px solid var(--encre);display:flex;flex-wrap:wrap;gap:6px;padding:6px 10px}
+#outils{display:flex;gap:4px;flex:1 1 340px;overflow-x:auto}
+#outils button{flex:1 0 auto;min-width:48px;padding:3px 6px;border-color:transparent;font-size:13px;font-weight:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#outils button[aria-pressed=true]{background:var(--encre);color:#fff}
+#outils svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.actions{display:flex;gap:6px;flex:1 0 auto;justify-content:flex-end}
+.actions button{padding:0 12px}
+main{display:grid;grid-template-columns:340px minmax(0,1fr);align-items:start}
+#panneau{background:#fff;padding:16px;position:sticky;top:62px;max-height:calc(100vh - 62px);overflow:auto;border-right:1px solid var(--trait)}
+#panneau h2,.fonct h2{font-size:19px;line-height:1.2;margin:0 0 8px}
+#panneau p{margin:0 0 10px;font-size:14px;color:var(--doux)}
+.choix{display:flex;flex-wrap:wrap;gap:2px 16px;margin-bottom:10px}
+.choix label{display:flex;gap:7px;align-items:center;min-height:38px}
+.choix input{width:20px;height:20px;accent-color:var(--rouge)}
+#occulter{width:100%;min-height:50px;margin:12px 0}
+#bilan{font-weight:600}
+#liste{list-style:none;margin:0;padding:0}
+#liste li{display:flex;border-top:1px solid var(--trait)}
+#liste .voir{flex:1;border:0;background:none;text-align:left;font-weight:400;font-size:14px;line-height:1.35;padding:8px 0;overflow-wrap:anywhere}
+#liste small{display:block;color:var(--doux)}
+#liste .oter{border:0;background:none;padding:0 8px;color:var(--rouge);font-size:14px}
+#pages{padding:16px 12px 90px;display:flex;flex-direction:column;align-items:center;gap:22px}
+.page{width:calc(var(--l,1)*min(100%,820px));flex:none}
+#defile{overflow-x:auto}
+.tete{display:flex;align-items:center;gap:4px;font-size:14px;margin-bottom:4px}
+.tete b{flex:1}
+.tete button{min-height:38px;min-width:40px;padding:0 8px;background:transparent;border-color:transparent;font-size:17px}
+.feuille{position:relative;background:#fff;box-shadow:0 1px 6px #0004}
+.feuille canvas{position:absolute;inset:0;width:100%;height:100%}
+.feuille .calque{touch-action:none;cursor:crosshair}
+.main .calque{touch-action:pan-x pan-y pinch-zoom;cursor:default}
+#vide{background:#fff;border:2px dashed #777;padding:48px 20px;text-align:center;width:min(100%,820px)}
+#vide button{margin-top:10px}
+#exemple{background:#fff3c4;padding:8px 12px;font-size:14px;width:min(100%,820px)}
+#proprietes{position:fixed;z-index:6;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--encre);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+#proprietes textarea{flex:1 1 220px;max-width:480px;height:46px;resize:vertical}
+#proprietes input[type=color]{width:46px;height:44px;padding:3px;border:1px solid var(--trait);background:#fff}
+dialog{border:0;border-radius:6px;padding:20px;width:min(94vw,460px);color:var(--encre)}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 10px;font-size:20px}
+dialog .rang{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+#etat{white-space:pre-line;font-size:15px}
+progress{width:100%;accent-color:var(--rouge)}
+.fonct{background:#fff;padding:20px 16px;font-size:15px}
+.fonct>*{max-width:760px}
+.fonct h3{font-size:15px;margin:14px 0 4px}.fonct ul{margin:0;padding-left:20px}.fonct li{margin:3px 0}
+@media(max-width:860px){main{display:block}#panneau{position:static;max-height:none;border:0;border-bottom:1px solid var(--trait)}#liste{max-height:230px;overflow:auto}#pages{padding-inline:8px}}
+@media(max-width:600px){.actions{flex:1 1 100%;justify-content:space-between}#outils button{font-size:12px;padding:3px}h1{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Éditeur PDF</h1>
+  <a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bediteur-pdf%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20editeur-pdf%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
+  <a href="index.html" download="editeur-pdf.html" title="Enregistrer cette page pour l'utiliser hors du site (fonctionne sans connexion)">⬇️ Télécharger la page</a>
+</header>
+<div id="barre">
+  <div id="outils" role="toolbar" aria-label="Outils">
+    <button data-o="main" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg>Choisir</button>
+    <button data-o="occ"><svg viewBox="0 0 24 24"><path d="M3 5h18M3 19h12"/><path d="M3 9h18v6H3z" fill="currentColor"/></svg>Occulter</button>
+    <button data-o="corr"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM13 20h7"/></svg>Corriger</button>
+    <button data-o="texte"><svg viewBox="0 0 24 24"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg>Texte</button>
+    <button data-o="surl"><svg viewBox="0 0 24 24"><path d="M9 13l7-9 4 3-7 9-4 1zM4 21h16"/></svg>Surligner</button>
+    <button data-o="stylo"><svg viewBox="0 0 24 24"><path d="M3 17c4-12 7-12 6-4s4 6 6 1 3-2 6-1"/></svg>Signer</button>
+    <button data-o="image"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 16l5-5 5 5 3-3 5 4"/></svg>Image</button>
+  </div>
+  <div class="actions">
+    <button id="annuler" aria-label="Annuler" title="Annuler" disabled>↶</button>
+    <button id="retablir" aria-label="Rétablir" title="Rétablir" disabled>↷</button>
+    <button id="moins" aria-label="Zoom arrière">−</button>
+    <button id="plus" aria-label="Zoom avant">+</button>
+    <button id="ouvrir">Ouvrir</button>
+    <button id="exporter" class="plein" disabled>Exporter</button>
+  </div>
+</div>
+<input type="file" id="fichier" accept="application/pdf,.pdf" multiple hidden>
+<input type="file" id="fichierImage" accept="image/*" hidden>
+<main>
+  <section id="panneau">
+    <h2>Occulter les adresses</h2>
+    <div class="choix">
+      <label><input type="checkbox" id="t-postale" checked>Postales</label>
+      <label><input type="checkbox" id="t-email" checked>E-mail</label>
+      <label><input type="checkbox" id="t-tel">Téléphone</label>
+    </div>
+    <label for="termes">Autres mots à occulter</label>
+    <input type="text" id="termes" placeholder="Dupont, n° client…" autocomplete="off">
+    <button id="occulter" class="plein" disabled>Occulter dans tout le document</button>
+    <p id="bilan" role="status"></p>
+    <ul id="liste"></ul>
+  </section>
+  <div id="defile">
+    <div id="pages" class="main">
+      <div id="vide">Dépose un PDF ici.<br><button id="ouvrir2" class="plein">Ouvrir un PDF</button></div>
+    </div>
+  </div>
+</main>
+<div id="proprietes" hidden>
+  <textarea id="p-texte" aria-label="Texte"></textarea>
+  <button id="p-petit" aria-label="Plus petit">A−</button>
+  <button id="p-grand" aria-label="Plus grand">A+</button>
+  <input type="color" id="p-couleur" aria-label="Couleur">
+  <button id="p-suppr">Supprimer</button>
+  <button id="p-ok">OK</button>
+</div>
+<dialog id="dlgExport">
+  <h2>Exporter le PDF</h2>
+  <label for="nom">Nom du fichier</label>
+  <input type="text" id="nom">
+  <p id="etat" role="status"></p>
+  <progress id="avance" max="1" value="0" hidden></progress>
+  <div class="rang"><button id="fermer">Fermer</button><button id="lancer" class="plein">Exporter</button></div>
+</dialog>
+<dialog id="dlgMdp">
+  <form method="dialog">
+    <h2>PDF protégé</h2>
+    <label for="mdp" id="mdpTexte">Mot de passe d'ouverture</label>
+    <input type="password" id="mdp" autocomplete="off">
+    <div class="rang"><button value="non" formnovalidate>Annuler</button><button value="oui" class="plein">Ouvrir</button></div>
+  </form>
+</dialog>
+<div class="fonct" id="fonctionnement">
+  <h2>Fonctionnement et sources</h2>
+  <h3>Fonctionnement</h3><ul>
+    <li><b>Confidentialité</b> : le PDF reste dans ton navigateur. La page s'interdit toute connexion réseau.</li>
+    <li><b>Détection</b> : le texte est lu avec sa position, puis comparé aux formes d'adresses françaises (numéro et voie, code postal et ville, BP, lieu-dit placé au-dessus du code postal).</li>
+    <li><b>Occultation réelle</b> : à l'export, une page qui contient une zone noire ou une correction est convertie en image (200 points par pouce). Le texte caché n'existe plus dans le fichier : il ne peut être ni copié, ni cherché, ni retrouvé sous le noir.</li>
+    <li><b>Autres pages</b> : elles sont recopiées telles quelles et leur texte reste sélectionnable. Titre, auteur, signets et pièces jointes du PDF d'origine ne sont pas repris.</li>
+    <li><b>Contrôle</b> : le PDF produit est relu ; la page signale si un texte occulté apparaît encore ailleurs.</li>
+  </ul>
+  <h3>Sources de données</h3><ul><li>Aucune donnée externe.</li><li>Bibliothèques intégrées à la page : pdf-lib 1.17.1 (MIT) et pdf.js 6.2.108 (Apache 2.0) avec les décodeurs OpenJPEG et JBIG2.</li></ul>
+  <h3>Limites</h3><ul>
+    <li>La détection peut oublier une adresse (étrangère, mal formée, sans code postal ni type de voie) ou en trouver une de trop : relis chaque page avant de transmettre le fichier.</li>
+    <li>Page scannée : elle ne contient pas de texte à analyser. Trace les zones avec l'outil « Occulter ».</li>
+    <li>Une image ou un surlignage posé sur du texte ne le supprime pas : pour cacher, utilise « Occulter ».</li>
+    <li>Une adresse présente dans une image (logo, tampon) n'est pas détectée.</li>
+    <li>Les champs de formulaire ne sont plus remplissables et une signature électronique n'est plus valable dans le PDF exporté.</li>
+  </ul>
+</div>
+<p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
+<script>if(location.hostname.endsWith('.github.io'))document.currentScript.previousElementSibling.hidden=false</script>
+
+<!-- Bibliothèques intégrées par build.py (aucun CDN) -->
+<script>/*@@PDF_LIB@@*/</script>
+<script type="text/plain" id="pdfjs-code">/*@@PDFJS@@*/</script>
+<script type="text/plain" id="pdfjs-worker">/*@@WORKER@@*/</script>
+<script type="text/plain" id="wasm-openjpeg.wasm">/*@@OPENJPEG@@*/</script>
+<script type="text/plain" id="wasm-jbig2.wasm">/*@@JBIG2@@*/</script>
+<script>/*@@CORE@@*/</script>
+<script>/*@@APP@@*/</script>
+</body>
+</html>
