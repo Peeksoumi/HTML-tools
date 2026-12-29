@@ -9,6 +9,8 @@ Outil 100 % navigateur (un seul fichier `index.html`, aucune dépendance) qui re
 
 4. 📮 Adresse : toucher un endroit de la carte calée donne l'adresse la plus proche (IGN en France, sinon Nominatim), exportée en point GPX. Calage possible en touchant le même endroit sur OpenStreetMap ; une capture peut être collée (Ctrl+V).
 
+Un fichier **GPX** chargé à l'étape 1 est affiché tel quel sur OpenStreetMap (tracés et points).
+
 ## Développement
 - `src/core.js` : algorithmes (masque couleur, squelette, chaînage, grille, géodésie LV95, GPX) ;
   `src/template.html` : interface.
