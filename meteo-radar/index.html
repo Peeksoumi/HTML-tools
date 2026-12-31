@@ -48,6 +48,14 @@
     <a href="https://github.com/Peeksoumi/HTML-tools/issues/new?title=%5Bmeteo-radar%5D%20&amp;body=Outil%20concern%C3%A9%20%3A%20meteo-radar%0A%0A**Ma%20suggestion%20ou%20le%20bug%20rencontr%C3%A9%20%3A**%0A%0A" target="_blank" rel="noopener">💡 Proposer une amélioration</a>
     <a href="index.html" download="meteo-radar.html" title="Enregistrer la page (connexion requise : carte, satellite EUMETSAT, radar RainViewer et vent Open-Meteo)">⬇️ Télécharger la page</a>
   </div>
+  <div class="liens">
+    <span>🏔️ Bulletin risque avalanche :</span>
+    <a href="https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche" target="_blank" rel="noopener">Alpes du Nord</a>
+    <a href="https://meteofrance.com/meteo-montagne/alpes-du-sud/risques-avalanche" target="_blank" rel="noopener">Alpes du Sud</a>
+    <a href="https://meteofrance.com/meteo-montagne/pyrenees/risques-avalanche" target="_blank" rel="noopener">Pyrénées</a>
+    <a href="https://meteofrance.com/meteo-montagne/corse/risques-avalanche" target="_blank" rel="noopener">Corse</a>
+    <a href="https://whiterisk.ch/fr/conditions" target="_blank" rel="noopener">Suisse</a>
+  </div>
 
   <div class="barre" role="group" aria-label="Couche affichée">
     <button id="m-nuages" class="mode on" type="button">☁️ Nuages</button>
@@ -75,7 +83,7 @@
   <div class="fonct" id="fonctionnement">
     <h2>Fonctionnement et sources</h2>
     <h3>Fonctionnement</h3><ul><li><b>Nuages</b> : les 6 dernières images satellite (≈ 50 min, une toutes les 10 min, 10 à 20 min de latence) ; l'infrarouge est affiché en blanc dont l'opacité suit la luminosité (froid = nuage haut et épais = opaque ; sol chaud = transparent).</li><li><b>Pluie</b> : les 6 dernières images radar (≈ 50 min, pas de 10 min) ; les échos sont colorés en bleu, de plus en plus soutenu quand l'intensité augmente.</li><li><b>Estimation « maintenant » et « +10 min »</b> (les deux couches) : la dernière image réelle est déplacée de (vent × temps écoulé), vent du modèle Météo-France au niveau choisi (850, 700 ou 500 hPa), interpolé à l'heure courante au centre de la carte. Hypothèse : déplacement uniforme, sans formation ni disparition.</li></ul>
-    <h3>Sources de données</h3><ul><li><b>Satellite</b> : Meteosat-12 (MTG-I1), infrarouge 10,5 µm, via EUMETSAT EUMETView (WMS).</li><li><b>Radar</b> : RainViewer (API publique gratuite, radars de nombreux pays), palette « Universal Blue ».</li><li><b>Vent</b> : Open-Meteo (modèles Météo-France), CC BY 4.0.</li><li><b>Fond de carte</b> : imagerie et noms de lieux Esri (World Imagery, Maxar, Earthstar Geographics) ; repli sur © contributeurs OpenStreetMap si Esri ne répond pas. <b>Carte</b> : Leaflet (unpkg).</li></ul>
+    <h3>Sources de données</h3><ul><li><b>Satellite</b> : Meteosat-12 (MTG-I1), infrarouge 10,5 µm, via EUMETSAT EUMETView (WMS).</li><li><b>Radar</b> : RainViewer (API publique gratuite, radars de nombreux pays), palette « Universal Blue ».</li><li><b>Vent</b> : Open-Meteo (modèles Météo-France), CC BY 4.0.</li><li><b>Fond de carte</b> : imagerie et noms de lieux Esri (World Imagery, Maxar, Earthstar Geographics) ; repli sur © contributeurs OpenStreetMap si Esri ne répond pas. <b>Carte</b> : Leaflet (unpkg).</li><li><b>Bulletins d'avalanche</b> : simples liens vers les pages officielles de Météo-France (France) et du SLF / White Risk (Suisse) ; la page n'en lit aucune donnée.</li></ul>
     <h3>Limites</h3><ul><li>Aucune source publique gratuite ne fournit de vraie prévision à 10 min : les deux dernières images sont une estimation, sans évolution des nuages ni des cellules de pluie.</li><li><b>Radar</b> : résolution limitée (zoom natif 7, soit environ 1 km par pixel, agrandi au-delà) et 100 requêtes par minute et par IP côté RainViewer ; images passées seulement.</li><li><b>Nuages</b> : en infrarouge, les nuages hauts et épais ressortent bien, les nuages bas peu (choisir 850 hPa pour les déplacer).</li></ul>
   </div>
 <p class="depot-github" hidden style="grid-column:1/-1;margin:16px 0 0;padding:0 8px;text-align:center;font-size:13px;opacity:.75">Cette page est stockée sur GitHub : <a href="https://github.com/Peeksoumi/HTML-tools" target="_blank" rel="noopener" style="color:inherit">Peeksoumi/HTML-tools</a></p>
