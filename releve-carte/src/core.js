@@ -235,6 +235,7 @@ const Core = (() => {
       const dm = colorMask(rgba, w, h, o.rgb.map(v => v / 2), o.tol * 0.64);
       for (let i = 0; i < mask.length; i++) mask[i] |= dm[i];
     }
+    if (o.fill) growHue(mask, rgba, w, h, o.rgb, o.fill);
     for (const r of (o.exclude || [])) {
       const x0 = Math.max(0, Math.floor(Math.min(r[0], r[2]))), x1 = Math.min(w - 1, Math.ceil(Math.max(r[0], r[2])));
       const y0 = Math.max(0, Math.floor(Math.min(r[1], r[3]))), y1 = Math.min(h - 1, Math.ceil(Math.max(r[1], r[3])));
@@ -247,6 +248,26 @@ const Core = (() => {
     const opened = openDisk(mask, w, h, radius, d2);
     const all = skeletonPaths(thin(opened, w, h), w, h);
     return { w, h, half, radius, lineW: 2 * half, opened, all };
+  }
+
+  // ---------- Trait à liseré (Google Maps…) : on ajoute le cœur, de même teinte mais plus clair que le bord ----------
+  const hue = (r, g, b) => {
+    const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    if (mx < 90 || d < 0.6 * mx) return null;   // trop sombre ou trop pâle (itinéraire secondaire)
+    return 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  };
+  function growHue(mask, rgba, w, h, rgb, steps) {
+    const h0 = hue(...rgb); if (h0 === null) return;
+    let front = []; for (let i = 0; i < mask.length; i++) if (mask[i]) front.push(i);
+    for (let s = 0; s < steps && front.length; s++) {
+      const next = [];
+      for (const i of front) for (const n of [i - 1, i + 1, i - w, i + w]) {
+        if (n < 0 || n >= mask.length || mask[n]) continue;
+        const v = hue(rgba[4 * n], rgba[4 * n + 1], rgba[4 * n + 2]);
+        if (v !== null && Math.min(Math.abs(v - h0), 360 - Math.abs(v - h0)) <= 15) { mask[n] = 1; next.push(n); }
+      }
+      front = next;
+    }
   }
 
   function assemble(prep, o = {}) {
@@ -278,7 +299,12 @@ const Core = (() => {
   function prepareBest(rgba, w, h, o) {
     const plain = prepare(rgba, w, h, o), shaded = prepare(rgba, w, h, Object.assign({}, o, { shade: true }));
     shaded.minLen = Math.max(8, 1.75 * shaded.lineW);   // voiles et pictos découpent le tracé : on garde les petits morceaux
-    return assemble(shaded).ink > 1.15 * assemble(plain).ink ? shaded : plain;   // ink : longueur réellement dessinée, sans les sauts
+    const ink = assemble(plain).ink;
+    // trait à liseré : les deux bords donnent un aller-retour ; cœur rempli, la longueur dessinée tombe à environ la moitié
+    const filled = prepare(rgba, w, h, Object.assign({}, o, { fill: Math.max(4, Math.round(3 * plain.lineW)) }));
+    const fi = assemble(filled).ink;
+    if (fi > 0.3 * ink && fi < 0.65 * ink) return filled;
+    return assemble(shaded).ink > 1.15 * ink ? shaded : plain;   // ink : longueur réellement dessinée, sans les sauts
   }
 
   function extractRoute(rgba, w, h, o) {

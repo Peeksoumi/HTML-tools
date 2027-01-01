@@ -152,6 +152,8 @@
       <label>Échelle de la carte (captures d'applis)</label>
       <div class="row"><button class="b" id="scaleBtn">📏 Barre d'échelle</button><input type="text" id="scaleKm" placeholder="longueur lue : 5 km" style="flex:1;min-width:120px"></div>
       <div id="scaleInfo" class="small" style="margin-top:4px"></div>
+      <label>Pas de barre (Google Maps…) : distance affichée du parcours</label>
+      <input type="text" id="routeKm" placeholder="ex. 27 km">
       <label>Projection de la carte</label>
       <select id="proj">
         <option value="auto">Automatique (suisse LV95 si en Suisse, sinon Web Mercator)</option>
@@ -193,9 +195,9 @@
     </section>
     <div class="fonct" id="fonctionnement">
   <h2>Fonctionnement et sources</h2>
-  <h3>Fonctionnement</h3><ul><li><b>GPX</b> : un fichier GPX chargé à l'étape 1 est seulement affiché sur la carte (tracés et points), sans être modifié ni envoyé.</li><li><b>Tracé</b> : masque de la couleur (auto ou pipette), squelette, puis chaînage en une ligne ; une boucle qui se touche est fermée.</li><li><b>Calage</b> : pixels → coordonnées à partir de 1 point (grille km LV95 ou barre d'échelle, carte supposée orientée au nord) ou de 2 points ou plus.</li><li><b>Adresse</b> : le point touché est converti en coordonnées grâce au calage, puis l'adresse connue la plus proche est demandée (seules les coordonnées sont envoyées).</li><li><b>Export</b> : GPX (tracé en étapes, adresses en points). Tout le calcul se fait dans ton navigateur ; la carte n'est jamais envoyée.</li></ul>
+  <h3>Fonctionnement</h3><ul><li><b>GPX</b> : un fichier GPX chargé à l'étape 1 est seulement affiché sur la carte (tracés et points), sans être modifié ni envoyé.</li><li><b>Tracé</b> : masque de la couleur (auto ou pipette), squelette, puis chaînage en une ligne ; une boucle qui se touche est fermée. Un trait à liseré (Google Maps) est rempli pour être suivi en son milieu.</li><li><b>Calage</b> : pixels → coordonnées à partir de 1 point (grille km LV95, barre d'échelle ou distance totale du parcours, carte supposée orientée au nord) ou de 2 points ou plus.</li><li><b>Adresse</b> : le point touché est converti en coordonnées grâce au calage, puis l'adresse connue la plus proche est demandée (seules les coordonnées sont envoyées).</li><li><b>Export</b> : GPX (tracé en étapes, adresses en points). Tout le calcul se fait dans ton navigateur ; la carte n'est jamais envoyée.</li></ul>
   <h3>Sources de données</h3><ul><li><b>Recherche de lieu</b> : OpenStreetMap (Nominatim), Open-Meteo (géocodage) et swisstopo, interrogés en parallèle.</li><li><b>Adresses</b> : Géoplateforme de l'IGN (Base Adresse Nationale, France), sinon Nominatim (OpenStreetMap).</li><li><b>Carte de calage et affichage GPX</b> : fond OpenStreetMap affiché avec Leaflet (unpkg).</li><li><b>Altitudes</b> : swisstopo en Suisse, Open-Meteo (Copernicus, maille 90 m) ailleurs.</li></ul>
-  <h3>Limites</h3><ul><li>Précision typique : 10 à 50 m selon l'échelle de la carte.</li><li>Sous un picto ou un bouton opaque, le tracé est remplacé par une ligne droite.</li><li>Adresse : c'est la plus proche du point estimé ; avec un calage imprécis ce peut être celle du voisin (l'écart en mètres est affiché).</li></ul>
+  <h3>Limites</h3><ul><li>Calage par la distance du parcours : moins précis, le tracé dessiné lisse les virages.</li><li>Précision typique : 10 à 50 m selon l'échelle de la carte.</li><li>Sous un picto ou un bouton opaque, le tracé est remplacé par une ligne droite.</li><li>Adresse : c'est la plus proche du point estimé ; avec un calage imprécis ce peut être celle du voisin (l'écart en mètres est affiché).</li></ul>
 </div>
     <div class="small" style="padding:0 4px 20px">Tout se fait dans ton navigateur : la carte n'est envoyée nulle part. Seuls la recherche de lieu, la carte de calage, le fond de carte d'un GPX, les adresses et les altitudes interrogent un service externe. Précision typique : 10–50 m selon l'échelle de la carte.</div>
 
@@ -441,6 +443,7 @@ const Core = (() => {
       const dm = colorMask(rgba, w, h, o.rgb.map(v => v / 2), o.tol * 0.64);
       for (let i = 0; i < mask.length; i++) mask[i] |= dm[i];
     }
+    if (o.fill) growHue(mask, rgba, w, h, o.rgb, o.fill);
     for (const r of (o.exclude || [])) {
       const x0 = Math.max(0, Math.floor(Math.min(r[0], r[2]))), x1 = Math.min(w - 1, Math.ceil(Math.max(r[0], r[2])));
       const y0 = Math.max(0, Math.floor(Math.min(r[1], r[3]))), y1 = Math.min(h - 1, Math.ceil(Math.max(r[1], r[3])));
@@ -453,6 +456,26 @@ const Core = (() => {
     const opened = openDisk(mask, w, h, radius, d2);
     const all = skeletonPaths(thin(opened, w, h), w, h);
     return { w, h, half, radius, lineW: 2 * half, opened, all };
+  }
+
+  // ---------- Trait à liseré (Google Maps…) : on ajoute le cœur, de même teinte mais plus clair que le bord ----------
+  const hue = (r, g, b) => {
+    const mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    if (mx < 90 || d < 0.6 * mx) return null;   // trop sombre ou trop pâle (itinéraire secondaire)
+    return 60 * (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+  };
+  function growHue(mask, rgba, w, h, rgb, steps) {
+    const h0 = hue(...rgb); if (h0 === null) return;
+    let front = []; for (let i = 0; i < mask.length; i++) if (mask[i]) front.push(i);
+    for (let s = 0; s < steps && front.length; s++) {
+      const next = [];
+      for (const i of front) for (const n of [i - 1, i + 1, i - w, i + w]) {
+        if (n < 0 || n >= mask.length || mask[n]) continue;
+        const v = hue(rgba[4 * n], rgba[4 * n + 1], rgba[4 * n + 2]);
+        if (v !== null && Math.min(Math.abs(v - h0), 360 - Math.abs(v - h0)) <= 15) { mask[n] = 1; next.push(n); }
+      }
+      front = next;
+    }
   }
 
   function assemble(prep, o = {}) {
@@ -484,7 +507,12 @@ const Core = (() => {
   function prepareBest(rgba, w, h, o) {
     const plain = prepare(rgba, w, h, o), shaded = prepare(rgba, w, h, Object.assign({}, o, { shade: true }));
     shaded.minLen = Math.max(8, 1.75 * shaded.lineW);   // voiles et pictos découpent le tracé : on garde les petits morceaux
-    return assemble(shaded).ink > 1.15 * assemble(plain).ink ? shaded : plain;   // ink : longueur réellement dessinée, sans les sauts
+    const ink = assemble(plain).ink;
+    // trait à liseré : les deux bords donnent un aller-retour ; cœur rempli, la longueur dessinée tombe à environ la moitié
+    const filled = prepare(rgba, w, h, Object.assign({}, o, { fill: Math.max(4, Math.round(3 * plain.lineW)) }));
+    const fi = assemble(filled).ink;
+    if (fi > 0.3 * ink && fi < 0.65 * ink) return filled;
+    return assemble(shaded).ink > 1.15 * ink ? shaded : plain;   // ink : longueur réellement dessinée, sans les sauts
   }
 
   function extractRoute(rgba, w, h, o) {
@@ -833,7 +861,7 @@ async function loadFile(f) {
     const conv = a => a && { lines: a.lines.map(v => v / sc), period: a.period / sc };
     S.grid = (g.x && g.y) ? { x: conv(g.x), y: conv(g.y) } : null;
     fitView(); ['run', 'rev', 'clrEx'].forEach(id => $(id).disabled = false);
-    $('scaleKm').value = '';
+    $('scaleKm').value = $('routeKm').value = '';
     const sb = Core.detectScaleBar(S.work.rgba, w, h);
     S.scaleBar = sb ? { a: [sb.x1 / sc, sb.y / sc], b: [sb.x2 / sc, sb.y / sc], auto: true } : null;
     autoColor(false);
@@ -964,7 +992,7 @@ function computeTransform() {
   } else if (pts.length === 1 && scaleMPP()) {
     const sp = scaleMPP() / P.k, p0 = pts[0];
     f = (x, y) => [p0.E + sp * (x - p0.px), p0.N - sp * (y - p0.py)];
-    method = '1 point + barre d\'échelle (carte orientée vers le nord)';
+    method = `1 point + ${S.scaleBar && parseLen('scaleKm') ? 'barre d\'échelle' : 'distance du parcours'} (carte orientée vers le nord)`;
   } else if (pts.length < 2) {
     info.push(`Points de calage : ${pts.length}/2${S.grid && P.name === 'LV95' ? ' (1 suffit avec la grille)' : ' (ou 1 point + la longueur de la barre d\'échelle)'}.`);
   }
@@ -981,15 +1009,19 @@ function computeTransform() {
 }
 
 // échelle : mètres réels par pixel de l'image (null si inconnue)
+function parseLen(id) {
+  const m = $(id).value.trim().toLowerCase().replace(',', '.').match(/^(\d+(?:\.\d+)?)\s*(km|m)?$/);
+  return m ? parseFloat(m[1]) * (m[2] === 'm' ? 1 : 1000) : 0;
+}
+// la barre d'échelle l'emporte ; sinon la distance totale du parcours, rapportée à la longueur du tracé relevé
 function scaleMPP() {
-  const sb = S.scaleBar, t = $('scaleKm').value.trim().toLowerCase().replace(',', '.');
-  if (!sb || !t) return null;
-  const m = t.match(/^(\d+(?:\.\d+)?)\s*(km|m)?$/); if (!m) return null;
-  const metres = parseFloat(m[1]) * (m[2] === 'm' ? 1 : 1000), d = Math.hypot(sb.b[0] - sb.a[0], sb.b[1] - sb.a[1]);
-  return d > 5 && metres > 0 ? metres / d : null;
+  const sb = S.scaleBar, bar = parseLen('scaleKm'), total = parseLen('routeKm');
+  if (sb && bar > 0) { const d = Math.hypot(sb.b[0] - sb.a[0], sb.b[1] - sb.a[1]); if (d > 5) return bar / d; }
+  const px = Core.plen(S.route);
+  return total > 0 && px > 5 ? total / px : null;
 }
 $('scaleBtn').onclick = () => setMode('scale');
-$('scaleKm').oninput = () => refresh();
+$('scaleKm').oninput = $('routeKm').oninput = () => refresh();
 
 // édition des points
 $('cpCancel').onclick = () => { S.pending = null; $('cpEdit').style.display = 'none'; draw(); };
@@ -1237,7 +1269,7 @@ function refresh() {
   const info = computeTransform();
   $('geoInfo').innerHTML = info.join('<br>');
   const sb = S.scaleBar, mpp = scaleMPP();
-  $('scaleInfo').innerHTML = !sb ? '<span class="small">Pas de barre trouvée : 📏 puis touche ses deux extrémités.</span>'
+  $('scaleInfo').innerHTML = mpp && !(sb && parseLen('scaleKm')) ? `<span class="ok">✔ échelle ≈ ${mpp.toFixed(1)} m/px (distance du parcours)</span>` : !sb ? '<span class="small">Pas de barre trouvée : 📏 puis touche ses deux extrémités.</span>'
     : mpp ? `<span class="ok">✔ échelle ≈ ${mpp.toFixed(1)} m/px</span>`
     : `${sb.auto ? 'Barre détectée automatiquement (orange sur la carte). ' : ''}Tape sa longueur lue sur la carte (ex. 5 km).`;
   renderCps(); renderSplits(); updateAddrs(); renderOut(); draw();
